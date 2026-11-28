@@ -81,7 +81,12 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
     <select id="acType" aria-label="Aircraft type"></select>
     <details id="tune" style="margin-top:8px"><summary>Fine-tune this aircraft's background</summary>
       <div class="vgrid" id="tuneGrid" style="margin-top:6px"></div>
-      <button type="button" class="linkbtn" id="tuneReset">Reset to the preset</button>
+      <div class="row" style="margin-top:10px;gap:10px;align-items:center">
+        <button type="button" class="btn go" id="tuneTest" style="margin-top:0">▶ Test background</button>
+        <label class="tog" style="margin:0"><input type="checkbox" id="tuneStatic"> include radio static</label>
+        <button type="button" class="linkbtn" id="tuneReset">Reset to the preset</button>
+      </div>
+      <div class="hint" id="tuneMsg" style="margin-top:6px">Plays 5 seconds of this background through the radio, with no voice and no ElevenLabs credits. Move a slider and tap Test again to compare.</div>
     </details>
   </div>
   <label for="msg">Message</label>
@@ -574,6 +579,26 @@ $("acType").addEventListener("change", function(){ acTypes[srcKind] = this.value
 $("tuneReset").addEventListener("click", function(){ delete tuned[srcKind + "|" + $("acType").value]; store.set("tuned", JSON.stringify(tuned)); renderTune(); });
 renderSrc();
 
+var testSrc = null;
+function stopTest(){ try { if (testSrc) testSrc.stop(); } catch(e){} testSrc = null; $("tuneTest").textContent = "▶ Test background"; }
+$("tuneTest").addEventListener("click", function(){
+  if (testSrc){ stopTest(); $("tuneMsg").textContent = "Stopped."; return; }
+  unlockAudio();
+  var btn = this, type = $("acType").value;
+  btn.disabled = true; $("tuneMsg").textContent = "Rendering " + type + "…";
+  var silent = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 5), audioCtx.sampleRate);
+  var withStatic = $("tuneStatic").checked;
+  radioize(silent, { signal: signal, static: withStatic ? +$("static").value : 0, crackle: withStatic ? +$("crackle").value : 0,
+                     bg: { kind: srcKind, type: type }, silentOk: true }).then(function(buf){
+    stopTest();
+    testSrc = audioCtx.createBufferSource(); testSrc.buffer = buf; testSrc.connect(audioCtx.destination);
+    testSrc.onended = function(){ if (testSrc){ testSrc = null; btn.textContent = "▶ Test background"; $("tuneMsg").textContent = "Done. Adjust and test again."; } };
+    testSrc.start(); btn.textContent = "■ Stop";
+    $("tuneMsg").textContent = "Playing " + type + " (" + buf.duration.toFixed(1) + " s)";
+  }).catch(function(e){ $("tuneMsg").textContent = "Couldn't play: " + (e.message || e); })
+  .then(function(){ btn.disabled = false; });
+});
+
 function bgSamples(len, sr, p, rand){
   var out = new Float32Array(len);
   var phase = 0, prevPhase = 0, bPh = 0, bPh2 = 0, tPh = 0, tPh2 = 0;
@@ -627,7 +652,7 @@ function peakOf(buf){
   return p;
 }
 function radioize(voice, opts){
-  if (!voice || !voice.duration || peakOf(voice) < 0.003) return Promise.reject(new Error("ElevenLabs sent back silent audio for this voice. Try again, or pick a different voice for this message."));
+  if (!opts.silentOk && (!voice || !voice.duration || peakOf(voice) < 0.003)) return Promise.reject(new Error("ElevenLabs sent back silent audio for this voice. Try again, or pick a different voice for this message."));
   var P = PRESETS[opts.signal] || PRESETS.normal;
   var sr = 44100, pre = 0.32, post = 0.38;
   var dur = pre + voice.duration + post;
