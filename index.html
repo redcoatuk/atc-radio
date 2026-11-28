@@ -67,7 +67,21 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <h1>ATC RADIO · MESSAGE GENERATOR</h1>
 
 <div class="head">
-  <label for="msg" style="margin-top:0">Message</label>
+  <label style="margin-top:0">Who is transmitting</label>
+  <div class="seg" id="srcSeg">
+    <button type="button" data-v="atc" class="on">ATC</button>
+    <button type="button" data-v="heli">Helicopter</button>
+    <button type="button" data-v="ga">General aviation</button>
+    <button type="button" data-v="airline">Airline</button>
+  </div>
+  <div id="acWrap" style="display:none;margin-top:10px">
+    <select id="acType" aria-label="Aircraft type"></select>
+    <details id="tune" style="margin-top:8px"><summary>Fine-tune this aircraft's background</summary>
+      <div class="vgrid" id="tuneGrid" style="margin-top:6px"></div>
+      <button type="button" class="linkbtn" id="tuneReset">Reset to the preset</button>
+    </details>
+  </div>
+  <label for="msg">Message</label>
   <textarea id="msg" placeholder="Speedbird 214, London Control, descend FL120, turn left heading 270."></textarea>
   <div class="spoken" id="spoken"></div>
 
@@ -127,6 +141,13 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
   </div>
   <div id="plConfirm" class="item" style="display:none;border-color:var(--amber)">
     <div class="t" id="plConfirmText"></div>
+    <div class="row" style="margin:4px 0 10px">
+      <div><label style="margin-top:0">Voice</label><select id="fVoice"></select></div>
+      <div><label style="margin-top:0">Who is transmitting</label><select id="fSrc">
+        <option value="atc">ATC</option><option value="heli">Helicopter</option><option value="ga">General aviation</option><option value="airline">Airline</option></select></div>
+      <div id="fAcWrap"><label style="margin-top:0">Aircraft type</label><select id="fAc"></select></div>
+    </div>
+    <div class="hint" style="margin-bottom:8px">These apply to every line unless a line says otherwise, e.g. <b>1 ATC: …</b>, <b>3 HELI: …</b>, <b>GA: …</b>, <b>AIRLINE: …</b></div>
     <div class="acts">
       <button type="button" class="go" id="plReplace">Replace playlist</button>
       <button type="button" id="plAppend">Add to end</button>
@@ -140,7 +161,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 
 <div class="head">
   <div class="hist-head"><label>Voices</label><button type="button" class="linkbtn" id="shuffleV">Shuffle</button></div>
-  <div class="hint" style="margin:4px 0 10px">All British. The top seven are already in your ElevenLabs account; Voice Library ones may need adding there first (Voice Library › search the name › Add). Pick who speaks with the menu next to Transmit. In a text file, start a line with 1: to 8: to choose its voice, e.g. <b>2: Speedbird 214, roger</b>.</div>
+  <div class="hint" style="margin:4px 0 10px">All British. The top seven are already in your ElevenLabs account; Voice Library ones may need adding there first (Voice Library › search the name › Add). Pick who speaks with the menu next to Transmit. In a text file you can start a line with a voice number and/or who is speaking, e.g. <b>2: …</b>, <b>1 ATC: …</b>, <b>4 HELI: …</b>.</div>
   <div class="vgrid" id="vgrid"></div>
 </div>
 
@@ -357,7 +378,7 @@ function addPl(text){
   adding = true; $("addpl").disabled = true;
   generate(text).then(function(r){
     return idbPut(r.key, r.blob).then(function(){
-      var p = pl(); p.push({ t: text, k: r.key, v: r.vid }); savePl(p);
+      var p = pl(); p.push({ t: text, k: r.key, v: r.vid, b: r.bg }); savePl(p);
       addRecent(text);
       status("Added to playlist, MP3 ready: " + fileName(text), "ok");
     });
@@ -366,9 +387,9 @@ function addPl(text){
 }
 function playItem(it){
   unlockAudio();
-  if (!it.k) return transmit(it.t, it.v);
+  if (!it.k) return transmit(it.t, it.v, it.b);
   return (cache[it.k] ? Promise.resolve(cache[it.k]) : idbGet(it.k)).then(function(b){
-    if (!b) return transmit(it.t, it.v);
+    if (!b) return transmit(it.t, it.v, it.b);
     cache[it.k] = b; status("Playing " + fileName(it.t), "ok");
     return play(b, it.t);
   });
@@ -384,7 +405,7 @@ function renderPl(){
   $("plPlay").textContent = plRunning ? "Stop" : "Play all";
   if (!p.length){ var h = document.createElement("div"); h.className = "hint"; h.textContent = "Use + Add to playlist, + Playlist on a History message, or Load text file (one message per line). The MP3s are made straight away, ready to play."; box.appendChild(h); return; }
   p.forEach(function(it, i){
-    var r = row((it.v ? vname(it.v) + ": " : "") + it.t + (it.k ? "  ♪" : ""), [
+    var r = row((it.v ? vname(it.v) + " · " + bgLabel(it.b) + ": " : "") + it.t + (it.k ? "  ♪" : ""), [
       ["Play", "go", plRunning ? null : function(){ playItem(it); }],
       ["↑", "", i > 0 && !plRunning ? function(){ movePl(i, -1); } : null, "Move up"],
       ["↓", "", i < p.length - 1 && !plRunning ? function(){ movePl(i, 1); } : null, "Move down"],
@@ -457,6 +478,108 @@ function tts(text, vid){
   });
 }
 
+/* ---------- Aircraft backgrounds ---------- */
+// rate: main pulse (rotor blade-pass, or prop/engine Hz). buzzMult: buzz tone = rate × buzzMult. beat: second-engine detune (Hz).
+var BG = {
+  heli: {
+    "Light twin (Juno / H135-style)":      { rate: 26,  slap: 45, drone: 50, buzz: 35, buzzMult: 4.6, beat: 0, turbine: 35, wind: 40, chop: 25, level: 55, wobble: 20 },
+    "Utility (Wildcat / Lynx-style)":      { rate: 22,  slap: 60, drone: 60, buzz: 30, buzzMult: 4.6, beat: 0, turbine: 30, wind: 45, chop: 30, level: 60, wobble: 20 },
+    "Attack (Apache-style)":               { rate: 19,  slap: 70, drone: 70, buzz: 40, buzzMult: 4.6, beat: 0, turbine: 25, wind: 45, chop: 35, level: 60, wobble: 15 },
+    "Light single (Gazelle-style)":        { rate: 19.5,slap: 50, drone: 45, buzz: 55, buzzMult: 4.6, beat: 0, turbine: 45, wind: 40, chop: 25, level: 55, wobble: 25 },
+    "Two-blade (Huey / Robinson-style)":   { rate: 11,  slap: 85, drone: 55, buzz: 25, buzzMult: 4.6, beat: 0, turbine: 20, wind: 35, chop: 45, level: 60, wobble: 25 }
+  },
+  ga: {
+    "Cessna 152 / 172-style":              { rate: 80,  slap: 0, drone: 45, buzz: 70, buzzMult: 1, beat: 0,   turbine: 0,  wind: 55, chop: 12, level: 55, wobble: 15 },
+    "PA-28 Warrior / Archer-style":        { rate: 84,  slap: 0, drone: 50, buzz: 75, buzzMult: 1, beat: 0,   turbine: 0,  wind: 50, chop: 12, level: 55, wobble: 15 },
+    "Diamond DA40-style (3-blade)":        { rate: 115, slap: 0, drone: 40, buzz: 55, buzzMult: 1, beat: 0,   turbine: 0,  wind: 50, chop: 8,  level: 50, wobble: 10 },
+    "Light twin (DA42 / Seneca-style)":    { rate: 112, slap: 0, drone: 50, buzz: 65, buzzMult: 1, beat: 0.8, turbine: 0,  wind: 50, chop: 10, level: 55, wobble: 10 }
+  },
+  airline: {
+    "Narrowbody jet (A320 / 737-style)":   { rate: 50,  slap: 0, drone: 30, buzz: 0,  buzzMult: 1, beat: 0,   turbine: 15, wind: 75, chop: 0,  level: 40, wobble: 5 },
+    "Regional jet (E-Jet-style)":          { rate: 50,  slap: 0, drone: 30, buzz: 0,  buzzMult: 1, beat: 0,   turbine: 20, wind: 70, chop: 0,  level: 40, wobble: 5 },
+    "Widebody jet (A350 / 787-style)":     { rate: 45,  slap: 0, drone: 25, buzz: 0,  buzzMult: 1, beat: 0,   turbine: 10, wind: 60, chop: 0,  level: 30, wobble: 5 },
+    "Turboprop (ATR 72 / Q400-style)":     { rate: 102, slap: 0, drone: 35, buzz: 65, buzzMult: 1, beat: 0.6, turbine: 20, wind: 50, chop: 8,  level: 50, wobble: 8 }
+  }
+};
+var SRC_LABEL = { atc: "ATC", heli: "Heli", ga: "GA", airline: "Airline" };
+var TUNE = [["rate","Main pulse rate",6,140,0.5,"Hz"],["slap","Blade slap",0,100,1,"%"],["drone","Low rumble",0,100,1,"%"],
+  ["buzz","Engine / tail-rotor buzz",0,100,1,"%"],["turbine","Turbine whine",0,100,1,"%"],["wind","Airflow noise",0,100,1,"%"],
+  ["chop","Voice chop",0,100,1,"%"],["level","Background level",0,100,1,"%"],["wobble","RPM wobble",0,100,1,"%"]];
+var tuned; try { tuned = JSON.parse(store.get("tuned", "{}")) || {}; } catch(e){ tuned = {}; }
+function bgParams(kind, type){
+  if (kind === "atc" || !BG[kind]) return null;
+  var base = BG[kind][type] || BG[kind][Object.keys(BG[kind])[0]];
+  return Object.assign({}, base, tuned[kind + "|" + type] || {});
+}
+function firstType(kind){ return BG[kind] ? Object.keys(BG[kind])[0] : ""; }
+function fillTypes(sel, kind, cur){
+  sel.innerHTML = "";
+  if (!BG[kind]) return;
+  Object.keys(BG[kind]).forEach(function(n){ var o = document.createElement("option"); o.value = n; o.textContent = n; sel.appendChild(o); });
+  sel.value = BG[kind][cur] ? cur : firstType(kind);
+}
+var srcKind = store.get("src", "atc"), acTypes; try { acTypes = JSON.parse(store.get("acTypes", "{}")) || {}; } catch(e){ acTypes = {}; }
+function curBg(){ return { kind: srcKind, type: srcKind === "atc" ? "" : (acTypes[srcKind] || firstType(srcKind)) }; }
+function bgLabel(b){ if (!b || b.kind === "atc") return "ATC"; return SRC_LABEL[b.kind] + " (" + b.type.replace(/ ?\(.*\)/, "").replace(/-style$/, "") + ")"; }
+function renderSrc(){
+  Array.prototype.forEach.call($("srcSeg").children, function(b){ b.classList.toggle("on", b.dataset.v === srcKind); });
+  $("acWrap").style.display = srcKind === "atc" ? "none" : "";
+  fillTypes($("acType"), srcKind, acTypes[srcKind]);
+  renderTune();
+}
+function renderTune(){
+  var g = $("tuneGrid"); g.innerHTML = "";
+  if (srcKind === "atc") return;
+  var type = $("acType").value, key = srcKind + "|" + type, p = bgParams(srcKind, type);
+  TUNE.forEach(function(s){
+    var d = document.createElement("div"), l = document.createElement("label"), v = document.createElement("span"), r = document.createElement("input");
+    l.textContent = s[1] + " "; l.appendChild(v); r.type = "range"; r.min = s[2]; r.max = s[3]; r.step = s[4]; r.value = p[s[0]];
+    var show = function(){ v.textContent = r.value + " " + s[5]; };
+    r.addEventListener("input", function(){ tuned[key] = tuned[key] || {}; tuned[key][s[0]] = +r.value; store.set("tuned", JSON.stringify(tuned)); show(); });
+    show(); d.appendChild(l); d.appendChild(r); g.appendChild(d);
+  });
+}
+$("srcSeg").addEventListener("click", function(e){ if (!e.target.dataset.v) return; srcKind = e.target.dataset.v; store.set("src", srcKind); renderSrc(); });
+$("acType").addEventListener("change", function(){ acTypes[srcKind] = this.value; store.set("acTypes", JSON.stringify(acTypes)); renderTune(); });
+$("tuneReset").addEventListener("click", function(){ delete tuned[srcKind + "|" + $("acType").value]; store.set("tuned", JSON.stringify(tuned)); renderTune(); });
+renderSrc();
+
+function bgSamples(len, sr, p, rand){
+  var out = new Float32Array(len);
+  var phase = 0, prevPhase = 0, bPh = 0, bPh2 = 0, tPh = 0, tPh2 = 0;
+  var brown = 0, lp = 0, wlp = 0, slapEnv = 0, slapPh = 0;
+  var wob = p.wobble / 100 * 0.025, buzzF = p.rate * p.buzzMult, turbF = 1850 + Math.min(p.rate, 40) * 12;
+  for (var i = 0; i < len; i++){
+    var t = i / sr, w = 1 + wob * Math.sin(2 * Math.PI * 0.23 * t) + wob * 0.5 * Math.sin(2 * Math.PI * 0.071 * t + 1);
+    phase += p.rate * w / sr;
+    if (Math.floor(phase) !== Math.floor(prevPhase)){ slapEnv = 0.75 + rand() * 0.25; slapPh = 0; }
+    prevPhase = phase;
+    var frac = phase - Math.floor(phase), n = rand() * 2 - 1;
+    slapEnv *= Math.exp(-1 / (sr * (0.018 + 0.25 / p.rate)));
+    slapPh += 2 * Math.PI * 78 / sr;
+    var slap = slapEnv * (0.9 * Math.sin(slapPh) + 0.45 * n);
+    brown = 0.995 * brown + 0.06 * n; lp += (brown - lp) * 0.05;
+    var am = p.rate < 40 ? 0.55 + 0.45 * Math.pow(Math.cos(Math.PI * frac), 2) : 1;
+    var drone = lp * 2.2 * am;
+    bPh += buzzF * w / sr; bPh2 += (buzzF + p.beat) * w / sr;
+    var f1 = bPh - Math.floor(bPh), f2 = bPh2 - Math.floor(bPh2);
+    var buzz = (f1 * 2 - 1) * 0.5 + Math.sin(2 * Math.PI * bPh * 2) * 0.25;
+    if (p.beat) buzz = buzz * 0.6 + ((f2 * 2 - 1) * 0.5 + Math.sin(2 * Math.PI * bPh2 * 2) * 0.25) * 0.6;
+    tPh += turbF / sr; tPh2 += turbF * 1.004 / sr;
+    var turb = Math.sin(2 * Math.PI * tPh) * 0.5 + Math.sin(2 * Math.PI * tPh2) * 0.3;
+    wlp += (n - wlp) * 0.35;
+    var wind = wlp * (0.8 + 0.2 * am);
+    out[i] = slap * p.slap / 100 * 1.1 + drone * p.drone / 100 * 1.3 + buzz * p.buzz / 100 * 0.13
+           + turb * p.turbine / 100 * 0.07 + wind * p.wind / 100 * 0.35;
+  }
+  return out;
+}
+function chopSamples(len, sr, p, pre){
+  var c = new Float32Array(len), d = p.chop / 100 * 0.55, ph = 0, rate = Math.min(p.rate, 40);
+  for (var i = 0; i < len; i++){ ph += p.rate / sr; var f = ph - Math.floor(ph); c[i] = 1 - d * Math.pow(Math.sin(Math.PI * f), p.rate > 40 ? 2 : 6); }
+  return c;
+}
+
 /* ---------- VHF radio effect ---------- */
 var PRESETS = {
   strong: { noise: 0.6, drive: 2.0, flutter: 0.03, dropouts: 0,   lp: 3200 },
@@ -482,15 +605,29 @@ function radioize(voice, opts){
   var ctx = new OfflineAudioContext(1, len, sr);
   var rand = rng(Date.now());
 
-  // --- voice branch
+  // --- mic: voice (chopped by the rotor/engine) plus the aircraft background
   var src = ctx.createBufferSource(); src.buffer = voice;
+  var mic = ctx.createGain(), bgp = opts.bg ? bgParams(opts.bg.kind, opts.bg.type) : null;
+  if (bgp){
+    var cb = ctx.createBuffer(1, len, sr); cb.getChannelData(0).set(chopSamples(len, sr, bgp));
+    var cs = ctx.createBufferSource(); cs.buffer = cb;
+    var vch = ctx.createGain(); vch.gain.value = 0; cs.connect(vch.gain); cs.start(0);
+    src.connect(vch); vch.connect(mic);
+    var bb = ctx.createBuffer(1, len, sr), bd = bb.getChannelData(0);
+    bd.set(bgSamples(len, sr, bgp, rand));
+    var bon = Math.floor((pre - 0.06) * sr), boff = Math.floor((pre + voice.duration + 0.12) * sr);
+    for (var z = 0; z < len; z++) if (z < bon || z >= boff) bd[z] = 0; // background only while the mic is keyed
+    var bs = ctx.createBufferSource(); bs.buffer = bb;
+    var bg = ctx.createGain(); bg.gain.value = bgp.level / 100 * 0.9;
+    bs.connect(bg); bg.connect(mic); bs.start(0);
+  } else src.connect(mic);
   var sat = ctx.createWaveShaper(), N = 2048, curve = new Float32Array(N), k = P.drive;
   for (var i = 0; i < N; i++){ var x = i / (N - 1) * 2 - 1; curve[i] = Math.tanh(k * x) / Math.tanh(k); }
   sat.curve = curve; sat.oversample = "2x";
   var comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -24; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.12;
   var vgain = ctx.createGain(); vgain.gain.value = 0.9;
-  chain([src,
+  chain([mic,
     biquad(ctx, "highpass", 320, 0.7), biquad(ctx, "highpass", 320, 0.7),
     biquad(ctx, "peaking", 1800, 1.0, 5),
     sat,
@@ -574,8 +711,9 @@ function fileName(text){
 var cache = {};
 var SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
 function unlockAudio(){ try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch(e){} }
-function settingsKey(t, vid){
-  return [t, $("niner").checked, signal, $("static").value, $("crackle").value, $("speed").value, vid, $("model").value].join("|");
+function settingsKey(t, vid, bg){
+  var b = bg && bg.kind !== "atc" ? bg.kind + ":" + bg.type + ":" + JSON.stringify(bgParams(bg.kind, bg.type)) : "atc";
+  return [t, $("niner").checked, signal, $("static").value, $("crackle").value, $("speed").value, vid, $("model").value, b].join("|");
 }
 function play(blob, text){
   lastBlob = blob; lastName = fileName(text);
@@ -622,13 +760,13 @@ function idbDel(k){ return tx("readwrite", function(s){ s.delete(k); }).catch(fu
 function idbKeys(){ return tx("readonly", function(s){ return s.getAllKeys(); }).then(function(k){ return k || []; }, function(){ return []; }); }
 
 // Make (or reuse) the MP3 for a message. Resolves {key, blob, fresh}; throws on error.
-function generate(text, vid){
-  vid = vid || curVid();
-  var key = settingsKey(text, vid);
+function generate(text, vid, bg){
+  vid = vid || curVid(); bg = bg || curBg();
+  var key = settingsKey(text, vid, bg);
   unlockAudio();
-  if (cache[key]) return Promise.resolve({ key: key, blob: cache[key], fresh: false, vid: vid });
+  if (cache[key]) return Promise.resolve({ key: key, blob: cache[key], fresh: false, vid: vid, bg: bg });
   return idbGet(key).then(function(saved){
-    if (saved){ cache[key] = saved; return { key: key, blob: saved, fresh: false, vid: vid }; }
+    if (saved){ cache[key] = saved; return { key: key, blob: saved, fresh: false, vid: vid, bg: bg }; }
     if (!$("apiKey").value.trim()){ $("setup").open = true; throw new Error("Add your ElevenLabs API key in Setup first."); }
     store.set("key", $("apiKey").value.trim());
     status("Getting " + vname(vid) + "'s voice…", "ok");
@@ -636,20 +774,20 @@ function generate(text, vid){
       status("Adding the radio effect…", "ok");
       return new Promise(function(res, rej){ audioCtx.decodeAudioData(ab, res, function(){ rej(new Error("Couldn't decode the audio from ElevenLabs.")); }); });
     }).then(function(voice){
-      return radioize(voice, { signal: signal, static: +$("static").value, crackle: +$("crackle").value });
+      return radioize(voice, { signal: signal, static: +$("static").value, crackle: +$("crackle").value, bg: bg });
     }).then(function(buf){
       status("Encoding MP3…", "ok");
       var blob = toMp3(buf); cache[key] = blob;
-      return { key: key, blob: blob, fresh: true, vid: vid };
+      return { key: key, blob: blob, fresh: true, vid: vid, bg: bg };
     });
   });
 }
 // Returns a promise of true (played) or false (failed)
-function transmit(text, vid){
+function transmit(text, vid, bg){
   text = (text || "").trim();
   if (!text){ status("Type a message first.", "err"); return Promise.resolve(false); }
   var btn = $("ptt"); btn.disabled = true;
-  return generate(text, vid).then(function(r){
+  return generate(text, vid, bg).then(function(r){
     addRecent(text);
     status(r.fresh ? "Ready: " + fileName(text) + " (" + Math.round(r.blob.size / 1024) + " KB)" : "Replaying " + fileName(text) + " (no credits used)", "ok");
     return play(r.blob, text).then(function(ok){ if (!ok) status("Ready: tap play below to hear it.", "ok"); return ok; });
@@ -672,22 +810,35 @@ $("plFile").addEventListener("change", function(){
   r.onload = function(){
     fileLines = String(r.result).replace(/^\uFEFF/, "").split(/\r?\n/).map(function(s){ return s.trim(); }).filter(Boolean);
     if (!fileLines.length){ status("That file has no lines of text.", "err"); return; }
-    var chars = fileLines.map(function(s){ return toSpoken(s.replace(/^v?[1-8]\s*:\s*/i, ""), $("niner").checked); }).join("").length;
+    var chars = fileLines.map(function(s){ return toSpoken(parseLine(s, { vid: null, bg: { kind: "atc" } }).t, $("niner").checked); }).join("").length;
     $("plConfirmText").textContent = f.name + ": " + fileLines.length + " message" + (fileLines.length === 1 ? "" : "s") +
       " (" + chars + " characters once numbers are spelled out). ElevenLabs charges about 1 credit per character, less for any already made.";
     $("plReplace").style.display = pl().length ? "" : "none";
     $("plAppend").textContent = pl().length ? "Add to end" : "Make playlist";
+    var fv = $("fVoice"); fv.innerHTML = $("voiceSlot").innerHTML; fv.value = $("voiceSlot").value;
+    $("fSrc").value = srcKind; fillTypes($("fAc"), srcKind, acTypes[srcKind]); $("fAcWrap").style.display = srcKind === "atc" ? "none" : "";
     $("plConfirm").style.display = "";
   };
   r.onerror = function(){ status("Couldn't read that file.", "err"); };
   r.readAsText(f);
 });
+$("fSrc").addEventListener("change", function(){ fillTypes($("fAc"), this.value, acTypes[this.value]); $("fAcWrap").style.display = this.value === "atc" ? "none" : ""; });
+var LINE_RE = /^\s*(?:v?([1-8]))?\s*(ATC|HELI|HELICOPTER|GA|AIRLINE)?\s*:\s*(.+)$/i;
+var KIND_OF = { atc: "atc", heli: "heli", helicopter: "heli", ga: "ga", airline: "airline" };
+function parseLine(s, d){
+  var m = LINE_RE.exec(s);
+  if (!m || (!m[1] && !m[2])) return { t: s, vid: d.vid, bg: d.bg };
+  var vid = m[1] ? slots[+m[1] - 1] : d.vid, bg = d.bg;
+  if (m[2]){ var k = KIND_OF[m[2].toLowerCase()]; bg = k === d.bg.kind ? d.bg : { kind: k, type: k === "atc" ? "" : (acTypes[k] || firstType(k)) }; }
+  return { t: m[3].trim(), vid: vid, bg: bg };
+}
 $("plCancel").addEventListener("click", function(){ $("plConfirm").style.display = "none"; fileLines = []; });
 $("plReplace").addEventListener("click", function(){ buildFromLines(true); });
 $("plAppend").addEventListener("click", function(){ buildFromLines(false); });
 function buildFromLines(replace){
   $("plConfirm").style.display = "none";
   var lines = fileLines.slice(); fileLines = [];
+  var fk = $("fSrc").value, defs = { vid: slots[+$("fVoice").value] || curVid(), bg: { kind: fk, type: fk === "atc" ? "" : $("fAc").value } };
   if (!lines.length) return;
   if (replace) savePl([]);
   building = true; $("plLoad").textContent = "Stop loading"; $("addpl").disabled = true;
@@ -699,12 +850,11 @@ function buildFromLines(replace){
       status((stopped ? "Stopped. " : "") + "Added " + made + " of " + lines.length + " messages to the playlist.", "ok");
       return;
     }
-    var t = lines[i], vid = curVid(), m = /^v?([1-8])\s*:\s*(.+)$/i.exec(t);
-    if (m){ vid = slots[+m[1] - 1]; t = m[2].trim(); }
-    status("Making " + (i + 1) + " of " + lines.length + " (" + vname(vid) + "): " + t, "ok");
-    generate(t, vid).then(function(r){
+    var L = parseLine(lines[i], defs), t = L.t, vid = L.vid, lbg = L.bg;
+    status("Making " + (i + 1) + " of " + lines.length + " (" + vname(vid) + ", " + bgLabel(lbg) + "): " + t, "ok");
+    generate(t, vid, lbg).then(function(r){
       return idbPut(r.key, r.blob).then(function(){
-        var p = pl(); p.push({ t: t, k: r.key, v: vid }); savePl(p); addRecent(t); made++;
+        var p = pl(); p.push({ t: t, k: r.key, v: vid, b: lbg }); savePl(p); addRecent(t); made++;
       });
     }).then(function(){ i++; next(); }, function(err){
       building = false; $("plLoad").textContent = "Load text file"; $("addpl").disabled = false;
@@ -737,7 +887,7 @@ $("plSave").addEventListener("click", function(){
   items.reduce(function(chain, it, i){
     return chain.then(function(){
       return (it.k ? (cache[it.k] ? Promise.resolve(cache[it.k]) : idbGet(it.k)) : Promise.resolve(null)).then(function(b){
-        return b || generate(it.t, it.v).then(function(r){ return r.blob; });
+        return b || generate(it.t, it.v, it.b).then(function(r){ return r.blob; });
       }).then(function(b){
         var n = String(i + 1).padStart(2, "0") + "_" + fileName(it.t);
         out.push({ b: b, n: n });
