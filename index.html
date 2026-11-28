@@ -56,6 +56,9 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 .acts button:disabled{opacity:.35}
 .plctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}
 .plctl .btn{margin-top:0}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 4px}
+.tabs button{background:#0f1113;color:var(--dim);border:1px solid var(--edge);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px}
+.tabs button.on{background:#2d3a2f;color:var(--green,#7dff9a);border-color:#3f6b48}
 .btn.go{background:linear-gradient(#c23a3f,#8f2327);border-color:#6b1d20;color:#fff;font-weight:600}
 .linkbtn{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;text-decoration:underline;padding:4px}
 details summary{cursor:pointer;color:var(--dim);font-size:14px}
@@ -132,6 +135,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 </div>
 <div class="head">
   <div class="hist-head"><label>Playlist</label><button type="button" class="linkbtn" id="clearPl">Clear all</button></div>
+  <div class="tabs" id="plTabs"></div>
   <div class="plctl">
     <button type="button" class="btn go" id="plPlay">Play all</button>
     <button type="button" class="btn" id="plSave">Save all</button>
@@ -394,30 +398,56 @@ function playItem(it){
     return play(b, it.t);
   });
 }
-function movePl(i, d){ var p = pl(), j = i + d; if (j < 0 || j >= p.length) return; var x = p[i]; p[i] = p[j]; p[j] = x; savePl(p); }
+var TABS = [["all", "Common"], ["atc", "ATC"], ["heli", "Helicopter"], ["ga", "General aviation"], ["airline", "Airline"]];
+var plTab = store.get("plTab", "all");
+function kindOf(it){ return it.b && it.b.kind ? it.b.kind : "atc"; }
+function visibleIdx(){ var out = []; pl().forEach(function(it, i){ if (plTab === "all" || kindOf(it) === plTab) out.push(i); }); return out; }
+// Move within the current tab: swap with the neighbouring item that's visible in this tab
+function movePl(i, d){
+  var p = pl(), v = visibleIdx(), pos = v.indexOf(i), j = v[pos + d];
+  if (j == null) return; var x = p[i]; p[i] = p[j]; p[j] = x; savePl(p);
+}
+function renderTabs(){
+  var box = $("plTabs"), p = pl(); box.innerHTML = "";
+  TABS.forEach(function(t){
+    var n = t[0] === "all" ? p.length : p.filter(function(it){ return kindOf(it) === t[0]; }).length;
+    var b = document.createElement("button"); b.type = "button"; b.textContent = t[1] + " (" + n + ")";
+    if (t[0] === plTab) b.className = "on";
+    b.disabled = plRunning;
+    b.addEventListener("click", function(){ plTab = t[0]; store.set("plTab", plTab); renderPl(); });
+    box.appendChild(b);
+  });
+}
 var plNow = -1, plRunning = false;
 function renderPl(){
   var box = $("playlist"); box.innerHTML = "";
-  var p = pl();
-  $("clearPl").style.display = p.length ? "" : "none";
-  $("plSave").disabled = !p.length || plRunning;
-  $("plPlay").disabled = !p.length && !plRunning;
+  var p = pl(), v = visibleIdx();
+  renderTabs();
+  $("clearPl").style.display = v.length ? "" : "none";
+  $("clearPl").textContent = plTab === "all" ? "Clear all" : "Clear tab";
+  $("plSave").disabled = !v.length || plRunning;
+  $("plPlay").disabled = !v.length && !plRunning;
   $("plPlay").textContent = plRunning ? "Stop" : "Play all";
-  if (!p.length){ var h = document.createElement("div"); h.className = "hint"; h.textContent = "Use + Add to playlist, + Playlist on a History message, or Load text file (one message per line). The MP3s are made straight away, ready to play."; box.appendChild(h); return; }
-  p.forEach(function(it, i){
+  if (!v.length){ var h = document.createElement("div"); h.className = "hint";
+    h.textContent = plTab === "all" ? "Use + Add to playlist, + Playlist on a History message, or Load text file (one message per line). Every message goes into this Common playlist, and also shows in its own tab."
+      : "No " + TABS.filter(function(t){ return t[0] === plTab; })[0][1] + " messages yet. They appear here when added from that transmitter.";
+    box.appendChild(h); return; }
+  v.forEach(function(i, pos){ var it = p[i];
     var r = row((it.v ? vname(it.v) + " · " + bgLabel(it.b) + ": " : "") + it.t + (it.k ? "  ♪" : ""), [
       ["Play", "go", plRunning ? null : function(){ playItem(it); }],
-      ["↑", "", i > 0 && !plRunning ? function(){ movePl(i, -1); } : null, "Move up"],
-      ["↓", "", i < p.length - 1 && !plRunning ? function(){ movePl(i, 1); } : null, "Move down"],
+      ["↑", "", pos > 0 && !plRunning ? function(){ movePl(i, -1); } : null, "Move up"],
+      ["↓", "", pos < v.length - 1 && !plRunning ? function(){ movePl(i, 1); } : null, "Move down"],
       ["✕", "x", plRunning ? null : function(){ var q = pl(); q.splice(i, 1); savePl(q); }, "Remove"]
-    ], (i + 1) + ".");
+    ], (pos + 1) + ".");
     if (i === plNow) r.classList.add("now");
     box.appendChild(r);
   });
 }
 $("plGap").value = store.get("gap", "2");
 $("plGap").addEventListener("change", function(){ store.set("gap", this.value); });
-armedClear($("clearPl"), function(){ savePl([]); });
+armedClear($("clearPl"), function(){
+  if (plTab === "all") savePl([]); else savePl(pl().filter(function(it){ return kindOf(it) !== plTab; }));
+});
 
 function waitEnd(){
   return new Promise(function(res){
@@ -430,14 +460,14 @@ function waitEnd(){
 function sleep(s){ return new Promise(function(res){ var t = 0, iv = setInterval(function(){ t += 0.2; if (!plRunning || t >= s){ clearInterval(iv); res(); } }, 200); }); }
 $("plPlay").addEventListener("click", function(){
   if (plRunning){ plRunning = false; plNow = -1; try { $("player").pause(); } catch(e){} status("Playlist stopped.", "ok"); renderPl(); return; }
-  var items = pl(); if (!items.length) return;
+  var all = pl(), vis = visibleIdx(), items = vis.map(function(i){ return all[i]; }); if (!items.length) return;
   unlockAudio();
   try { var pe = $("player"); pe.src = SILENT; var pp = pe.play(); if (pp) pp.catch(function(){}); } catch(e){}
   plRunning = true; renderPl();
   var i = 0;
   (function next(){
     if (!plRunning || i >= items.length){ var fin = plRunning; plRunning = false; plNow = -1; renderPl(); if (fin) status("Playlist finished.", "ok"); return; }
-    plNow = i; renderPl();
+    plNow = vis[i]; renderPl();
     playItem(items[i]).then(function(ok){
       if (!ok){ var was = plRunning; plRunning = false; plNow = -1; renderPl(); if (was && /^Ready/.test($("status").textContent)) status("The iPad blocked playback. Tap Play all again.", "err"); return; }
       return waitEnd().then(function(){ i++; return i < items.length ? sleep(+$("plGap").value) : null; }).then(next);
@@ -881,7 +911,7 @@ $("save").addEventListener("click", function(){
   });
 });
 $("plSave").addEventListener("click", function(){
-  var items = pl(); if (!items.length) return;
+  var all = pl(), items = visibleIdx().map(function(i){ return all[i]; }); if (!items.length) return;
   var btn = this; btn.disabled = true; status("Gathering " + items.length + " MP3s…", "ok");
   var out = [];
   items.reduce(function(chain, it, i){
