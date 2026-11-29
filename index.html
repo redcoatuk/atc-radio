@@ -247,6 +247,145 @@ function toSpoken(text, niner){
   return t.replace(/\s+/g, " ").trim();
 }
 
+/* ---------- Aircraft backgrounds ---------- */
+// rate: main pulse (rotor blade-pass, or prop/engine Hz). buzzMult: buzz tone = rate × buzzMult. beat: second-engine detune (Hz).
+var BG = {
+  heli: {
+    "Juno":    { rate: 26,  slap: 45, drone: 50, buzz: 35, buzzMult: 4.6, beat: 0, turbine: 35, wind: 40, chop: 25, level: 55, wobble: 20 },
+    "Wild":    { rate: 22,  slap: 60, drone: 60, buzz: 30, buzzMult: 4.6, beat: 0, turbine: 30, wind: 45, chop: 30, level: 60, wobble: 20 },
+    "Attack":  { rate: 19,  slap: 70, drone: 70, buzz: 40, buzzMult: 4.6, beat: 0, turbine: 25, wind: 45, chop: 35, level: 60, wobble: 15 },
+    "Gazelle": { rate: 19.5,slap: 50, drone: 45, buzz: 55, buzzMult: 4.6, beat: 0, turbine: 45, wind: 40, chop: 25, level: 55, wobble: 25 },
+    "Chin":    { rate: 11.25, slap: 85, drone: 75, buzz: 10, buzzMult: 6, beat: 0, turbine: 45, wind: 45, chop: 45, level: 65, wobble: 15, tandem: 80 },
+    "Merlin":  { rate: 17.5, slap: 65, drone: 70, buzz: 30, buzzMult: 4.4, beat: 0, turbine: 45, wind: 45, chop: 35, level: 62, wobble: 15 }
+  },
+  ga: {
+    "Cessna 152 / 172-style":              { rate: 80,  slap: 0, drone: 45, buzz: 70, buzzMult: 1, beat: 0,   turbine: 0,  wind: 55, chop: 12, level: 55, wobble: 15 },
+    "PA-28 Warrior / Archer-style":        { rate: 84,  slap: 0, drone: 50, buzz: 75, buzzMult: 1, beat: 0,   turbine: 0,  wind: 50, chop: 12, level: 55, wobble: 15 },
+    "Diamond DA40-style (3-blade)":        { rate: 115, slap: 0, drone: 40, buzz: 55, buzzMult: 1, beat: 0,   turbine: 0,  wind: 50, chop: 8,  level: 50, wobble: 10 },
+    "Light twin (DA42 / Seneca-style)":    { rate: 112, slap: 0, drone: 50, buzz: 65, buzzMult: 1, beat: 0.8, turbine: 0,  wind: 50, chop: 10, level: 55, wobble: 10 }
+  },
+  airline: {
+    "Narrowbody jet (A320 / 737-style)":   { rate: 50,  slap: 0, drone: 30, buzz: 0,  buzzMult: 1, beat: 0,   turbine: 15, wind: 75, chop: 0,  level: 40, wobble: 5 },
+    "Regional jet (E-Jet-style)":          { rate: 50,  slap: 0, drone: 30, buzz: 0,  buzzMult: 1, beat: 0,   turbine: 20, wind: 70, chop: 0,  level: 40, wobble: 5 },
+    "Widebody jet (A350 / 787-style)":     { rate: 45,  slap: 0, drone: 25, buzz: 0,  buzzMult: 1, beat: 0,   turbine: 10, wind: 60, chop: 0,  level: 30, wobble: 5 },
+    "Turboprop (ATR 72 / Q400-style)":     { rate: 102, slap: 0, drone: 35, buzz: 65, buzzMult: 1, beat: 0.6, turbine: 20, wind: 50, chop: 8,  level: 50, wobble: 8 }
+  }
+};
+var OLD_HELI = { "Light twin (Juno / H135-style)": "Juno", "Utility (Wildcat / Lynx-style)": "Wild", "Attack (Apache-style)": "Attack",
+  "Light single (Gazelle-style)": "Gazelle", "Chinook (tandem rotor)": "Chin", "Two-blade (Huey / Robinson-style)": "Merlin" };
+var HELI_ALIASES = { chinook: "Chin", wildcat: "Wild", lynx: "Wild", apache: "Attack", h135: "Juno", transport: "Merlin", aw101: "Merlin" };
+(function migrate(){
+  try {
+    var a = JSON.parse(store.get("acTypes", "{}")) || {}; if (OLD_HELI[a.heli]){ a.heli = OLD_HELI[a.heli]; store.set("acTypes", JSON.stringify(a)); }
+    var t = JSON.parse(store.get("tuned", "{}")) || {}, ch = false;
+    Object.keys(t).forEach(function(k){ var m = /^heli\|(.*)$/.exec(k); if (m && OLD_HELI[m[1]]){ t["heli|" + OLD_HELI[m[1]]] = t[k]; delete t[k]; ch = true; } });
+    if (ch) store.set("tuned", JSON.stringify(t));
+    var p = JSON.parse(store.get("playlist", "[]")) || [], pc = false;
+    p.forEach(function(it){ if (it && it.b && it.b.kind === "heli" && OLD_HELI[it.b.type]){ it.b.type = OLD_HELI[it.b.type]; pc = true; } });
+    if (pc) store.set("playlist", JSON.stringify(p));
+  } catch(e){}
+})();
+var SRC_LABEL = { atc: "ATC", heli: "Heli", ga: "GA", airline: "Airline" };
+var TUNE = [["rate","Main pulse rate",6,140,0.5,"Hz"],["slap","Blade slap",0,100,1,"%"],["tandem","Second rotor (tandem)",0,100,1,"%"],["drone","Low rumble",0,100,1,"%"],
+  ["buzz","Engine / tail-rotor buzz",0,100,1,"%"],["turbine","Turbine whine",0,100,1,"%"],["wind","Airflow noise",0,100,1,"%"],
+  ["chop","Voice chop",0,100,1,"%"],["level","Background level",0,100,1,"%"],["wobble","RPM wobble",0,100,1,"%"]];
+var tuned; try { tuned = JSON.parse(store.get("tuned", "{}")) || {}; } catch(e){ tuned = {}; }
+function bgParams(kind, type){
+  if (kind === "atc" || !BG[kind]) return null;
+  var base = BG[kind][type] || BG[kind][Object.keys(BG[kind])[0]];
+  return Object.assign({}, base, tuned[kind + "|" + type] || {});
+}
+function firstType(kind){ return BG[kind] ? Object.keys(BG[kind])[0] : ""; }
+function fillTypes(sel, kind, cur){
+  sel.innerHTML = "";
+  if (!BG[kind]) return;
+  Object.keys(BG[kind]).forEach(function(n){ var o = document.createElement("option"); o.value = n; o.textContent = n; sel.appendChild(o); });
+  sel.value = BG[kind][cur] ? cur : firstType(kind);
+}
+var srcKind = store.get("src", "atc"), acTypes; try { acTypes = JSON.parse(store.get("acTypes", "{}")) || {}; } catch(e){ acTypes = {}; }
+function curBg(){ return { kind: srcKind, type: srcKind === "atc" ? "" : (acTypes[srcKind] || firstType(srcKind)) }; }
+function bgLabel(b){ if (!b || b.kind === "atc") return "ATC"; return SRC_LABEL[b.kind] + " (" + b.type.replace(/ ?\(.*\)/, "").replace(/-style$/, "") + ")"; }
+function renderSrc(){
+  Array.prototype.forEach.call($("srcSeg").children, function(b){ b.classList.toggle("on", b.dataset.v === srcKind); });
+  $("acWrap").style.display = srcKind === "atc" ? "none" : "";
+  fillTypes($("acType"), srcKind, acTypes[srcKind]);
+  renderTune();
+}
+function renderTune(){
+  var g = $("tuneGrid"); g.innerHTML = "";
+  if (srcKind === "atc") return;
+  var type = $("acType").value, key = srcKind + "|" + type, p = bgParams(srcKind, type);
+  TUNE.forEach(function(s){
+    var d = document.createElement("div"), l = document.createElement("label"), v = document.createElement("span"), r = document.createElement("input");
+    l.textContent = s[1] + " "; l.appendChild(v); r.type = "range"; r.min = s[2]; r.max = s[3]; r.step = s[4]; r.value = p[s[0]] || 0;
+    var show = function(){ v.textContent = r.value + " " + s[5]; };
+    r.addEventListener("input", function(){ tuned[key] = tuned[key] || {}; tuned[key][s[0]] = +r.value; store.set("tuned", JSON.stringify(tuned)); show(); });
+    show(); d.appendChild(l); d.appendChild(r); g.appendChild(d);
+  });
+}
+$("srcSeg").addEventListener("click", function(e){ if (!e.target.dataset.v) return; srcKind = e.target.dataset.v; store.set("src", srcKind); renderSrc(); });
+$("acType").addEventListener("change", function(){ acTypes[srcKind] = this.value; store.set("acTypes", JSON.stringify(acTypes)); renderTune(); });
+$("tuneReset").addEventListener("click", function(){ delete tuned[srcKind + "|" + $("acType").value]; store.set("tuned", JSON.stringify(tuned)); renderTune(); });
+renderSrc();
+
+var testSrc = null;
+function stopTest(){ try { if (testSrc) testSrc.stop(); } catch(e){} testSrc = null; $("tuneTest").textContent = "▶ Test background"; }
+$("tuneTest").addEventListener("click", function(){
+  if (testSrc){ stopTest(); $("tuneMsg").textContent = "Stopped."; return; }
+  unlockAudio();
+  var btn = this, type = $("acType").value;
+  btn.disabled = true; $("tuneMsg").textContent = "Rendering " + type + "…";
+  var silent = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 5), audioCtx.sampleRate);
+  var withStatic = $("tuneStatic").checked;
+  radioize(silent, { signal: signal, static: withStatic ? +$("static").value : 0, crackle: withStatic ? +$("crackle").value : 0,
+                     bg: { kind: srcKind, type: type }, silentOk: true }).then(function(buf){
+    stopTest();
+    testSrc = audioCtx.createBufferSource(); testSrc.buffer = buf; testSrc.connect(audioCtx.destination);
+    testSrc.onended = function(){ if (testSrc){ testSrc = null; btn.textContent = "▶ Test background"; $("tuneMsg").textContent = "Done. Adjust and test again."; } };
+    testSrc.start(); btn.textContent = "■ Stop";
+    $("tuneMsg").textContent = "Playing " + type + " (" + buf.duration.toFixed(1) + " s)";
+  }).catch(function(e){ $("tuneMsg").textContent = "Couldn't play: " + (e.message || e); })
+  .then(function(){ btn.disabled = false; });
+});
+
+function bgSamples(len, sr, p, rand){
+  var out = new Float32Array(len);
+  var phase = 0, prevPhase = 0, bPh = 0, bPh2 = 0, tPh = 0, tPh2 = 0;
+  var brown = 0, lp = 0, wlp = 0, slapEnv = 0, slapPh = 0, s2Env = 0, s2Ph = 0, tandem = (p.tandem || 0) / 100;
+  var wob = p.wobble / 100 * 0.025, buzzF = p.rate * p.buzzMult, turbF = 1850 + Math.min(p.rate, 40) * 12;
+  for (var i = 0; i < len; i++){
+    var t = i / sr, w = 1 + wob * Math.sin(2 * Math.PI * 0.23 * t) + wob * 0.5 * Math.sin(2 * Math.PI * 0.071 * t + 1);
+    phase += p.rate * w / sr;
+    if (Math.floor(phase) !== Math.floor(prevPhase)){ slapEnv = 0.75 + rand() * 0.25; slapPh = 0; }
+    if (tandem && Math.floor(phase + 0.5) !== Math.floor(prevPhase + 0.5)){ s2Env = (0.7 + rand() * 0.25) * tandem; s2Ph = 0; }
+    prevPhase = phase;
+    var frac = phase - Math.floor(phase), n = rand() * 2 - 1;
+    slapEnv *= Math.exp(-1 / (sr * (0.018 + 0.25 / p.rate)));
+    slapPh += 2 * Math.PI * 78 / sr;
+    var slap = slapEnv * (0.9 * Math.sin(slapPh) + 0.45 * n);
+    if (tandem){ s2Env *= Math.exp(-1 / (sr * (0.022 + 0.25 / p.rate))); s2Ph += 2 * Math.PI * 62 / sr; slap += s2Env * (0.9 * Math.sin(s2Ph) + 0.5 * n); }
+    brown = 0.995 * brown + 0.06 * n; lp += (brown - lp) * 0.05;
+    var am = p.rate < 40 ? 0.55 + 0.45 * Math.pow(Math.cos(Math.PI * frac), 2) : 1;
+    var drone = lp * 2.2 * am;
+    bPh += buzzF * w / sr; bPh2 += (buzzF + p.beat) * w / sr;
+    var f1 = bPh - Math.floor(bPh), f2 = bPh2 - Math.floor(bPh2);
+    var buzz = (f1 * 2 - 1) * 0.5 + Math.sin(2 * Math.PI * bPh * 2) * 0.25;
+    if (p.beat) buzz = buzz * 0.6 + ((f2 * 2 - 1) * 0.5 + Math.sin(2 * Math.PI * bPh2 * 2) * 0.25) * 0.6;
+    tPh += turbF / sr; tPh2 += turbF * 1.004 / sr;
+    var turb = Math.sin(2 * Math.PI * tPh) * 0.5 + Math.sin(2 * Math.PI * tPh2) * 0.3;
+    wlp += (n - wlp) * 0.35;
+    var wind = wlp * (0.8 + 0.2 * am);
+    out[i] = slap * p.slap / 100 * 1.1 + drone * p.drone / 100 * 1.3 + buzz * p.buzz / 100 * 0.13
+           + turb * p.turbine / 100 * 0.07 + wind * p.wind / 100 * 0.35;
+  }
+  return out;
+}
+function chopSamples(len, sr, p, pre){
+  var c = new Float32Array(len), d = p.chop / 100 * 0.55, ph = 0, rate = Math.min(p.rate, 40);
+  for (var i = 0; i < len; i++){ ph += p.rate / sr; var f = ph - Math.floor(ph); c[i] = 1 - d * Math.pow(Math.sin(Math.PI * f), p.rate > 40 ? 2 : 6); }
+  return c;
+}
+
 /* ---------- Voices ---------- */
 // British voices. "lib" ones come from the ElevenLabs Voice Library and may need adding to your account first.
 var VOICES = [
@@ -515,131 +654,6 @@ function tts(text, vid){
   });
 }
 
-/* ---------- Aircraft backgrounds ---------- */
-// rate: main pulse (rotor blade-pass, or prop/engine Hz). buzzMult: buzz tone = rate × buzzMult. beat: second-engine detune (Hz).
-var BG = {
-  heli: {
-    "Light twin (Juno / H135-style)":      { rate: 26,  slap: 45, drone: 50, buzz: 35, buzzMult: 4.6, beat: 0, turbine: 35, wind: 40, chop: 25, level: 55, wobble: 20 },
-    "Utility (Wildcat / Lynx-style)":      { rate: 22,  slap: 60, drone: 60, buzz: 30, buzzMult: 4.6, beat: 0, turbine: 30, wind: 45, chop: 30, level: 60, wobble: 20 },
-    "Attack (Apache-style)":               { rate: 19,  slap: 70, drone: 70, buzz: 40, buzzMult: 4.6, beat: 0, turbine: 25, wind: 45, chop: 35, level: 60, wobble: 15 },
-    "Light single (Gazelle-style)":        { rate: 19.5,slap: 50, drone: 45, buzz: 55, buzzMult: 4.6, beat: 0, turbine: 45, wind: 40, chop: 25, level: 55, wobble: 25 },
-    "Chinook (tandem rotor)":             { rate: 11.25, slap: 85, drone: 75, buzz: 10, buzzMult: 6, beat: 0, turbine: 45, wind: 45, chop: 45, level: 65, wobble: 15, tandem: 80 },
-    "Two-blade (Huey / Robinson-style)":   { rate: 11,  slap: 85, drone: 55, buzz: 25, buzzMult: 4.6, beat: 0, turbine: 20, wind: 35, chop: 45, level: 60, wobble: 25 }
-  },
-  ga: {
-    "Cessna 152 / 172-style":              { rate: 80,  slap: 0, drone: 45, buzz: 70, buzzMult: 1, beat: 0,   turbine: 0,  wind: 55, chop: 12, level: 55, wobble: 15 },
-    "PA-28 Warrior / Archer-style":        { rate: 84,  slap: 0, drone: 50, buzz: 75, buzzMult: 1, beat: 0,   turbine: 0,  wind: 50, chop: 12, level: 55, wobble: 15 },
-    "Diamond DA40-style (3-blade)":        { rate: 115, slap: 0, drone: 40, buzz: 55, buzzMult: 1, beat: 0,   turbine: 0,  wind: 50, chop: 8,  level: 50, wobble: 10 },
-    "Light twin (DA42 / Seneca-style)":    { rate: 112, slap: 0, drone: 50, buzz: 65, buzzMult: 1, beat: 0.8, turbine: 0,  wind: 50, chop: 10, level: 55, wobble: 10 }
-  },
-  airline: {
-    "Narrowbody jet (A320 / 737-style)":   { rate: 50,  slap: 0, drone: 30, buzz: 0,  buzzMult: 1, beat: 0,   turbine: 15, wind: 75, chop: 0,  level: 40, wobble: 5 },
-    "Regional jet (E-Jet-style)":          { rate: 50,  slap: 0, drone: 30, buzz: 0,  buzzMult: 1, beat: 0,   turbine: 20, wind: 70, chop: 0,  level: 40, wobble: 5 },
-    "Widebody jet (A350 / 787-style)":     { rate: 45,  slap: 0, drone: 25, buzz: 0,  buzzMult: 1, beat: 0,   turbine: 10, wind: 60, chop: 0,  level: 30, wobble: 5 },
-    "Turboprop (ATR 72 / Q400-style)":     { rate: 102, slap: 0, drone: 35, buzz: 65, buzzMult: 1, beat: 0.6, turbine: 20, wind: 50, chop: 8,  level: 50, wobble: 8 }
-  }
-};
-var SRC_LABEL = { atc: "ATC", heli: "Heli", ga: "GA", airline: "Airline" };
-var TUNE = [["rate","Main pulse rate",6,140,0.5,"Hz"],["slap","Blade slap",0,100,1,"%"],["tandem","Second rotor (tandem)",0,100,1,"%"],["drone","Low rumble",0,100,1,"%"],
-  ["buzz","Engine / tail-rotor buzz",0,100,1,"%"],["turbine","Turbine whine",0,100,1,"%"],["wind","Airflow noise",0,100,1,"%"],
-  ["chop","Voice chop",0,100,1,"%"],["level","Background level",0,100,1,"%"],["wobble","RPM wobble",0,100,1,"%"]];
-var tuned; try { tuned = JSON.parse(store.get("tuned", "{}")) || {}; } catch(e){ tuned = {}; }
-function bgParams(kind, type){
-  if (kind === "atc" || !BG[kind]) return null;
-  var base = BG[kind][type] || BG[kind][Object.keys(BG[kind])[0]];
-  return Object.assign({}, base, tuned[kind + "|" + type] || {});
-}
-function firstType(kind){ return BG[kind] ? Object.keys(BG[kind])[0] : ""; }
-function fillTypes(sel, kind, cur){
-  sel.innerHTML = "";
-  if (!BG[kind]) return;
-  Object.keys(BG[kind]).forEach(function(n){ var o = document.createElement("option"); o.value = n; o.textContent = n; sel.appendChild(o); });
-  sel.value = BG[kind][cur] ? cur : firstType(kind);
-}
-var srcKind = store.get("src", "atc"), acTypes; try { acTypes = JSON.parse(store.get("acTypes", "{}")) || {}; } catch(e){ acTypes = {}; }
-function curBg(){ return { kind: srcKind, type: srcKind === "atc" ? "" : (acTypes[srcKind] || firstType(srcKind)) }; }
-function bgLabel(b){ if (!b || b.kind === "atc") return "ATC"; return SRC_LABEL[b.kind] + " (" + b.type.replace(/ ?\(.*\)/, "").replace(/-style$/, "") + ")"; }
-function renderSrc(){
-  Array.prototype.forEach.call($("srcSeg").children, function(b){ b.classList.toggle("on", b.dataset.v === srcKind); });
-  $("acWrap").style.display = srcKind === "atc" ? "none" : "";
-  fillTypes($("acType"), srcKind, acTypes[srcKind]);
-  renderTune();
-}
-function renderTune(){
-  var g = $("tuneGrid"); g.innerHTML = "";
-  if (srcKind === "atc") return;
-  var type = $("acType").value, key = srcKind + "|" + type, p = bgParams(srcKind, type);
-  TUNE.forEach(function(s){
-    var d = document.createElement("div"), l = document.createElement("label"), v = document.createElement("span"), r = document.createElement("input");
-    l.textContent = s[1] + " "; l.appendChild(v); r.type = "range"; r.min = s[2]; r.max = s[3]; r.step = s[4]; r.value = p[s[0]] || 0;
-    var show = function(){ v.textContent = r.value + " " + s[5]; };
-    r.addEventListener("input", function(){ tuned[key] = tuned[key] || {}; tuned[key][s[0]] = +r.value; store.set("tuned", JSON.stringify(tuned)); show(); });
-    show(); d.appendChild(l); d.appendChild(r); g.appendChild(d);
-  });
-}
-$("srcSeg").addEventListener("click", function(e){ if (!e.target.dataset.v) return; srcKind = e.target.dataset.v; store.set("src", srcKind); renderSrc(); });
-$("acType").addEventListener("change", function(){ acTypes[srcKind] = this.value; store.set("acTypes", JSON.stringify(acTypes)); renderTune(); });
-$("tuneReset").addEventListener("click", function(){ delete tuned[srcKind + "|" + $("acType").value]; store.set("tuned", JSON.stringify(tuned)); renderTune(); });
-renderSrc();
-
-var testSrc = null;
-function stopTest(){ try { if (testSrc) testSrc.stop(); } catch(e){} testSrc = null; $("tuneTest").textContent = "▶ Test background"; }
-$("tuneTest").addEventListener("click", function(){
-  if (testSrc){ stopTest(); $("tuneMsg").textContent = "Stopped."; return; }
-  unlockAudio();
-  var btn = this, type = $("acType").value;
-  btn.disabled = true; $("tuneMsg").textContent = "Rendering " + type + "…";
-  var silent = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 5), audioCtx.sampleRate);
-  var withStatic = $("tuneStatic").checked;
-  radioize(silent, { signal: signal, static: withStatic ? +$("static").value : 0, crackle: withStatic ? +$("crackle").value : 0,
-                     bg: { kind: srcKind, type: type }, silentOk: true }).then(function(buf){
-    stopTest();
-    testSrc = audioCtx.createBufferSource(); testSrc.buffer = buf; testSrc.connect(audioCtx.destination);
-    testSrc.onended = function(){ if (testSrc){ testSrc = null; btn.textContent = "▶ Test background"; $("tuneMsg").textContent = "Done. Adjust and test again."; } };
-    testSrc.start(); btn.textContent = "■ Stop";
-    $("tuneMsg").textContent = "Playing " + type + " (" + buf.duration.toFixed(1) + " s)";
-  }).catch(function(e){ $("tuneMsg").textContent = "Couldn't play: " + (e.message || e); })
-  .then(function(){ btn.disabled = false; });
-});
-
-function bgSamples(len, sr, p, rand){
-  var out = new Float32Array(len);
-  var phase = 0, prevPhase = 0, bPh = 0, bPh2 = 0, tPh = 0, tPh2 = 0;
-  var brown = 0, lp = 0, wlp = 0, slapEnv = 0, slapPh = 0, s2Env = 0, s2Ph = 0, tandem = (p.tandem || 0) / 100;
-  var wob = p.wobble / 100 * 0.025, buzzF = p.rate * p.buzzMult, turbF = 1850 + Math.min(p.rate, 40) * 12;
-  for (var i = 0; i < len; i++){
-    var t = i / sr, w = 1 + wob * Math.sin(2 * Math.PI * 0.23 * t) + wob * 0.5 * Math.sin(2 * Math.PI * 0.071 * t + 1);
-    phase += p.rate * w / sr;
-    if (Math.floor(phase) !== Math.floor(prevPhase)){ slapEnv = 0.75 + rand() * 0.25; slapPh = 0; }
-    if (tandem && Math.floor(phase + 0.5) !== Math.floor(prevPhase + 0.5)){ s2Env = (0.7 + rand() * 0.25) * tandem; s2Ph = 0; }
-    prevPhase = phase;
-    var frac = phase - Math.floor(phase), n = rand() * 2 - 1;
-    slapEnv *= Math.exp(-1 / (sr * (0.018 + 0.25 / p.rate)));
-    slapPh += 2 * Math.PI * 78 / sr;
-    var slap = slapEnv * (0.9 * Math.sin(slapPh) + 0.45 * n);
-    if (tandem){ s2Env *= Math.exp(-1 / (sr * (0.022 + 0.25 / p.rate))); s2Ph += 2 * Math.PI * 62 / sr; slap += s2Env * (0.9 * Math.sin(s2Ph) + 0.5 * n); }
-    brown = 0.995 * brown + 0.06 * n; lp += (brown - lp) * 0.05;
-    var am = p.rate < 40 ? 0.55 + 0.45 * Math.pow(Math.cos(Math.PI * frac), 2) : 1;
-    var drone = lp * 2.2 * am;
-    bPh += buzzF * w / sr; bPh2 += (buzzF + p.beat) * w / sr;
-    var f1 = bPh - Math.floor(bPh), f2 = bPh2 - Math.floor(bPh2);
-    var buzz = (f1 * 2 - 1) * 0.5 + Math.sin(2 * Math.PI * bPh * 2) * 0.25;
-    if (p.beat) buzz = buzz * 0.6 + ((f2 * 2 - 1) * 0.5 + Math.sin(2 * Math.PI * bPh2 * 2) * 0.25) * 0.6;
-    tPh += turbF / sr; tPh2 += turbF * 1.004 / sr;
-    var turb = Math.sin(2 * Math.PI * tPh) * 0.5 + Math.sin(2 * Math.PI * tPh2) * 0.3;
-    wlp += (n - wlp) * 0.35;
-    var wind = wlp * (0.8 + 0.2 * am);
-    out[i] = slap * p.slap / 100 * 1.1 + drone * p.drone / 100 * 1.3 + buzz * p.buzz / 100 * 0.13
-           + turb * p.turbine / 100 * 0.07 + wind * p.wind / 100 * 0.35;
-  }
-  return out;
-}
-function chopSamples(len, sr, p, pre){
-  var c = new Float32Array(len), d = p.chop / 100 * 0.55, ph = 0, rate = Math.min(p.rate, 40);
-  for (var i = 0; i < len; i++){ ph += p.rate / sr; var f = ph - Math.floor(ph); c[i] = 1 - d * Math.pow(Math.sin(Math.PI * f), p.rate > 40 ? 2 : 6); }
-  return c;
-}
-
 /* ---------- VHF radio effect ---------- */
 var PRESETS = {
   strong: { noise: 0.6, drive: 2.0, flutter: 0.03, dropouts: 0,   lp: 3200 },
@@ -886,7 +900,9 @@ $("fSrc").addEventListener("change", function(){ fillTypes($("fAc"), this.value,
 var LINE_RE = /^\s*(?:v?([1-8]))?\s*(ATC|HELI|HELICOPTER|GA|AIRLINE)?\s*(?:\[([^\]]+)\])?\s*:\s*(.+)$/i;
 function findType(kind, name){
   if (!BG[kind] || !name) return null;
+  if (kind === "heli" && OLD_HELI[name.trim()]) return OLD_HELI[name.trim()];
   var n = name.toLowerCase().trim(), ks = Object.keys(BG[kind]);
+  if (kind === "heli") for (var a in HELI_ALIASES) if (n.indexOf(a) >= 0) return HELI_ALIASES[a];
   for (var i = 0; i < ks.length; i++) if (ks[i].toLowerCase() === n) return ks[i];
   for (var j = 0; j < ks.length; j++) if (ks[j].toLowerCase().indexOf(n) >= 0) return ks[j];
   return null;
