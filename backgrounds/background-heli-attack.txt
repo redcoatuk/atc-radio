@@ -1,0 +1,16 @@
+# ATC Radio background settings
+# Edit the numbers, then use Load settings in the app.
+aircraft = HELI [Attack]
+
+rate = 19           # main pulse, Hz (rotor blade-pass, or prop/engine rate)
+slap = 70           # blade slap thump, 0-100
+tandem = 0          # second rotor thump (Chinook), 0-100
+drone = 70          # low rumble, 0-100
+buzz = 40           # engine / tail-rotor buzz, 0-100
+buzzMult = 4.6      # buzz pitch = rate x this
+beat = 0            # second engine detune, Hz (twins)
+turbine = 25        # turbine whine, 0-100
+wind = 45           # airflow noise, 0-100
+chop = 35           # voice chop, 0-100
+level = 60          # background level under the voice, 0-100
+wobble = 15         # rpm wobble, 0-100

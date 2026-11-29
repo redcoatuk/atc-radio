@@ -84,6 +84,9 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
       <div class="row" style="margin-top:10px;gap:10px;align-items:center">
         <button type="button" class="btn go" id="tuneTest" style="margin-top:0">▶ Test background</button>
         <label class="tog" style="margin:0"><input type="checkbox" id="tuneStatic"> include radio static</label>
+        <button type="button" class="btn" id="tuneLoad" style="margin-top:0">Load settings</button>
+        <button type="button" class="btn" id="tuneSave" style="margin-top:0">Save settings</button>
+        <input type="file" id="tuneFile" accept=".txt,text/plain" style="display:none">
         <button type="button" class="linkbtn" id="tuneReset">Reset to the preset</button>
       </div>
       <div class="hint" id="tuneMsg" style="margin-top:6px">Plays 5 seconds of this background through the radio, with no voice and no ElevenLabs credits. Move a slider and tap Test again to compare.</div>
@@ -327,6 +330,57 @@ $("srcSeg").addEventListener("click", function(e){ if (!e.target.dataset.v) retu
 $("acType").addEventListener("change", function(){ acTypes[srcKind] = this.value; store.set("acTypes", JSON.stringify(acTypes)); renderTune(); });
 $("tuneReset").addEventListener("click", function(){ delete tuned[srcKind + "|" + $("acType").value]; store.set("tuned", JSON.stringify(tuned)); renderTune(); });
 renderSrc();
+
+/* ---------- Background settings files ---------- */
+var PARAM_HELP = { rate: "main pulse, Hz (rotor blade-pass, or prop/engine rate)", slap: "blade slap thump, 0-100", tandem: "second rotor thump (Chinook), 0-100",
+  drone: "low rumble, 0-100", buzz: "engine / tail-rotor buzz, 0-100", buzzMult: "buzz pitch = rate x this", beat: "second engine detune, Hz (twins)",
+  turbine: "turbine whine, 0-100", wind: "airflow noise, 0-100", chop: "voice chop, 0-100", level: "background level under the voice, 0-100", wobble: "rpm wobble, 0-100" };
+var PARAM_ORDER = ["rate","slap","tandem","drone","buzz","buzzMult","beat","turbine","wind","chop","level","wobble"];
+var PARAM_RANGE = { rate: [6,140], buzzMult: [0.25,10], beat: [0,5] };
+var KIND_WORD = { heli: "HELI", ga: "GA", airline: "AIRLINE" };
+function settingsText(kind, type){
+  var p = bgParams(kind, type), out = ["# ATC Radio background settings", "# Edit the numbers, then use Load settings in the app.", "aircraft = " + KIND_WORD[kind] + " [" + type + "]", ""];
+  PARAM_ORDER.forEach(function(k){ out.push((k + " = " + (p[k] || 0)).padEnd(20) + "# " + PARAM_HELP[k]); });
+  return out.join("\r\n") + "\r\n";
+}
+function parseSettings(txt){
+  var r = { vals: {} };
+  String(txt).replace(/^\uFEFF/, "").split(/\r?\n/).forEach(function(line){
+    line = line.replace(/#.*$/, "").trim(); if (!line) return;
+    var m = /^([A-Za-z]+)\s*[=:]\s*(.+)$/.exec(line); if (!m) return;
+    var key = m[1].toLowerCase(), v = m[2].trim();
+    if (key === "aircraft" || key === "type"){
+      var a = /^(HELI|HELICOPTER|GA|AIRLINE)\s*(?:\[([^\]]+)\])?/i.exec(v);
+      if (a){ var k = { heli: "heli", helicopter: "heli", ga: "ga", airline: "airline" }[a[1].toLowerCase()]; r.kind = k; r.type = findType(k, a[2] || ""); }
+      return;
+    }
+    var name = PARAM_ORDER.filter(function(p){ return p.toLowerCase() === key; })[0], num = parseFloat(v);
+    if (!name || isNaN(num)) return;
+    var rg = PARAM_RANGE[name] || [0, 100]; r.vals[name] = Math.min(rg[1], Math.max(rg[0], num));
+  });
+  return r;
+}
+$("tuneSave").addEventListener("click", function(){
+  var type = $("acType").value, name = "background-" + KIND_WORD[srcKind].toLowerCase() + "-" + type.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".txt";
+  saveText(settingsText(srcKind, type).replace(/\r\n$/, "").split("\r\n"), name);
+});
+$("tuneLoad").addEventListener("click", function(){ $("tuneFile").value = ""; $("tuneFile").click(); });
+$("tuneFile").addEventListener("change", function(){
+  var f = this.files && this.files[0]; if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    var s = parseSettings(rd.result), n = Object.keys(s.vals).length;
+    if (!n){ $("tuneMsg").textContent = f.name + " has no settings in it (lines like rate = 22)."; return; }
+    if (s.kind && s.type && (s.kind !== srcKind || s.type !== $("acType").value)){
+      srcKind = s.kind; store.set("src", srcKind); acTypes[srcKind] = s.type; store.set("acTypes", JSON.stringify(acTypes)); renderSrc();
+    }
+    var key = srcKind + "|" + $("acType").value;
+    tuned[key] = Object.assign({}, tuned[key] || {}, s.vals); store.set("tuned", JSON.stringify(tuned));
+    $("tune").open = true; renderTune();
+    $("tuneMsg").textContent = "Loaded " + n + " settings from " + f.name + " into " + bgLabel({ kind: srcKind, type: $("acType").value }) + ". Tap Test to hear it.";
+  };
+  rd.readAsText(f);
+});
 
 var testSrc = null;
 function stopTest(){ try { if (testSrc) testSrc.stop(); } catch(e){} testSrc = null; $("tuneTest").textContent = "▶ Test background"; }

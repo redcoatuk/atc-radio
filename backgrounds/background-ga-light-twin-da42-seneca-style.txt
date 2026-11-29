@@ -1,0 +1,16 @@
+# ATC Radio background settings
+# Edit the numbers, then use Load settings in the app.
+aircraft = GA [Light twin (DA42 / Seneca-style)]
+
+rate = 112          # main pulse, Hz (rotor blade-pass, or prop/engine rate)
+slap = 0            # blade slap thump, 0-100
+tandem = 0          # second rotor thump (Chinook), 0-100
+drone = 50          # low rumble, 0-100
+buzz = 65           # engine / tail-rotor buzz, 0-100
+buzzMult = 1        # buzz pitch = rate x this
+beat = 0.8          # second engine detune, Hz (twins)
+turbine = 0         # turbine whine, 0-100
+wind = 50           # airflow noise, 0-100
+chop = 10           # voice chop, 0-100
+level = 55          # background level under the voice, 0-100
+wobble = 10         # rpm wobble, 0-100

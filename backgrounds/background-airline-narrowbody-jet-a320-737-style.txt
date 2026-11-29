@@ -1,0 +1,16 @@
+# ATC Radio background settings
+# Edit the numbers, then use Load settings in the app.
+aircraft = AIRLINE [Narrowbody jet (A320 / 737-style)]
+
+rate = 50           # main pulse, Hz (rotor blade-pass, or prop/engine rate)
+slap = 0            # blade slap thump, 0-100
+tandem = 0          # second rotor thump (Chinook), 0-100
+drone = 30          # low rumble, 0-100
+buzz = 0            # engine / tail-rotor buzz, 0-100
+buzzMult = 1        # buzz pitch = rate x this
+beat = 0            # second engine detune, Hz (twins)
+turbine = 15        # turbine whine, 0-100
+wind = 75           # airflow noise, 0-100
+chop = 0            # voice chop, 0-100
+level = 40          # background level under the voice, 0-100
+wobble = 5          # rpm wobble, 0-100
