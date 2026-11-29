@@ -59,6 +59,22 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 4px}
 .tabs button{background:#0f1113;color:var(--dim);border:1px solid var(--edge);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px}
 .tabs button.on{background:#2d3a2f;color:var(--green,#7dff9a);border-color:#3f6b48}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.topbar h1{margin:0}
+.helpbtn{background:#2a3036;color:var(--txt);border:1px solid var(--edge);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;white-space:nowrap}
+#help{display:none;position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:50;padding:16px 16px 60px;-webkit-overflow-scrolling:touch}
+#help.open{display:block}
+#help .in{max-width:760px;margin:0 auto}
+#help .hhead{position:sticky;top:-16px;background:var(--bg);padding:12px 0;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--edge);margin-bottom:10px}
+#help h2{font-size:18px;margin:0}
+#help h3{font-size:16px;color:var(--amber);margin:22px 0 6px}
+#help p,#help li{font-size:15px;color:var(--txt)}
+#help ul,#help ol{padding-left:20px;margin:6px 0}
+#help code,#help pre{font-family:"SF Mono",Menlo,monospace;font-size:13px;background:#0f1113;border:1px solid var(--edge);border-radius:6px}
+#help code{padding:1px 5px}
+#help pre{padding:10px;white-space:pre-wrap;margin:6px 0}
+#help .toc{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+#help .toc a{color:var(--txt);text-decoration:none;font-size:13px;border:1px solid var(--edge);border-radius:999px;padding:5px 10px;background:#1f2326}
 .btn.go{background:linear-gradient(#c23a3f,#8f2327);border-color:#6b1d20;color:#fff;font-weight:600}
 .linkbtn{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;text-decoration:underline;padding:4px}
 details summary{cursor:pointer;color:var(--dim);font-size:14px}
@@ -67,7 +83,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 </head>
 <body>
 <div class="wrap">
-<h1>BOEING APACHE LCT ATC RADIO · MESSAGE GENERATOR</h1>
+<div class="topbar"><h1>BOEING APACHE LCT ATC RADIO · MESSAGE GENERATOR</h1><button type="button" class="helpbtn" id="helpOpen">? Help</button></div>
 
 <div class="head">
   <label style="margin-top:0">Who is transmitting</label>
@@ -195,6 +211,91 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 </div>
 </div>
 
+
+<div id="help" role="dialog" aria-label="Help"><div class="in">
+<div class="hhead"><h2>Help</h2><button type="button" class="helpbtn" id="helpClose">✕ Close</button></div>
+<div class="toc">
+<a href="#" data-to="h-start">Getting started</a><a href="#" data-to="h-msg">Making a message</a><a href="#" data-to="h-words">How numbers are read</a>
+<a href="#" data-to="h-voices">Voices</a><a href="#" data-to="h-bg">Aircraft backgrounds</a><a href="#" data-to="h-hist">History</a>
+<a href="#" data-to="h-pl">Playlist</a><a href="#" data-to="h-txt">Text files</a><a href="#" data-to="h-save">Saving files</a>
+<a href="#" data-to="h-cost">Credits</a><a href="#" data-to="h-fix">Troubleshooting</a></div>
+
+<h3 id="h-start">Getting started</h3>
+<ol>
+<li>Open the app from its web address in Safari (iPad) or Chrome/Edge (PC).</li>
+<li>Open <b>Setup</b> at the bottom and paste your ElevenLabs API key. It starts with <code>sk_</code>. Create one in ElevenLabs under Developers › API keys; the full key is only shown once, when you create it.</li>
+<li>On the iPad, tap Share › <b>Add to Home Screen</b> and use that icon from then on. The Home Screen app keeps its own storage, so paste the key there once too.</li>
+</ol>
+<p>Your key, history, playlist and settings are kept on that device only. The iPad and the PC each have their own.</p>
+
+<h3 id="h-msg">Making a message</h3>
+<ol>
+<li><b>Who is transmitting:</b> ATC, Helicopter, General aviation or Airline. For aircraft, pick the type in the menu below it.</li>
+<li>Type the message as you'd write it, for example <code>Army 123, descend 2000 ft, QNH 1013</code>. The line underneath shows exactly what will be said.</li>
+<li>Choose the <b>voice</b> in the menu next to the buttons.</li>
+<li>Set <b>Signal</b> (Strong, Normal, Weak), <b>Static</b>, <b>Crackle</b> and <b>Speech speed</b> if you like.</li>
+<li><b>Transmit</b> makes the message and plays it now. <b>+ Add to playlist</b> makes it and puts it in the playlist without playing.</li>
+</ol>
+<p><b>Save MP3</b> under the player saves the last message.</p>
+
+<h3 id="h-words">How numbers are read</h3>
+<ul>
+<li><code>FL120</code> → “flight level one two zero”</li>
+<li><code>126.700</code> → “one two six decimal seven” (trailing zeros dropped)</li>
+<li><code>2500 ft</code> → “two thousand five hundred feet”</li>
+<li><code>runway 27L</code> → “runway two seven left”</li>
+<li>Other numbers digit by digit: <code>214</code> → “two one four”. Tick <b>Say niner</b> for “niner”.</li>
+</ul>
+
+<h3 id="h-voices">Voices</h3>
+<p>The <b>Voices</b> section has eight slots, all British voices. Change any slot, or tap <b>Shuffle</b> to fill slots 2–8 at random. The first seven in each list are already in your ElevenLabs account; “Voice Library” ones may need adding in ElevenLabs first (Voice Library › search the name › Add). The app tells you if one isn't available.</p>
+
+<h3 id="h-bg">Aircraft backgrounds</h3>
+<p>Pilot messages get the sound of their aircraft under the voice, only while the mic is keyed. ATC messages have no background.</p>
+<ul>
+<li><b>Helicopter:</b> Juno, Wild (Wildcat), Attack (Apache), Gazelle, Chin (Chinook), Merlin</li>
+<li><b>General aviation:</b> Cessna 152/172, PA-28, DA40, light twin</li>
+<li><b>Airline:</b> narrowbody, regional, widebody, turboprop</li>
+</ul>
+<p>Open <b>Fine-tune this aircraft's background</b> to adjust the sliders. <b>▶ Test background</b> plays 5 seconds of just the background (no credits used). <b>Save settings</b> / <b>Load settings</b> keep a background as a text file; <b>Reset</b> returns to the starting sound.</p>
+<p>A message's MP3 keeps the sound it was made with. To change a saved message, remove it and make it again.</p>
+
+<h3 id="h-hist">History</h3>
+<p>Every message you make is listed, newest first (up to 50). <b>Use</b> puts it back in the box to edit, <b>Transmit</b> sends it again, <b>+ Playlist</b> adds it, <b>✕</b> removes it. <b>Save as text</b> saves the list; <b>Clear all</b> needs two taps.</p>
+
+<h3 id="h-pl">Playlist</h3>
+<ul>
+<li><b>Common</b> holds every message in one running order. The <b>ATC</b>, <b>Helicopter</b>, <b>General aviation</b> and <b>Airline</b> tabs show just those messages from the same list.</li>
+<li><b>Play</b> plays one; <b>Play all</b> plays the open tab in order with the <b>Gap</b> you choose; tap <b>Stop</b> to end.</li>
+<li><b>↑ / ↓</b> reorder within the tab, <b>✕</b> removes.</li>
+<li><b>Save all</b> saves every MP3 in the tab, numbered in order. <b>Save as text</b> saves the tab as a text file.</li>
+<li>Playlist MP3s are kept on the device, so playing them never uses credits.</li>
+</ul>
+
+<h3 id="h-txt">Text files</h3>
+<p><b>Load text file</b> makes a playlist from a .txt file with one message per line. You then choose a default voice, who is transmitting and aircraft type, and whether to replace the playlist or add to the end. Any line can set its own:</p>
+<pre>1 ATC: Army 123, Middle Wallop, cleared to land
+4 HELI [Attack]: Cleared to land, Army 123
+GA [Cessna]: G-ABCD, ready for departure
+Plain lines use the defaults you chose</pre>
+<p>The number is the voice slot (1–8). The name in brackets is the aircraft type and can be shortened. Blank lines are skipped. A file saved with <b>Save as text</b> loads back exactly as it was.</p>
+
+<h3 id="h-save">Saving files</h3>
+<p>On a <b>PC</b>, files go to your Downloads folder. If the browser asks about multiple downloads, choose Allow. On the <b>iPad</b>, the Share sheet opens: choose <b>Save to Files</b>.</p>
+
+<h3 id="h-cost">Credits</h3>
+<p>ElevenLabs charges roughly one credit per spoken character. Repeating a message with the same voice and settings is free while the app is open, and playlist messages are free to replay any time. Backgrounds and the Test button never use credits.</p>
+
+<h3 id="h-fix">Troubleshooting</h3>
+<ul>
+<li><b>“Couldn't reach ElevenLabs” / “Load failed”:</b> check the internet, and open the app from its https web address in Safari, not from a file or another app's preview.</li>
+<li><b>“ElevenLabs rejected the API key”:</b> paste the key again in Setup. It must start with <code>sk_</code>; the “key ID” shown later in ElevenLabs is not the key.</li>
+<li><b>A voice “isn't available on your account”:</b> add it from the ElevenLabs Voice Library, or pick another voice.</li>
+<li><b>Nothing plays during Play all on the iPad:</b> tap Play all again; the iPad sometimes blocks sound that wasn't started by a tap.</li>
+<li><b>Still seeing an old version:</b> close the app fully and reopen it, or refresh the page.</li>
+<li><b>Key or playlist gone:</b> clearing Safari website data, or using a Private tab, removes them. Paste the key again.</li>
+</ul>
+</div></div>
 <script>
 "use strict";
 var $ = function(id){ return document.getElementById(id); };
@@ -202,6 +303,16 @@ var store = {
   get: function(k, d){ try { var v = localStorage.getItem("atc_" + k); return v === null ? d : v; } catch(e){ return d; } },
   set: function(k, v){ try { localStorage.setItem("atc_" + k, v); } catch(e){} }
 };
+
+/* ---------- Help ---------- */
+function openHelp(){ $("help").classList.add("open"); document.body.style.overflow = "hidden"; $("help").scrollTop = 0; }
+function closeHelp(){ $("help").classList.remove("open"); document.body.style.overflow = ""; }
+$("helpOpen").addEventListener("click", openHelp);
+$("helpClose").addEventListener("click", closeHelp);
+document.addEventListener("keydown", function(e){ if (e.key === "Escape" && $("help").classList.contains("open")) closeHelp(); });
+Array.prototype.forEach.call(document.querySelectorAll("#help .toc a"), function(a){
+  a.addEventListener("click", function(e){ e.preventDefault(); var t = document.getElementById(a.dataset.to); if (t) $("help").scrollTop = t.offsetTop - 70; });
+});
 
 /* ---------- ATC phraseology ---------- */
 var DIG = ["zero","one","two","three","four","five","six","seven","eight","nine"];
