@@ -523,6 +523,7 @@ var BG = {
     "Utility (Wildcat / Lynx-style)":      { rate: 22,  slap: 60, drone: 60, buzz: 30, buzzMult: 4.6, beat: 0, turbine: 30, wind: 45, chop: 30, level: 60, wobble: 20 },
     "Attack (Apache-style)":               { rate: 19,  slap: 70, drone: 70, buzz: 40, buzzMult: 4.6, beat: 0, turbine: 25, wind: 45, chop: 35, level: 60, wobble: 15 },
     "Light single (Gazelle-style)":        { rate: 19.5,slap: 50, drone: 45, buzz: 55, buzzMult: 4.6, beat: 0, turbine: 45, wind: 40, chop: 25, level: 55, wobble: 25 },
+    "Chinook (tandem rotor)":             { rate: 11.25, slap: 85, drone: 75, buzz: 10, buzzMult: 6, beat: 0, turbine: 45, wind: 45, chop: 45, level: 65, wobble: 15, tandem: 80 },
     "Two-blade (Huey / Robinson-style)":   { rate: 11,  slap: 85, drone: 55, buzz: 25, buzzMult: 4.6, beat: 0, turbine: 20, wind: 35, chop: 45, level: 60, wobble: 25 }
   },
   ga: {
@@ -539,7 +540,7 @@ var BG = {
   }
 };
 var SRC_LABEL = { atc: "ATC", heli: "Heli", ga: "GA", airline: "Airline" };
-var TUNE = [["rate","Main pulse rate",6,140,0.5,"Hz"],["slap","Blade slap",0,100,1,"%"],["drone","Low rumble",0,100,1,"%"],
+var TUNE = [["rate","Main pulse rate",6,140,0.5,"Hz"],["slap","Blade slap",0,100,1,"%"],["tandem","Second rotor (tandem)",0,100,1,"%"],["drone","Low rumble",0,100,1,"%"],
   ["buzz","Engine / tail-rotor buzz",0,100,1,"%"],["turbine","Turbine whine",0,100,1,"%"],["wind","Airflow noise",0,100,1,"%"],
   ["chop","Voice chop",0,100,1,"%"],["level","Background level",0,100,1,"%"],["wobble","RPM wobble",0,100,1,"%"]];
 var tuned; try { tuned = JSON.parse(store.get("tuned", "{}")) || {}; } catch(e){ tuned = {}; }
@@ -570,7 +571,7 @@ function renderTune(){
   var type = $("acType").value, key = srcKind + "|" + type, p = bgParams(srcKind, type);
   TUNE.forEach(function(s){
     var d = document.createElement("div"), l = document.createElement("label"), v = document.createElement("span"), r = document.createElement("input");
-    l.textContent = s[1] + " "; l.appendChild(v); r.type = "range"; r.min = s[2]; r.max = s[3]; r.step = s[4]; r.value = p[s[0]];
+    l.textContent = s[1] + " "; l.appendChild(v); r.type = "range"; r.min = s[2]; r.max = s[3]; r.step = s[4]; r.value = p[s[0]] || 0;
     var show = function(){ v.textContent = r.value + " " + s[5]; };
     r.addEventListener("input", function(){ tuned[key] = tuned[key] || {}; tuned[key][s[0]] = +r.value; store.set("tuned", JSON.stringify(tuned)); show(); });
     show(); d.appendChild(l); d.appendChild(r); g.appendChild(d);
@@ -604,17 +605,19 @@ $("tuneTest").addEventListener("click", function(){
 function bgSamples(len, sr, p, rand){
   var out = new Float32Array(len);
   var phase = 0, prevPhase = 0, bPh = 0, bPh2 = 0, tPh = 0, tPh2 = 0;
-  var brown = 0, lp = 0, wlp = 0, slapEnv = 0, slapPh = 0;
+  var brown = 0, lp = 0, wlp = 0, slapEnv = 0, slapPh = 0, s2Env = 0, s2Ph = 0, tandem = (p.tandem || 0) / 100;
   var wob = p.wobble / 100 * 0.025, buzzF = p.rate * p.buzzMult, turbF = 1850 + Math.min(p.rate, 40) * 12;
   for (var i = 0; i < len; i++){
     var t = i / sr, w = 1 + wob * Math.sin(2 * Math.PI * 0.23 * t) + wob * 0.5 * Math.sin(2 * Math.PI * 0.071 * t + 1);
     phase += p.rate * w / sr;
     if (Math.floor(phase) !== Math.floor(prevPhase)){ slapEnv = 0.75 + rand() * 0.25; slapPh = 0; }
+    if (tandem && Math.floor(phase + 0.5) !== Math.floor(prevPhase + 0.5)){ s2Env = (0.7 + rand() * 0.25) * tandem; s2Ph = 0; }
     prevPhase = phase;
     var frac = phase - Math.floor(phase), n = rand() * 2 - 1;
     slapEnv *= Math.exp(-1 / (sr * (0.018 + 0.25 / p.rate)));
     slapPh += 2 * Math.PI * 78 / sr;
     var slap = slapEnv * (0.9 * Math.sin(slapPh) + 0.45 * n);
+    if (tandem){ s2Env *= Math.exp(-1 / (sr * (0.022 + 0.25 / p.rate))); s2Ph += 2 * Math.PI * 62 / sr; slap += s2Env * (0.9 * Math.sin(s2Ph) + 0.5 * n); }
     brown = 0.995 * brown + 0.06 * n; lp += (brown - lp) * 0.05;
     var am = p.rate < 40 ? 0.55 + 0.45 * Math.pow(Math.cos(Math.PI * frac), 2) : 1;
     var drone = lp * 2.2 * am;
