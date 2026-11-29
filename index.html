@@ -134,7 +134,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 
 <div class="cols">
 <div class="head">
-  <div class="hist-head"><label>History</label><button type="button" class="linkbtn" id="clearHist">Clear all</button></div>
+  <div class="hist-head"><label>History</label><span><button type="button" class="linkbtn" id="saveHistTxt">Save as text</button> <button type="button" class="linkbtn" id="clearHist">Clear all</button></span></div>
   <div class="hint" style="margin:4px 0 10px">Use puts a message back in the box. + Playlist adds it to the playlist.</div>
   <div id="recent"></div>
 </div>
@@ -145,6 +145,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
     <button type="button" class="btn go" id="plPlay">Play all</button>
     <button type="button" class="btn" id="plSave">Save all</button>
     <button type="button" class="btn" id="plLoad">Load text file</button>
+    <button type="button" class="btn" id="plSaveTxt">Save as text</button>
     <input type="file" id="plFile" accept=".txt,text/plain" style="display:none">
     <label class="hint" style="margin:0;text-transform:none;letter-spacing:0">Gap <select id="plGap" style="width:auto;padding:6px"><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option></select></label>
   </div>
@@ -431,6 +432,7 @@ function renderPl(){
   $("clearPl").style.display = v.length ? "" : "none";
   $("clearPl").textContent = plTab === "all" ? "Clear all" : "Clear tab";
   $("plSave").disabled = !v.length || plRunning;
+  $("plSaveTxt").disabled = !v.length;
   $("plPlay").disabled = !v.length && !plRunning;
   $("plPlay").textContent = plRunning ? "Stop" : "Play all";
   if (!v.length){ var h = document.createElement("div"); h.className = "hint";
@@ -878,14 +880,24 @@ $("plFile").addEventListener("change", function(){
   r.readAsText(f);
 });
 $("fSrc").addEventListener("change", function(){ fillTypes($("fAc"), this.value, acTypes[this.value]); $("fAcWrap").style.display = this.value === "atc" ? "none" : ""; });
-var LINE_RE = /^\s*(?:v?([1-8]))?\s*(ATC|HELI|HELICOPTER|GA|AIRLINE)?\s*:\s*(.+)$/i;
+var LINE_RE = /^\s*(?:v?([1-8]))?\s*(ATC|HELI|HELICOPTER|GA|AIRLINE)?\s*(?:\[([^\]]+)\])?\s*:\s*(.+)$/i;
+function findType(kind, name){
+  if (!BG[kind] || !name) return null;
+  var n = name.toLowerCase().trim(), ks = Object.keys(BG[kind]);
+  for (var i = 0; i < ks.length; i++) if (ks[i].toLowerCase() === n) return ks[i];
+  for (var j = 0; j < ks.length; j++) if (ks[j].toLowerCase().indexOf(n) >= 0) return ks[j];
+  return null;
+}
 var KIND_OF = { atc: "atc", heli: "heli", helicopter: "heli", ga: "ga", airline: "airline" };
 function parseLine(s, d){
   var m = LINE_RE.exec(s);
   if (!m || (!m[1] && !m[2])) return { t: s, vid: d.vid, bg: d.bg };
   var vid = m[1] ? slots[+m[1] - 1] : d.vid, bg = d.bg;
-  if (m[2]){ var k = KIND_OF[m[2].toLowerCase()]; bg = k === d.bg.kind ? d.bg : { kind: k, type: k === "atc" ? "" : (acTypes[k] || firstType(k)) }; }
-  return { t: m[3].trim(), vid: vid, bg: bg };
+  if (m[2]){
+    var k = KIND_OF[m[2].toLowerCase()], ft = findType(k, m[3]);
+    bg = ft ? { kind: k, type: ft } : k === d.bg.kind ? d.bg : { kind: k, type: k === "atc" ? "" : (acTypes[k] || firstType(k)) };
+  }
+  return { t: m[4].trim(), vid: vid, bg: bg };
 }
 $("plCancel").addEventListener("click", function(){ $("plConfirm").style.display = "none"; fileLines = []; });
 $("plReplace").addEventListener("click", function(){ buildFromLines(true); });
@@ -917,6 +929,32 @@ function buildFromLines(replace){
     });
   })();
 }
+
+/* ---------- Save messages as a text file ---------- */
+var KIND_TAG = { atc: "ATC", heli: "HELI", ga: "GA", airline: "AIRLINE" };
+function lineFor(it){
+  var n = slots.indexOf(it.v), b = it.b || { kind: "atc" }, tag = KIND_TAG[b.kind] || "ATC";
+  if (b.kind !== "atc" && b.type) tag += " [" + b.type + "]";
+  return (n >= 0 ? (n + 1) + " " : "") + tag + ": " + it.t;
+}
+function saveText(lines, name){
+  var blob = new Blob([lines.join("\r\n") + "\r\n"], { type: "text/plain" }), f = null;
+  try { f = new File([blob], name, { type: "text/plain" }); } catch(e){}
+  (f ? shareFiles([f]) : Promise.resolve(false)).then(function(shared){
+    if (!shared){ download(blob, name); status("Saved " + name + " (" + lines.length + " lines) to Downloads.", "ok"); }
+  });
+}
+function today(){ var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+$("plSaveTxt").addEventListener("click", function(){
+  var all = pl(), items = visibleIdx().map(function(i){ return all[i]; });
+  if (!items.length){ status("Nothing in this playlist tab to save.", "err"); return; }
+  saveText(items.map(lineFor), "atc-playlist-" + (plTab === "all" ? "common" : plTab) + "-" + today() + ".txt");
+});
+$("saveHistTxt").addEventListener("click", function(){
+  var r = recent();
+  if (!r.length){ status("History is empty.", "err"); return; }
+  saveText(r.slice().reverse(), "atc-history-" + today() + ".txt");
+});
 
 var TOUCH = /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 function download(blob, name){
