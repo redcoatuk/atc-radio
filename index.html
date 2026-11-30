@@ -147,6 +147,14 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
   </div>
   <div class="tog"><input type="checkbox" id="niner" checked><label for="niner" style="margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:var(--txt)">Say “niner” for 9</label></div>
 
+  <details id="mixer" style="margin-top:14px">
+    <summary style="cursor:pointer;color:var(--dim);font-size:14px">Mixer</summary>
+    <div class="vgrid" id="mixGrid" style="margin-top:6px"></div>
+    <div class="row" style="gap:10px;margin-top:8px;align-items:center">
+      <button type="button" class="linkbtn" id="mixReset">Reset mixer</button>
+      <span class="hint">Applies to new messages. 100% is the normal level.</span>
+    </div>
+  </details>
   <div class="pttrow">
     <button class="ptt" id="ptt" type="button">TRANSMIT</button>
     <button class="addpl" id="addpl" type="button">+ Add to playlist</button>
@@ -225,7 +233,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <div class="hhead"><h2>Help</h2><button type="button" class="helpbtn" id="helpClose">✕ Close</button></div>
 <div class="toc">
 <a href="#" data-to="h-start">Getting started</a><a href="#" data-to="h-msg">Making a message</a><a href="#" data-to="h-words">How numbers are read</a>
-<a href="#" data-to="h-voices">Voices</a><a href="#" data-to="h-bg">Aircraft backgrounds</a><a href="#" data-to="h-hist">History</a>
+<a href="#" data-to="h-voices">Voices</a><a href="#" data-to="h-bg">Aircraft backgrounds</a><a href="#" data-to="h-mix">Mixer</a><a href="#" data-to="h-hist">History</a>
 <a href="#" data-to="h-pl">Playlist</a><a href="#" data-to="h-txt">Text files</a><a href="#" data-to="h-save">Saving files</a>
 <a href="#" data-to="h-cost">Credits</a><a href="#" data-to="h-fix">Troubleshooting</a></div>
 
@@ -268,6 +276,9 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 </ul>
 <p>Open <b>Fine-tune this aircraft's background</b> to adjust the sliders. <b>▶ Test background</b> plays 5 seconds of just the background (no credits used). <b>Save settings</b> / <b>Load settings</b> keep a background as a text file; <b>Reset</b> returns to the starting sound.</p>
 <p>A message's MP3 keeps the sound it was made with. To change a saved message, remove it and make it again.</p>
+
+<h3 id="h-mix">Mixer</h3>
+<p>Open <b>Mixer</b> above the Transmit button to set the balance of each new message: <b>Voice</b>, <b>Aircraft background</b>, <b>Radio static &amp; crackle</b> and <b>Squelch clicks</b>. 100% is normal, 200% is double, 0% turns that part off. The finished MP3 is always brought up to full loudness, so the mixer changes the balance between the parts, not the overall volume. Messages already made keep their mix; make them again to change it. <b>▶ Test background</b> also follows the mixer.</p>
 
 <h3 id="h-hist">History</h3>
 <p>Every message you make is listed, newest first (up to 50). <b>Use</b> puts it back in the box to edit, <b>Transmit</b> sends it again, <b>+ Playlist</b> adds it, <b>✕</b> removes it. <b>Save as text</b> saves the list; <b>Clear all</b> needs two taps.</p>
@@ -312,6 +323,25 @@ var store = {
   get: function(k, d){ try { var v = localStorage.getItem("atc_" + k); return v === null ? d : v; } catch(e){ return d; } },
   set: function(k, v){ try { localStorage.setItem("atc_" + k, v); } catch(e){} }
 };
+
+/* ---------- Mixer ---------- */
+var MIX = [["voice","Voice"],["bg","Aircraft background"],["static","Radio static & crackle"],["squelch","Squelch clicks"]];
+var MIX_DEF = { voice: 100, bg: 100, static: 100, squelch: 100 };
+var mix; try { mix = Object.assign({}, MIX_DEF, JSON.parse(store.get("mix", "{}")) || {}); } catch(e){ mix = Object.assign({}, MIX_DEF); }
+function mixG(k){ return (mix[k] == null ? 100 : mix[k]) / 100; }
+function renderMix(){
+  var g = $("mixGrid"); g.innerHTML = "";
+  MIX.forEach(function(m){
+    var d = document.createElement("div"), l = document.createElement("label"), v = document.createElement("span"), r = document.createElement("input");
+    l.textContent = m[1] + " "; l.appendChild(v);
+    r.type = "range"; r.min = 0; r.max = 200; r.step = 5; r.value = mix[m[0]];
+    var show = function(){ v.textContent = r.value + "%" + (+r.value === 0 ? " (off)" : ""); };
+    r.addEventListener("input", function(){ mix[m[0]] = +r.value; store.set("mix", JSON.stringify(mix)); show(); });
+    show(); d.appendChild(l); d.appendChild(r); g.appendChild(d);
+  });
+}
+renderMix();
+$("mixReset").addEventListener("click", function(){ mix = Object.assign({}, MIX_DEF); store.set("mix", JSON.stringify(mix)); renderMix(); });
 
 /* ---------- Help ---------- */
 function openHelp(){ $("help").classList.add("open"); document.body.style.overflow = "hidden"; $("help").scrollTop = 0; }
@@ -860,15 +890,16 @@ function radioize(voice, opts){
     var cb = ctx.createBuffer(1, len, sr); cb.getChannelData(0).set(chopSamples(len, sr, bgp));
     var cs = ctx.createBufferSource(); cs.buffer = cb;
     var vch = ctx.createGain(); vch.gain.value = 0; cs.connect(vch.gain); cs.start(0);
-    src.connect(vch); vch.connect(mic);
+    var vlev = ctx.createGain(); vlev.gain.value = mixG("voice");
+    src.connect(vlev); vlev.connect(vch); vch.connect(mic);
     var bb = ctx.createBuffer(1, len, sr), bd = bb.getChannelData(0);
     bd.set(bgSamples(len, sr, bgp, rand));
     var bon = Math.floor((pre - 0.06) * sr), boff = Math.floor((pre + voice.duration + 0.12) * sr);
     for (var z = 0; z < len; z++) if (z < bon || z >= boff) bd[z] = 0; // background only while the mic is keyed
     var bs = ctx.createBufferSource(); bs.buffer = bb;
-    var bg = ctx.createGain(); bg.gain.value = bgp.level / 100 * 0.9;
+    var bg = ctx.createGain(); bg.gain.value = bgp.level / 100 * 0.9 * mixG("bg");
     bs.connect(bg); bg.connect(mic); bs.start(0);
-  } else src.connect(mic);
+  } else { var vlev0 = ctx.createGain(); vlev0.gain.value = mixG("voice"); src.connect(vlev0); vlev0.connect(mic); }
   var sat = ctx.createWaveShaper(), N = 2048, curve = new Float32Array(N), k = P.drive;
   for (var i = 0; i < N; i++){ var x = i / (N - 1) * 2 - 1; curve[i] = Math.tanh(k * x) / Math.tanh(k); }
   sat.curve = curve; sat.oversample = "2x";
@@ -902,7 +933,7 @@ function radioize(voice, opts){
 
   // --- noise bed, crackle and squelch, generated as one buffer
   var nb = ctx.createBuffer(1, len, sr), nd = nb.getChannelData(0);
-  var bed = (0.015 + opts.static / 100 * 0.22) * P.noise;
+  var bed = (0.015 + opts.static / 100 * 0.22) * P.noise * mixG("static"), sqL = mixG("squelch");
   var crackRate = opts.crackle / 100 * 18 * (opts.signal === "weak" ? 1.6 : 1);
   var on = Math.floor((pre - 0.06) * sr), off = Math.floor((pre + voice.duration + 0.12) * sr);
   for (var j = 0; j < len; j++){
@@ -914,16 +945,16 @@ function radioize(voice, opts){
   var pops = Math.floor((off - on) / sr * crackRate);
   for (var p = 0; p < pops; p++){
     var s0 = on + Math.floor(rand() * (off - on)), amp = (0.15 + rand() * 0.45) * P.noise, plen = 30 + Math.floor(rand() * 300);
-    for (var q = 0; q < plen && s0 + q < len; q++) nd[s0 + q] += (rand() * 2 - 1) * amp * Math.exp(-q / (plen / 4));
+    for (var q = 0; q < plen && s0 + q < len; q++) nd[s0 + q] += (rand() * 2 - 1) * amp * mixG("static") * Math.exp(-q / (plen / 4));
   }
   // squelch open: click + 70ms burst
   var sq = Math.max(0, on - Math.floor(0.07 * sr));
-  nd[sq] += 0.8;
-  for (var u = 0; u < 0.07 * sr; u++) nd[sq + u] += (rand() * 2 - 1) * 0.35 * (1 - u / (0.07 * sr));
+  nd[sq] += 0.8 * sqL;
+  for (var u = 0; u < 0.07 * sr; u++) nd[sq + u] += (rand() * 2 - 1) * 0.35 * sqL * (1 - u / (0.07 * sr));
   // squelch tail: 220ms burst after release, then click
   var tl = Math.floor(0.22 * sr);
-  for (var v = 0; v < tl && off + v < len; v++) nd[off + v] += (rand() * 2 - 1) * 0.55 * Math.pow(1 - v / tl, 0.6);
-  if (off + tl < len) nd[off + tl] += -0.7;
+  for (var v = 0; v < tl && off + v < len; v++) nd[off + v] += (rand() * 2 - 1) * 0.55 * sqL * Math.pow(1 - v / tl, 0.6);
+  if (off + tl < len) nd[off + tl] += -0.7 * sqL;
 
   var ns = ctx.createBufferSource(); ns.buffer = nb;
   chain([ns, biquad(ctx, "highpass", 400, 0.7), biquad(ctx, "lowpass", 2800, 0.7), ctx.destination]);
@@ -960,8 +991,9 @@ var cache = {};
 var SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
 function unlockAudio(){ try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch(e){} }
 function settingsKey(t, vid, bg){
+  var mx = MIX.map(function(m){ return mix[m[0]]; }).join(",");
   var b = bg && bg.kind !== "atc" ? bg.kind + ":" + bg.type + ":" + JSON.stringify(bgParams(bg.kind, bg.type)) : "atc";
-  return [t, $("niner").checked, signal, $("static").value, $("crackle").value, $("speed").value, vid, $("model").value, b].join("|");
+  return [t, $("niner").checked, signal, $("static").value, $("crackle").value, $("speed").value, vid, $("model").value, b, mx].join("|");
 }
 function play(blob, text){
   lastBlob = blob; lastName = fileName(text);
