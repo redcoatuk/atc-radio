@@ -148,11 +148,11 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
   <div class="tog"><input type="checkbox" id="niner" checked><label for="niner" style="margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:var(--txt)">Say “niner” for 9</label></div>
 
   <details id="mixer" style="margin-top:14px">
-    <summary style="cursor:pointer;color:var(--dim);font-size:14px">Mixer</summary>
+    <summary style="cursor:pointer;color:var(--dim);font-size:14px" id="mixTitle">Mixer</summary>
     <div class="vgrid" id="mixGrid" style="margin-top:6px"></div>
     <div class="row" style="gap:10px;margin-top:8px;align-items:center">
       <button type="button" class="linkbtn" id="mixReset">Reset mixer</button>
-      <span class="hint">Applies to new messages. 100% is the normal level.</span>
+      <span class="hint">Remembered separately for ATC, Helicopter, GA and Airline. Applies to new messages; 100% is normal.</span>
     </div>
   </details>
   <div class="pttrow">
@@ -278,7 +278,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <p>A message's MP3 keeps the sound it was made with. To change a saved message, remove it and make it again.</p>
 
 <h3 id="h-mix">Mixer</h3>
-<p>Open <b>Mixer</b> above the Transmit button to set the balance of each new message: <b>Voice</b>, <b>Aircraft background</b>, <b>Radio static &amp; crackle</b> and <b>Squelch clicks</b>. 100% is normal, 200% is double, 0% turns that part off. The finished MP3 is always brought up to full loudness, so the mixer changes the balance between the parts, not the overall volume. Messages already made keep their mix; make them again to change it. <b>▶ Test background</b> also follows the mixer.</p>
+<p>Open <b>Mixer</b> above the Transmit button to set the balance. ATC, Helicopter, General aviation and Airline each keep their own mixer settings, which stay until you change them; the mixer shows the settings for whoever is selected. It sets the balance of each new message: <b>Voice</b>, <b>Aircraft background</b>, <b>Radio static &amp; crackle</b> and <b>Squelch clicks</b>. 100% is normal, 200% is double, 0% turns that part off. The finished MP3 is always brought up to full loudness, so the mixer changes the balance between the parts, not the overall volume. Messages already made keep their mix; make them again to change it. <b>▶ Test background</b> also follows the mixer.</p>
 
 <h3 id="h-hist">History</h3>
 <p>Every message you make is listed, newest first (up to 50). <b>Use</b> puts it back in the box to edit, <b>Transmit</b> sends it again, <b>+ Playlist</b> adds it, <b>✕</b> removes it. <b>Save as text</b> saves the list; <b>Clear all</b> needs two taps.</p>
@@ -324,24 +324,36 @@ var store = {
   set: function(k, v){ try { localStorage.setItem("atc_" + k, v); } catch(e){} }
 };
 
-/* ---------- Mixer ---------- */
+/* ---------- Mixer (remembered separately for ATC, helicopter, GA and airline) ---------- */
 var MIX = [["voice","Voice"],["bg","Aircraft background"],["static","Radio static & crackle"],["squelch","Squelch clicks"]];
 var MIX_DEF = { voice: 100, bg: 100, static: 100, squelch: 100 };
-var mix; try { mix = Object.assign({}, MIX_DEF, JSON.parse(store.get("mix", "{}")) || {}); } catch(e){ mix = Object.assign({}, MIX_DEF); }
-function mixG(k){ return (mix[k] == null ? 100 : mix[k]) / 100; }
+var MIX_KINDS = { atc: "ATC", heli: "Helicopter", ga: "General aviation", airline: "Airline" };
+var mixes = {};
+(function(){
+  var saved = null, old = null;
+  try { saved = JSON.parse(store.get("mixes", "null")); } catch(e){}
+  try { old = JSON.parse(store.get("mix", "null")); } catch(e){}
+  Object.keys(MIX_KINDS).forEach(function(k){ mixes[k] = Object.assign({}, MIX_DEF, old || {}, (saved && saved[k]) || {}); });
+})();
+function mixKind(){ return (typeof srcKind !== "undefined" && srcKind) || store.get("src", "atc"); }
+function mixFor(kind){ return mixes[kind] || mixes.atc; }
+function mixG(k, kind){ var m = mixFor(kind || "atc"); return (m[k] == null ? 100 : m[k]) / 100; }
+function saveMixes(){ store.set("mixes", JSON.stringify(mixes)); }
 function renderMix(){
-  var g = $("mixGrid"); g.innerHTML = "";
-  MIX.forEach(function(m){
+  var g = $("mixGrid"), kind = mixKind(), m = mixFor(kind); g.innerHTML = "";
+  $("mixTitle").textContent = "Mixer · " + MIX_KINDS[kind];
+  MIX.forEach(function(x){
     var d = document.createElement("div"), l = document.createElement("label"), v = document.createElement("span"), r = document.createElement("input");
-    l.textContent = m[1] + " "; l.appendChild(v);
-    r.type = "range"; r.min = 0; r.max = 200; r.step = 5; r.value = mix[m[0]];
-    var show = function(){ v.textContent = r.value + "%" + (+r.value === 0 ? " (off)" : ""); };
-    r.addEventListener("input", function(){ mix[m[0]] = +r.value; store.set("mix", JSON.stringify(mix)); show(); });
+    l.textContent = x[1] + " "; l.appendChild(v);
+    r.type = "range"; r.min = 0; r.max = 200; r.step = 5; r.value = m[x[0]];
+    if (x[0] === "bg" && kind === "atc") r.disabled = true;
+    var show = function(){ v.textContent = (x[0] === "bg" && kind === "atc") ? "(no background for ATC)" : r.value + "%" + (+r.value === 0 ? " (off)" : ""); };
+    r.addEventListener("input", function(){ m[x[0]] = +r.value; saveMixes(); show(); });
     show(); d.appendChild(l); d.appendChild(r); g.appendChild(d);
   });
 }
 renderMix();
-$("mixReset").addEventListener("click", function(){ mix = Object.assign({}, MIX_DEF); store.set("mix", JSON.stringify(mix)); renderMix(); });
+$("mixReset").addEventListener("click", function(){ mixes[mixKind()] = Object.assign({}, MIX_DEF); saveMixes(); renderMix(); });
 
 /* ---------- Help ---------- */
 function openHelp(){ $("help").classList.add("open"); document.body.style.overflow = "hidden"; $("help").scrollTop = 0; }
@@ -476,7 +488,7 @@ function renderTune(){
     show(); d.appendChild(l); d.appendChild(r); g.appendChild(d);
   });
 }
-$("srcSeg").addEventListener("click", function(e){ if (!e.target.dataset.v) return; srcKind = e.target.dataset.v; store.set("src", srcKind); renderSrc(); });
+$("srcSeg").addEventListener("click", function(e){ if (!e.target.dataset.v) return; srcKind = e.target.dataset.v; store.set("src", srcKind); renderSrc(); renderMix(); });
 $("acType").addEventListener("change", function(){ acTypes[srcKind] = this.value; store.set("acTypes", JSON.stringify(acTypes)); renderTune(); });
 $("tuneReset").addEventListener("click", function(){ delete tuned[srcKind + "|" + $("acType").value]; store.set("tuned", JSON.stringify(tuned)); renderTune(); });
 renderSrc();
@@ -522,7 +534,7 @@ $("tuneFile").addEventListener("change", function(){
     var s = parseSettings(rd.result), n = Object.keys(s.vals).length;
     if (!n){ $("tuneMsg").textContent = f.name + " has no settings in it (lines like rate = 22)."; return; }
     if (s.kind && s.type && (s.kind !== srcKind || s.type !== $("acType").value)){
-      srcKind = s.kind; store.set("src", srcKind); acTypes[srcKind] = s.type; store.set("acTypes", JSON.stringify(acTypes)); renderSrc();
+      srcKind = s.kind; store.set("src", srcKind); acTypes[srcKind] = s.type; store.set("acTypes", JSON.stringify(acTypes)); renderSrc(); renderMix();
     }
     var key = srcKind + "|" + $("acType").value;
     tuned[key] = Object.assign({}, tuned[key] || {}, s.vals); store.set("tuned", JSON.stringify(tuned));
@@ -886,20 +898,21 @@ function radioize(voice, opts){
   // --- mic: voice (chopped by the rotor/engine) plus the aircraft background
   var src = ctx.createBufferSource(); src.buffer = voice;
   var mic = ctx.createGain(), bgp = opts.bg ? bgParams(opts.bg.kind, opts.bg.type) : null;
+  var mk = opts.bg && opts.bg.kind ? opts.bg.kind : "atc", mg = function(k){ return mixG(k, mk); };
   if (bgp){
     var cb = ctx.createBuffer(1, len, sr); cb.getChannelData(0).set(chopSamples(len, sr, bgp));
     var cs = ctx.createBufferSource(); cs.buffer = cb;
     var vch = ctx.createGain(); vch.gain.value = 0; cs.connect(vch.gain); cs.start(0);
-    var vlev = ctx.createGain(); vlev.gain.value = mixG("voice");
+    var vlev = ctx.createGain(); vlev.gain.value = mg("voice");
     src.connect(vlev); vlev.connect(vch); vch.connect(mic);
     var bb = ctx.createBuffer(1, len, sr), bd = bb.getChannelData(0);
     bd.set(bgSamples(len, sr, bgp, rand));
     var bon = Math.floor((pre - 0.06) * sr), boff = Math.floor((pre + voice.duration + 0.12) * sr);
     for (var z = 0; z < len; z++) if (z < bon || z >= boff) bd[z] = 0; // background only while the mic is keyed
     var bs = ctx.createBufferSource(); bs.buffer = bb;
-    var bg = ctx.createGain(); bg.gain.value = bgp.level / 100 * 0.9 * mixG("bg");
+    var bg = ctx.createGain(); bg.gain.value = bgp.level / 100 * 0.9 * mg("bg");
     bs.connect(bg); bg.connect(mic); bs.start(0);
-  } else { var vlev0 = ctx.createGain(); vlev0.gain.value = mixG("voice"); src.connect(vlev0); vlev0.connect(mic); }
+  } else { var vlev0 = ctx.createGain(); vlev0.gain.value = mg("voice"); src.connect(vlev0); vlev0.connect(mic); }
   var sat = ctx.createWaveShaper(), N = 2048, curve = new Float32Array(N), k = P.drive;
   for (var i = 0; i < N; i++){ var x = i / (N - 1) * 2 - 1; curve[i] = Math.tanh(k * x) / Math.tanh(k); }
   sat.curve = curve; sat.oversample = "2x";
@@ -933,7 +946,7 @@ function radioize(voice, opts){
 
   // --- noise bed, crackle and squelch, generated as one buffer
   var nb = ctx.createBuffer(1, len, sr), nd = nb.getChannelData(0);
-  var bed = (0.015 + opts.static / 100 * 0.22) * P.noise * mixG("static"), sqL = mixG("squelch");
+  var bed = (0.015 + opts.static / 100 * 0.22) * P.noise * mg("static"), sqL = mg("squelch");
   var crackRate = opts.crackle / 100 * 18 * (opts.signal === "weak" ? 1.6 : 1);
   var on = Math.floor((pre - 0.06) * sr), off = Math.floor((pre + voice.duration + 0.12) * sr);
   for (var j = 0; j < len; j++){
@@ -945,7 +958,7 @@ function radioize(voice, opts){
   var pops = Math.floor((off - on) / sr * crackRate);
   for (var p = 0; p < pops; p++){
     var s0 = on + Math.floor(rand() * (off - on)), amp = (0.15 + rand() * 0.45) * P.noise, plen = 30 + Math.floor(rand() * 300);
-    for (var q = 0; q < plen && s0 + q < len; q++) nd[s0 + q] += (rand() * 2 - 1) * amp * mixG("static") * Math.exp(-q / (plen / 4));
+    for (var q = 0; q < plen && s0 + q < len; q++) nd[s0 + q] += (rand() * 2 - 1) * amp * mg("static") * Math.exp(-q / (plen / 4));
   }
   // squelch open: click + 70ms burst
   var sq = Math.max(0, on - Math.floor(0.07 * sr));
@@ -991,7 +1004,7 @@ var cache = {};
 var SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
 function unlockAudio(){ try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch(e){} }
 function settingsKey(t, vid, bg){
-  var mx = MIX.map(function(m){ return mix[m[0]]; }).join(",");
+  var mm = mixFor(bg && bg.kind ? bg.kind : "atc"), mx = MIX.map(function(m){ return mm[m[0]]; }).join(",");
   var b = bg && bg.kind !== "atc" ? bg.kind + ":" + bg.type + ":" + JSON.stringify(bgParams(bg.kind, bg.type)) : "atc";
   return [t, $("niner").checked, signal, $("static").value, $("crackle").value, $("speed").value, vid, $("model").value, b, mx].join("|");
 }
