@@ -168,6 +168,26 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
   </div>
 </div>
 
+<div class="head" id="fxCard">
+  <div class="hist-head"><label>Battlefield effects</label><span class="hint">No voice, no ElevenLabs credits</span></div>
+  <div class="row" style="gap:14px;margin-top:6px;align-items:flex-end">
+    <div><label style="margin-top:0">Effect</label><select id="fxType" style="width:auto">
+      <option value="mg">Machine-gun fire</option><option value="cannon">Cannon fire (30 mm)</option>
+      <option value="explosion">Explosions</option><option value="battle">Mixed battle</option></select></div>
+    <div><label style="margin-top:0">Distance</label><div class="seg" id="fxDist">
+      <button type="button" data-v="near">Near</button><button type="button" data-v="medium" class="on">Medium</button><button type="button" data-v="far">Far</button></div></div>
+    <div><label style="margin-top:0">Length</label><select id="fxLen" style="width:auto">
+      <option value="3">3 s</option><option value="5">5 s</option><option value="8" selected>8 s</option><option value="12">12 s</option><option value="20">20 s</option></select></div>
+    <div style="min-width:180px;flex:1"><label style="margin-top:0">Intensity <span id="fxIntV"></span></label><input type="range" id="fxInt" min="10" max="100" step="5" value="50"></div>
+  </div>
+  <div class="tog" style="margin-top:12px"><input type="checkbox" id="fxRadio"><label for="fxRadio" style="margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:var(--txt)">Heard over the radio (band-limited, with squelch clicks)</label></div>
+  <div class="pttrow">
+    <button type="button" class="btn" id="fxPreview" style="margin-top:0">▶ Preview</button>
+    <button type="button" class="addpl" id="fxAdd">+ Add to playlist</button>
+  </div>
+  <div class="hint" id="fxMsg" style="margin-top:8px">Each one is made fresh, so no two are exactly alike.</div>
+</div>
+
 <div class="cols">
 <div class="head">
   <div class="hist-head"><label>History</label><span><button type="button" class="linkbtn" id="saveHistTxt">Save as text</button> <button type="button" class="linkbtn" id="clearHist">Clear all</button></span></div>
@@ -233,7 +253,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <div class="hhead"><h2>Help</h2><button type="button" class="helpbtn" id="helpClose">✕ Close</button></div>
 <div class="toc">
 <a href="#" data-to="h-start">Getting started</a><a href="#" data-to="h-msg">Making a message</a><a href="#" data-to="h-words">How numbers are read</a>
-<a href="#" data-to="h-voices">Voices</a><a href="#" data-to="h-bg">Aircraft backgrounds</a><a href="#" data-to="h-mix">Mixer</a><a href="#" data-to="h-hist">History</a>
+<a href="#" data-to="h-voices">Voices</a><a href="#" data-to="h-bg">Aircraft backgrounds</a><a href="#" data-to="h-mix">Mixer</a><a href="#" data-to="h-fx">Effects</a><a href="#" data-to="h-hist">History</a>
 <a href="#" data-to="h-pl">Playlist</a><a href="#" data-to="h-txt">Text files</a><a href="#" data-to="h-save">Saving files</a>
 <a href="#" data-to="h-cost">Credits</a><a href="#" data-to="h-fix">Troubleshooting</a></div>
 
@@ -279,6 +299,9 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 
 <h3 id="h-mix">Mixer</h3>
 <p>Open <b>Mixer</b> above the Transmit button to set the balance. ATC, Helicopter, General aviation and Airline each keep their own mixer settings, which stay until you change them; the mixer shows the settings for whoever is selected. It sets the balance of each new message: <b>Voice</b>, <b>Aircraft background</b>, <b>Radio static &amp; crackle</b> and <b>Squelch clicks</b>. 100% is normal, 200% is double, 0% turns that part off. The finished MP3 is always brought up to full loudness, so the mixer changes the balance between the parts, not the overall volume. Messages already made keep their mix; make them again to change it. <b>▶ Test background</b> also follows the mixer.</p>
+
+<h3 id="h-fx">Battlefield effects</h3>
+<p>Choose an <b>Effect</b> (machine-gun fire, 30 mm cannon fire, explosions, or a mixed battle), a <b>Distance</b>, a <b>Length</b> and an <b>Intensity</b>. <b>▶ Preview</b> plays one; <b>+ Add to playlist</b> makes one and adds it. Tick <b>Heard over the radio</b> for it to sound like it's coming through a transmission. Effects use no ElevenLabs credits, each one is a fresh variation, and they appear in the playlist's <b>Common</b> and <b>Effects</b> tabs. In a text file, a line like <code>FX: cannon near 6s 70% radio</code> adds an effect; leave out what you don't need.</p>
 
 <h3 id="h-hist">History</h3>
 <p>Every message you make is listed, newest first (up to 50). <b>Use</b> puts it back in the box to edit, <b>Transmit</b> sends it again, <b>+ Playlist</b> adds it, <b>✕</b> removes it. <b>Save as text</b> saves the list; <b>Clear all</b> needs two taps.</p>
@@ -725,6 +748,157 @@ function armedClear(btn, fn){
   });
 }
 
+/* ---------- Battlefield effects ---------- */
+var FX_NAMES = { mg: "Machine-gun fire", cannon: "Cannon fire", explosion: "Explosions", battle: "Mixed battle" };
+var FX_DIST = {
+  near:   { lp: 9000, wet: 0.22, ir: 0.9, peak: 0.89, pre: 0 },
+  medium: { lp: 4200, wet: 0.45, ir: 1.6, peak: 0.6,  pre: 0.02 },
+  far:    { lp: 1500, wet: 0.7,  ir: 2.6, peak: 0.35, pre: 0.06 }
+};
+function fxLabel(fx){ return FX_NAMES[fx.type] + " (" + fx.dist + ", " + fx.len + " s" + (fx.radio ? ", radio" : "") + ")"; }
+
+function fxShot(a, sr, t, o, rand){
+  var s0 = Math.floor(t * sr), n = Math.floor(sr * (o.len || 0.35)), lp = 0, ph = 0;
+  for (var i = 0; i < n && s0 + i < a.length; i++){
+    var x = i / sr, nz = rand() * 2 - 1;
+    lp += (nz - lp) * o.bright;
+    var crack = lp * Math.exp(-x / o.crack);
+    ph += 2 * Math.PI * o.thump * (1 + 0.6 * Math.exp(-x / 0.012)) / sr;
+    var thump = Math.sin(ph) * Math.exp(-x / o.body) * 0.9;
+    a[s0 + i] += o.amp * (crack + thump);
+  }
+  if (o.bolt){ var b0 = s0 + Math.floor(o.bolt * sr); for (var j = 0; j < sr * 0.012 && b0 + j < a.length; j++) a[b0 + j] += o.amp * 0.12 * (rand() * 2 - 1) * Math.exp(-j / (sr * 0.003)); }
+}
+function fxMg(a, sr, t, rand, amp){ fxShot(a, sr, t, { amp: amp * (0.8 + rand() * 0.25), bright: 0.55, crack: 0.012, thump: 120 + rand() * 20, body: 0.03, len: 0.25 }, rand); }
+function fxCannon(a, sr, t, rand, amp){ fxShot(a, sr, t, { amp: amp * (0.85 + rand() * 0.2), bright: 0.35, crack: 0.025, thump: 62 + rand() * 10, body: 0.09, len: 0.6, bolt: 0.035 }, rand); }
+function fxBoom(a, sr, t, rand, amp, size){
+  var s0 = Math.floor(t * sr), n = Math.floor(sr * (2.2 * size + 0.8)), br = 0, ph = 0;
+  for (var i = 0; i < n && s0 + i < a.length; i++){
+    var x = i / sr, nz = rand() * 2 - 1;
+    br = 0.985 * br + 0.15 * nz;
+    var env = (1 - Math.exp(-x / 0.004)) * Math.exp(-x / (0.55 * size));
+    ph += 2 * Math.PI * (28 + 45 * Math.exp(-x / 0.15)) / sr;
+    var crack = nz * Math.exp(-x / 0.008);
+    a[s0 + i] += amp * (crack * 0.9 + br * 1.4 * env + Math.sin(ph) * 1.1 * Math.exp(-x / (0.4 * size)));
+  }
+  var pops = Math.floor(25 * size);
+  for (var k = 0; k < pops; k++){
+    var dt = 0.15 + Math.pow(rand(), 2) * 1.8 * size, p0 = s0 + Math.floor(dt * sr), pl = 40 + Math.floor(rand() * 400), pa = amp * 0.25 * rand() * Math.exp(-dt / size);
+    for (var q = 0; q < pl && p0 + q < a.length; q++) a[p0 + q] += pa * (rand() * 2 - 1) * Math.exp(-q / (pl / 4));
+  }
+}
+function fxBursts(a, sr, rand, from, to, rate, minN, maxN, gapMin, gapMax, amp, fn){
+  var t = from;
+  while (t < to){
+    var n = minN + Math.floor(rand() * (maxN - minN + 1)), r = rate * (0.95 + rand() * 0.1), ba = amp * (0.75 + rand() * 0.25);
+    for (var i = 0; i < n && t < to; i++){ fn(a, sr, t + (rand() - 0.5) * 0.006, rand, ba); t += 1 / r; }
+    t += gapMin + rand() * (gapMax - gapMin);
+  }
+}
+function fxDry(fx, sr, len){
+  var a = new Float32Array(len), rand = rng(fx.seed), L = fx.len, k = fx.int / 100;
+  var gapScale = 1.6 - k * 1.2; // more intensity = shorter gaps
+  if (fx.type === "mg") fxBursts(a, sr, rand, 0.2, L - 0.3, 12.5, 3, 4 + Math.round(k * 8), 0.35 * gapScale, 1.6 * gapScale, 0.6, fxMg);
+  if (fx.type === "cannon") fxBursts(a, sr, rand, 0.2, L - 0.4, 10.4, 3, 4 + Math.round(k * 7), 0.8 * gapScale, 2.4 * gapScale, 0.75, fxCannon);
+  if (fx.type === "explosion"){
+    var nb = Math.max(1, Math.round(k * L / 2.2)), sp = (L - 1.2) / nb;
+    for (var i = 0; i < nb; i++) fxBoom(a, sr, 0.25 + i * sp + rand() * sp * 0.6, rand, 0.9 * (0.7 + rand() * 0.3), 0.7 + rand() * 0.6);
+  }
+  if (fx.type === "battle"){
+    var br = 0, lp = 0;
+    for (var j = 0; j < len; j++){ br = 0.997 * br + 0.04 * (rand() * 2 - 1); lp += (br - lp) * 0.03; a[j] += lp * 0.9; }
+    fxBursts(a, sr, rand, 0.1 + rand(), L - 0.3, 12.5, 3, 4 + Math.round(k * 6), 0.6 * gapScale, 2.4 * gapScale, 0.35, fxMg);
+    fxBursts(a, sr, rand, 0.6 + rand() * 1.5, L - 0.3, 11.5, 2, 3 + Math.round(k * 5), 1.2 * gapScale, 3.5 * gapScale, 0.22, fxMg);
+    fxBursts(a, sr, rand, 1.5 + rand() * 2, L - 0.4, 10.4, 3, 6, 2.5 * gapScale, 5 * gapScale, 0.5, fxCannon);
+    var ne = Math.max(1, Math.round(k * L / 4));
+    for (var e = 0; e < ne; e++) fxBoom(a, sr, 0.5 + rand() * (L - 1.5), rand, 0.4 + rand() * 0.5, 0.6 + rand() * 0.7);
+  }
+  return a;
+}
+function fxRender(fx){
+  var sr = 44100, D = FX_DIST[fx.dist] || FX_DIST.medium, tail = Math.min(1.5, D.ir * 0.6);
+  var len = Math.ceil((fx.len + tail + (fx.radio ? 0.5 : 0)) * sr), off = fx.radio ? Math.floor(0.25 * sr) : 0;
+  var ctx = new OfflineAudioContext(1, len, sr), rand = rng(fx.seed + 7);
+  var db = ctx.createBuffer(1, len, sr), dd = db.getChannelData(0), dry = fxDry(fx, sr, Math.ceil(fx.len * sr));
+  dd.set(dry.subarray(0, Math.min(dry.length, len - off)), off);
+  var irLen = Math.floor(D.ir * sr), irb = ctx.createBuffer(2, irLen, sr);
+  for (var c = 0; c < 2; c++){ var ir = irb.getChannelData(c); for (var i = 0; i < irLen; i++) ir[i] = (rand() * 2 - 1) * Math.pow(1 - i / irLen, 2.5) * (i < sr * D.pre ? 0 : 1); }
+  var src = ctx.createBufferSource(); src.buffer = db;
+  var conv = ctx.createConvolver(); conv.buffer = irb;
+  var dg = ctx.createGain(); dg.gain.value = 1 - D.wet * 0.6;
+  var wg = ctx.createGain(); wg.gain.value = D.wet * 0.35;
+  var lpf = biquad(ctx, "lowpass", D.lp, 0.7), bus = ctx.createGain();
+  src.connect(dg); dg.connect(bus); src.connect(conv); conv.connect(wg); wg.connect(bus); bus.connect(lpf);
+  var out = lpf;
+  if (fx.radio){
+    var sat = ctx.createWaveShaper(), N = 2048, cv = new Float32Array(N);
+    for (var k2 = 0; k2 < N; k2++){ var x = k2 / (N - 1) * 2 - 1; cv[k2] = Math.tanh(3 * x) / Math.tanh(3); }
+    sat.curve = cv;
+    var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 6;
+    var nodes = [lpf, biquad(ctx, "highpass", 320, 0.7), biquad(ctx, "highpass", 320, 0.7), sat, biquad(ctx, "lowpass", 2900, 0.7), biquad(ctx, "lowpass", 2900, 0.7), comp];
+    chain(nodes); out = nodes[nodes.length - 1];
+    var qb = ctx.createBuffer(1, len, sr), qd = qb.getChannelData(0), on = off - Math.floor(0.08 * sr), endS = off + Math.floor(fx.len * sr), sq = mixG("squelch", "atc");
+    for (var z = on; z < endS && z < len; z++) qd[z] = (rand() * 2 - 1) * 0.04;
+    qd[on] += 0.7 * sq; for (var u = 0; u < 0.07 * sr; u++) qd[on + u] += (rand() * 2 - 1) * 0.3 * sq * (1 - u / (0.07 * sr));
+    var tl = Math.floor(0.22 * sr); for (var v = 0; v < tl && endS + v < len; v++) qd[endS + v] += (rand() * 2 - 1) * 0.5 * sq * Math.pow(1 - v / tl, 0.6);
+    var qs = ctx.createBufferSource(); qs.buffer = qb; chain([qs, biquad(ctx, "highpass", 400, 0.7), biquad(ctx, "lowpass", 2800, 0.7), ctx.destination]); qs.start(0);
+  }
+  out.connect(ctx.destination); src.start(0);
+  return ctx.startRendering().then(function(buf){
+    var ch = buf.getChannelData(0), pk = 0, fade = Math.floor(0.3 * sr);
+    for (var i = 0; i < ch.length; i++){ var m = Math.abs(ch[i]); if (m > pk) pk = m; }
+    var g = pk > 0 ? (fx.radio ? 0.89 : D.peak) / pk : 1;
+    for (var j = 0; j < ch.length; j++) ch[j] *= g * (j > ch.length - fade ? (ch.length - j) / fade : 1);
+    return buf;
+  });
+}
+function makeFx(fx){
+  var key = "fx|" + JSON.stringify(fx);
+  if (cache[key]) return Promise.resolve({ key: key, blob: cache[key] });
+  return idbGet(key).then(function(saved){
+    if (saved){ cache[key] = saved; return { key: key, blob: saved }; }
+    return fxRender(fx).then(function(buf){ var blob = toMp3(buf); cache[key] = blob; return { key: key, blob: blob }; });
+  });
+}
+var fxDist = store.get("fxDist", "medium");
+function fxNow(){ return { type: $("fxType").value, dist: fxDist, len: +$("fxLen").value, int: +$("fxInt").value, radio: $("fxRadio").checked, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0 }; }
+(function(){
+  $("fxType").value = store.get("fxType", "mg"); $("fxLen").value = store.get("fxLen", "8"); $("fxInt").value = store.get("fxInt", "50");
+  $("fxRadio").checked = store.get("fxRadio", "0") === "1";
+  var showI = function(){ $("fxIntV").textContent = $("fxInt").value + "%"; }; showI();
+  var segs = function(){ Array.prototype.forEach.call($("fxDist").children, function(b){ b.classList.toggle("on", b.dataset.v === fxDist); }); }; segs();
+  $("fxDist").addEventListener("click", function(e){ if (!e.target.dataset.v) return; fxDist = e.target.dataset.v; store.set("fxDist", fxDist); segs(); });
+  $("fxType").addEventListener("change", function(){ store.set("fxType", this.value); });
+  $("fxLen").addEventListener("change", function(){ store.set("fxLen", this.value); });
+  $("fxInt").addEventListener("input", function(){ store.set("fxInt", this.value); showI(); });
+  $("fxRadio").addEventListener("change", function(){ store.set("fxRadio", this.checked ? "1" : "0"); });
+})();
+var fxSrc = null;
+function stopFx(){ try { if (fxSrc) fxSrc.stop(); } catch(e){} fxSrc = null; $("fxPreview").textContent = "▶ Preview"; }
+$("fxPreview").addEventListener("click", function(){
+  if (fxSrc){ stopFx(); $("fxMsg").textContent = "Stopped."; return; }
+  unlockAudio();
+  var btn = this, fx = fxNow(); btn.disabled = true; $("fxMsg").textContent = "Making " + fxLabel(fx) + "…";
+  fxRender(fx).then(function(buf){
+    fxSrc = audioCtx.createBufferSource(); fxSrc.buffer = buf; fxSrc.connect(audioCtx.destination);
+    fxSrc.onended = function(){ if (fxSrc){ fxSrc = null; btn.textContent = "▶ Preview"; $("fxMsg").textContent = "Done. Preview again for a different variation, or add one to the playlist."; } };
+    fxSrc.start(); btn.textContent = "■ Stop"; $("fxMsg").textContent = "Playing " + fxLabel(fx);
+  }).catch(function(e){ $("fxMsg").textContent = "Couldn't make it: " + (e.message || e); })
+  .then(function(){ btn.disabled = false; });
+});
+function addFxToPlaylist(fx){
+  return makeFx(fx).then(function(r){
+    return idbPut(r.key, r.blob).then(function(){ var p = pl(); p.push({ t: fxLabel(fx), k: r.key, fx: fx }); savePl(p); });
+  });
+}
+$("fxAdd").addEventListener("click", function(){
+  unlockAudio();
+  var btn = this, fx = fxNow(); btn.disabled = true; $("fxMsg").textContent = "Making " + fxLabel(fx) + "…";
+  addFxToPlaylist(fx).then(function(){ $("fxMsg").textContent = "Added to the playlist: " + fxLabel(fx); })
+  .catch(function(e){ $("fxMsg").textContent = "Couldn't make it: " + (e.message || e); })
+  .then(function(){ btn.disabled = false; });
+});
+
 /* ---------- Playlist ---------- */
 function pl(){
   var p; try { p = JSON.parse(store.get("playlist", "[]")); } catch(e){ p = []; }
@@ -752,6 +926,7 @@ function addPl(text){
 }
 function playItem(it){
   unlockAudio();
+  if (it.fx) return makeFx(it.fx).then(function(r){ status("Playing effect: " + it.t, "ok"); return play(r.blob, "effect " + it.t); }, function(e){ status(e.message || String(e), "err"); return false; });
   if (!it.k) return transmit(it.t, it.v, it.b);
   return (cache[it.k] ? Promise.resolve(cache[it.k]) : idbGet(it.k)).then(function(b){
     if (!b) return transmit(it.t, it.v, it.b);
@@ -759,9 +934,9 @@ function playItem(it){
     return play(b, it.t);
   });
 }
-var TABS = [["all", "Common"], ["atc", "ATC"], ["heli", "Helicopter"], ["ga", "General aviation"], ["airline", "Airline"]];
+var TABS = [["all", "Common"], ["atc", "ATC"], ["heli", "Helicopter"], ["ga", "General aviation"], ["airline", "Airline"], ["fx", "Effects"]];
 var plTab = store.get("plTab", "all");
-function kindOf(it){ return it.b && it.b.kind ? it.b.kind : "atc"; }
+function kindOf(it){ return it.fx ? "fx" : it.b && it.b.kind ? it.b.kind : "atc"; }
 function visibleIdx(){ var out = []; pl().forEach(function(it, i){ if (plTab === "all" || kindOf(it) === plTab) out.push(i); }); return out; }
 // Move within the current tab: swap with the neighbouring item that's visible in this tab
 function movePl(i, d){
@@ -795,7 +970,7 @@ function renderPl(){
       : "No " + TABS.filter(function(t){ return t[0] === plTab; })[0][1] + " messages yet. They appear here when added from that transmitter.";
     box.appendChild(h); return; }
   v.forEach(function(i, pos){ var it = p[i];
-    var r = row((it.v ? vname(it.v) + " · " + bgLabel(it.b) + ": " : "") + it.t + (it.k ? "  ♪" : ""), [
+    var r = row(it.fx ? "Effect: " + it.t + "  ♪" : (it.v ? vname(it.v) + " · " + bgLabel(it.b) + ": " : "") + it.t + (it.k ? "  ♪" : ""), [
       ["Play", "go", plRunning ? null : function(){ playItem(it); }],
       ["↑", "", pos > 0 && !plRunning ? function(){ movePl(i, -1); } : null, "Move up"],
       ["↓", "", pos < v.length - 1 && !plRunning ? function(){ movePl(i, 1); } : null, "Move down"],
@@ -1108,7 +1283,7 @@ $("plFile").addEventListener("change", function(){
   r.onload = function(){
     fileLines = String(r.result).replace(/^\uFEFF/, "").split(/\r?\n/).map(function(s){ return s.trim(); }).filter(Boolean);
     if (!fileLines.length){ status("That file has no lines of text.", "err"); return; }
-    var chars = fileLines.map(function(s){ return toSpoken(parseLine(s, { vid: null, bg: { kind: "atc" } }).t, $("niner").checked); }).join("").length;
+    var chars = fileLines.filter(function(s){ return !parseFx(s); }).map(function(s){ return toSpoken(parseLine(s, { vid: null, bg: { kind: "atc" } }).t, $("niner").checked); }).join("").length;
     $("plConfirmText").textContent = f.name + ": " + fileLines.length + " message" + (fileLines.length === 1 ? "" : "s") +
       " (" + chars + " characters once numbers are spelled out). ElevenLabs charges about 1 credit per character, less for any already made.";
     $("plReplace").style.display = pl().length ? "" : "none";
@@ -1160,6 +1335,15 @@ function buildFromLines(replace){
       status((stopped ? "Stopped. " : "") + "Added " + made + " of " + lines.length + " messages to the playlist.", "ok");
       return;
     }
+    var fxl = parseFx(lines[i]);
+    if (fxl){
+      status("Making " + (i + 1) + " of " + lines.length + ": effect " + fxLabel(fxl), "ok");
+      addFxToPlaylist(fxl).then(function(){ made++; i++; next(); }, function(err){
+        building = false; $("plLoad").textContent = "Load text file"; $("addpl").disabled = false;
+        status("Stopped at line " + (i + 1) + ": " + (err.message || err) + " (" + made + " added)", "err");
+      });
+      return;
+    }
     var L = parseLine(lines[i], defs), t = L.t, vid = L.vid, lbg = L.bg;
     status("Making " + (i + 1) + " of " + lines.length + " (" + vname(vid) + ", " + bgLabel(lbg) + "): " + t, "ok");
     generate(t, vid, lbg).then(function(r){
@@ -1175,7 +1359,21 @@ function buildFromLines(replace){
 
 /* ---------- Save messages as a text file ---------- */
 var KIND_TAG = { atc: "ATC", heli: "HELI", ga: "GA", airline: "AIRLINE" };
+function fxLine(fx){ return "FX: " + fx.type + " " + fx.dist + " " + fx.len + "s " + fx.int + "%" + (fx.radio ? " radio" : ""); }
+function parseFx(s){
+  var m = /^\s*FX\s*:\s*(.+)$/i.exec(s); if (!m) return null;
+  var w = m[1].toLowerCase(), fx = { type: "battle", dist: "medium", len: 8, int: 50, radio: /\bradio\b/.test(w), seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0 };
+  if (/machine|\bmg\b|gun(?!.*cannon)/.test(w)) fx.type = "mg";
+  if (/cannon|chain|30 ?mm/.test(w)) fx.type = "cannon";
+  if (/explo|boom|bomb|blast/.test(w)) fx.type = "explosion";
+  if (/battle|mixed|combat/.test(w)) fx.type = "battle";
+  if (/\bnear|close/.test(w)) fx.dist = "near"; else if (/\bfar|distant/.test(w)) fx.dist = "far";
+  var l = /(\d+(?:\.\d+)?)\s*(?:s|sec|secs|seconds)\b/.exec(w); if (l) fx.len = Math.min(30, Math.max(2, +l[1]));
+  var it = /(\d+)\s*%/.exec(w); if (it) fx.int = Math.min(100, Math.max(10, +it[1]));
+  return fx;
+}
 function lineFor(it){
+  if (it.fx) return fxLine(it.fx);
   var n = slots.indexOf(it.v), b = it.b || { kind: "atc" }, tag = KIND_TAG[b.kind] || "ATC";
   if (b.kind !== "atc" && b.type) tag += " [" + b.type + "]";
   return (n >= 0 ? (n + 1) + " " : "") + tag + ": " + it.t;
@@ -1223,7 +1421,7 @@ $("plSave").addEventListener("click", function(){
   items.reduce(function(chain, it, i){
     return chain.then(function(){
       return (it.k ? (cache[it.k] ? Promise.resolve(cache[it.k]) : idbGet(it.k)) : Promise.resolve(null)).then(function(b){
-        return b || generate(it.t, it.v, it.b).then(function(r){ return r.blob; });
+        return b || (it.fx ? makeFx(it.fx) : generate(it.t, it.v, it.b)).then(function(r){ return r.blob; });
       }).then(function(b){
         var n = String(i + 1).padStart(2, "0") + "_" + fileName(it.t);
         out.push({ b: b, n: n });
