@@ -290,7 +290,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <ol>
 <li><b>Who is transmitting:</b> ATC, Helicopter, General aviation or Airline. For aircraft, pick the type in the menu below it.</li>
 <li>Type the message as you'd write it (<b>✕ Clear message</b> empties the box), for example <code>Army 123, descend 2000 ft, QNH 1013</code>. The line underneath shows exactly what will be said.</li>
-<li>Choose the <b>voice</b> in the menu next to the buttons.</li>
+<li>Choose the <b>voice</b> in the menu next to the buttons. Operator, ATC, Helicopter, General aviation and Airline each remember their own voice until you change it.</li>
 <li>Set <b>Signal</b> (Strong, Normal, Weak), <b>Static</b>, <b>Crackle</b> and <b>Speech speed</b> if you like.</li>
 <li><b>Transmit</b> makes the message and plays it now. <b>+ Add to playlist</b> makes it and puts it in the playlist without playing.</li>
 </ol>
@@ -751,11 +751,12 @@ function fillVoiceMenu(){
   if (typeof slots === "undefined" || !slots || !opSlots) return;
   var m = $("voiceSlot"), op = srcKind === "op";
   m.innerHTML = op ? opMenuHtml() : slotMenuHtml();
-  m.value = store.get(op ? "opSel" : "slot", "0");
+  m.value = store.get("vsel_" + srcKind, store.get(op ? "opSel" : "slot", "0"));
   if (m.selectedIndex < 0) m.value = "0";
 }
 renderVoices();
-$("voiceSlot").addEventListener("change", function(){ store.set(srcKind === "op" ? "opSel" : "slot", this.value); });
+// The chosen voice is remembered separately for Operator, ATC, Helicopter, GA and Airline
+$("voiceSlot").addEventListener("change", function(){ store.set("vsel_" + srcKind, this.value); });
 $("shuffleV").addEventListener("click", function(){ slots = randomSlots(); saveSlots(); });
 function curVid(){ return srcKind === "op" ? (opSlots[+$("voiceSlot").value] || opSlots[0]) : (slots[+$("voiceSlot").value] || VOICES[0][0]); }
 
