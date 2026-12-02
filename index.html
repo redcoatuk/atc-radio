@@ -118,7 +118,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
       <div class="hint" id="tuneMsg" style="margin-top:6px">Plays 5 seconds of this background through the radio, with no voice and no ElevenLabs credits. Move a slider and tap Test again to compare.</div>
     </details>
   </div>
-  <label for="msg">Message</label>
+  <div class="hist-head" style="margin-top:14px"><label for="msg" style="margin:0">Message</label><button type="button" class="linkbtn" id="msgClear">✕ Clear message</button></div>
   <textarea id="msg" placeholder="Speedbird 214, London Control, descend FL120, turn left heading 270."></textarea>
   <div class="spoken" id="spoken"></div>
 
@@ -276,7 +276,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <h3 id="h-msg">Making a message</h3>
 <ol>
 <li><b>Who is transmitting:</b> ATC, Helicopter, General aviation or Airline. For aircraft, pick the type in the menu below it.</li>
-<li>Type the message as you'd write it, for example <code>Army 123, descend 2000 ft, QNH 1013</code>. The line underneath shows exactly what will be said.</li>
+<li>Type the message as you'd write it (<b>✕ Clear message</b> empties the box), for example <code>Army 123, descend 2000 ft, QNH 1013</code>. The line underneath shows exactly what will be said.</li>
 <li>Choose the <b>voice</b> in the menu next to the buttons.</li>
 <li>Set <b>Signal</b> (Strong, Normal, Weak), <b>Static</b>, <b>Crackle</b> and <b>Speech speed</b> if you like.</li>
 <li><b>Transmit</b> makes the message and plays it now. <b>+ Add to playlist</b> makes it and puts it in the playlist without playing.</li>
@@ -386,6 +386,13 @@ function renderMix(){
 }
 renderMix();
 $("mixReset").addEventListener("click", function(){ mixes[mixKind()] = Object.assign({}, MIX_DEF); saveMixes(); renderMix(); });
+
+/* ---------- Clear message ---------- */
+$("msgClear").addEventListener("click", function(){
+  $("msg").value = ""; store.set("draft", "");
+  if (typeof renderSpoken === "function") renderSpoken();
+  $("msg").focus();
+});
 
 /* ---------- Help ---------- */
 function openHelp(){ $("help").classList.add("open"); document.body.style.overflow = "hidden"; $("help").scrollTop = 0; }
