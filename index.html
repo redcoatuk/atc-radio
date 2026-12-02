@@ -81,6 +81,15 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 .fxsum .fxtitle{font-size:12px;letter-spacing:.08em;color:var(--dim);text-transform:uppercase}
 .fxsum .fxtitle::before{content:"▸ ";color:var(--amber)}
 #fxBox[open] .fxsum .fxtitle::before{content:"▾ "}
+.sec{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#e8effc;border:1px solid #b9c9ea;border-radius:8px;padding:6px 8px;margin:12px 0 6px}
+.sec input{flex:1;min-width:120px;font-weight:700;color:#0033a0;background:transparent;border:1px solid transparent;border-radius:6px;padding:5px 6px;font-size:15px}
+.sec input:focus{border-color:#0033a0;background:#fff;outline:none}
+.sec .cnt{font-size:12px;color:var(--dim);margin-right:4px}
+.sec button{background:#fff;color:var(--txt);border:1px solid var(--edge);border-radius:6px;padding:5px 9px;font:inherit;font-size:13px}
+.sec button.go{background:#0033a0;border-color:#0033a0;color:#fff}
+.sec button.x{background:transparent;border:0;color:var(--dim)}
+.sec button:disabled{opacity:.35}
+.insec{margin-left:14px}
 .btn.go{background:linear-gradient(#1f5bd1,#0033a0);border-color:#00287d;color:#fff;font-weight:600}
 .linkbtn{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;text-decoration:underline;padding:4px}
 details summary{cursor:pointer;color:var(--dim);font-size:14px}
@@ -209,8 +218,10 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
     <button type="button" class="btn" id="plSave">Save all</button>
     <button type="button" class="btn" id="plLoad">Load text file</button>
     <button type="button" class="btn" id="plSaveTxt">Save as text</button>
+    <button type="button" class="btn" id="plAddSec">+ Section</button>
     <input type="file" id="plFile" accept=".txt,text/plain" style="display:none">
     <label class="hint" style="margin:0;text-transform:none;letter-spacing:0">Gap <select id="plGap" style="width:auto;padding:6px"><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="r1-3">Random 1–3 s</option></select></label>
+    <label class="hint" id="plTargetWrap" style="margin:0;text-transform:none;letter-spacing:0">New messages go to <select id="plTarget" style="width:auto;padding:6px"></select></label>
   </div>
   <div id="plConfirm" class="item" style="display:none;border-color:var(--amber)">
     <div class="t" id="plConfirmText"></div>
@@ -333,6 +344,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <li><b>Play</b> plays one; <b>Play all</b> plays the open tab in order with the <b>Gap</b> you choose (or <b>Random 1–3 s</b> for a different pause each time); tap <b>Stop</b> to end.</li>
 <li><b>⤒</b> moves to the top, <b>↑ / ↓</b> move up or down one place, <b>⤓</b> moves to the bottom (within the tab you're looking at). <b>✕</b> removes.</li>
 <li><b>Save all</b> saves every MP3 in the tab, numbered in order. <b>Save as text</b> saves the tab as a text file.</li>
+<li><b>Sections</b> group messages under a heading, for example “Departure” or “Contact”. Tap <b>+ Section</b>, type its name, and use <b>New messages go to</b> to choose which section new messages land in. Each heading has <b>▶ Play section</b>, <b>▾ / ▸</b> to fold it away, buttons to move the whole section, and <b>✕</b> to remove the heading (its messages stay). On the Common tab, <b>↑ / ↓</b> on a message moves it across a heading into the next section, and <b>⤒ / ⤓</b> move it to the top or bottom of its section. In a text file, a line starting <code>## </code> starts a new section.</li>
 <li>Playlist MP3s are kept on the device, so playing them never uses credits.</li>
 </ul>
 
@@ -976,7 +988,7 @@ $("fxPreview").addEventListener("click", function(){
 });
 function addFxToPlaylist(fx){
   return makeFx(fx).then(function(r){
-    return idbPut(r.key, r.blob).then(function(){ var p = pl(); p.push({ t: fxLabel(fx), k: r.key, fx: fx }); savePl(p); });
+    return idbPut(r.key, r.blob).then(function(){ plAdd({ t: fxLabel(fx), k: r.key, fx: fx }); });
   });
 }
 $("fxAdd").addEventListener("click", function(){
@@ -1005,7 +1017,7 @@ function addPl(text){
   adding = true; $("addpl").disabled = true;
   generate(text).then(function(r){
     return idbPut(r.key, r.blob).then(function(){
-      var p = pl(); p.push({ t: text, k: r.key, v: r.vid, b: r.bg }); savePl(p);
+      plAdd({ t: text, k: r.key, v: r.vid, b: r.bg });
       addRecent(text);
       status("Added to playlist, MP3 ready: " + fileName(text), "ok");
     });
@@ -1024,12 +1036,58 @@ function playItem(it){
 }
 var TABS = [["all", "Common"], ["op", "Operator"], ["atc", "ATC"], ["heli", "Helicopter"], ["ga", "General aviation"], ["airline", "Airline"], ["fx", "Effects"]];
 var plTab = store.get("plTab", "all");
-function kindOf(it){ return it.fx ? "fx" : it.b && it.b.kind ? it.b.kind : "atc"; }
-function visibleIdx(){ var out = []; pl().forEach(function(it, i){ if (plTab === "all" || kindOf(it) === plTab) out.push(i); }); return out; }
+function isHdr(it){ return it && it.g != null; }
+function kindOf(it){ return isHdr(it) ? "section" : it.fx ? "fx" : it.b && it.b.kind ? it.b.kind : "atc"; }
+// Messages (never section headings) visible in the current tab
+function visibleIdx(){ var out = []; pl().forEach(function(it, i){ if (!isHdr(it) && (plTab === "all" || kindOf(it) === plTab)) out.push(i); }); return out; }
+/* ---------- Sections ---------- */
+function newId(){ return "s" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
+function secRange(p, hi){ var e = hi + 1; while (e < p.length && !isHdr(p[e])) e++; return [hi, e]; } // [heading, end)
+function secOf(p, i){ for (var j = i; j >= 0; j--) if (isHdr(p[j])) return j; return -1; }
+function plAdd(item){
+  var p = pl(), tid = (typeof building !== "undefined" && building) ? "" : store.get("plTarget", ""), at = -1;
+  if (tid) for (var i = 0; i < p.length; i++) if (isHdr(p[i]) && p[i].id === tid){ at = secRange(p, i)[1]; break; }
+  if (at < 0) p.push(item); else p.splice(at, 0, item);
+  savePl(p);
+}
+function addSection(name, silent){
+  var p = pl(), n = p.filter(isHdr).length + 1, s = { g: name || "Section " + n, id: newId(), c: false };
+  p.push(s); savePl(p);
+  if (!silent){ store.set("plTarget", s.id); renderTarget(); var inp = document.querySelector('[data-sec="' + s.id + '"]'); if (inp){ inp.focus(); inp.select(); } }
+  return s;
+}
+function renderTarget(){
+  var sel = $("plTarget"), hs = pl().filter(isHdr), cur = store.get("plTarget", "");
+  if (!hs.some(function(s){ return s.id === cur; })) cur = "";
+  sel.innerHTML = '<option value="">End of playlist</option>' + hs.map(function(s){ return '<option value="' + s.id + '"></option>'; }).join("");
+  hs.forEach(function(s, k){ sel.options[k + 1].textContent = s.g; });
+  sel.value = cur; $("plTargetWrap").style.display = hs.length ? "" : "none";
+}
+$("plTarget").addEventListener("change", function(){ store.set("plTarget", this.value); });
+$("plAddSec").addEventListener("click", function(){ if (plTab !== "all"){ plTab = "all"; store.set("plTab", "all"); } addSection(); });
+// Move a whole section (heading and its messages) up or down, or to the top or bottom
+function moveSec(hi, where){
+  var p = pl(), r = secRange(p, hi), block = p.slice(r[0], r[1]);
+  var heads = []; p.forEach(function(it, i){ if (isHdr(it)) heads.push(i); });
+  var k = heads.indexOf(hi), target;
+  if (where === "up"){ if (k <= 0) return; target = heads[k - 1]; }
+  else if (where === "top"){ if (k <= 0) return; target = heads[0]; }
+  else if (where === "down"){ if (k >= heads.length - 1) return; target = secRange(p, heads[k + 1])[1]; }
+  else { if (k >= heads.length - 1) return; target = p.length; }
+  p.splice(r[0], block.length);
+  if (target > r[0]) target -= block.length;
+  Array.prototype.splice.apply(p, [target, 0].concat(block));
+  savePl(p);
+}
 // Move within the current tab: swap with the neighbouring item that's visible in this tab
 // Move to the top or bottom of the current tab (on Common, the whole playlist)
 function movePlEnd(i, toTop){
   var p = pl(), v = visibleIdx(); if (!v.length) return;
+  if (plTab === "all"){ // top / bottom of its own section
+    var s = secOf(p, i), st = s + 1, en = s >= 0 ? secRange(p, s)[1] : (function(){ var e = 0; while (e < p.length && !isHdr(p[e])) e++; return e; })();
+    if ((toTop && i === st) || (!toTop && i === en - 1)) return;
+    var it2 = p.splice(i, 1)[0]; if (!toTop) en--; p.splice(toTop ? st : en, 0, it2); savePl(p); return;
+  }
   var item = p[i], anchor = toTop ? v[0] : v[v.length - 1];
   if (anchor === i) return;
   p.splice(i, 1);
@@ -1039,13 +1097,14 @@ function movePlEnd(i, toTop){
   savePl(p);
 }
 function movePl(i, d){
+  if (plTab === "all"){ var q = pl(), k = i + d; if (k < 0 || k >= q.length) return; var y = q[i]; q[i] = q[k]; q[k] = y; savePl(q); return; }
   var p = pl(), v = visibleIdx(), pos = v.indexOf(i), j = v[pos + d];
   if (j == null) return; var x = p[i]; p[i] = p[j]; p[j] = x; savePl(p);
 }
 function renderTabs(){
   var box = $("plTabs"), p = pl(); box.innerHTML = "";
   TABS.forEach(function(t){
-    var n = t[0] === "all" ? p.length : p.filter(function(it){ return kindOf(it) === t[0]; }).length;
+    var n = t[0] === "all" ? p.filter(function(it){ return !isHdr(it); }).length : p.filter(function(it){ return kindOf(it) === t[0]; }).length;
     var b = document.createElement("button"); b.type = "button"; b.textContent = t[1] + " (" + n + ")";
     if (t[0] === plTab) b.className = "on";
     b.disabled = plRunning;
@@ -1058,29 +1117,61 @@ function renderPl(){
   var box = $("playlist"); box.innerHTML = "";
   var p = pl(), v = visibleIdx();
   renderTabs();
-  $("clearPl").style.display = v.length ? "" : "none";
+  renderTarget();
+  var hasSec = p.some(isHdr);
+  $("clearPl").style.display = (v.length || (plTab === "all" && hasSec)) ? "" : "none";
   $("clearPl").textContent = plTab === "all" ? "Clear all" : "Clear tab";
   $("plSave").disabled = !v.length || plRunning;
   $("plSaveTxt").disabled = !v.length;
   $("plPlay").disabled = !v.length && !plRunning;
   $("plPlay").textContent = plRunning ? "Stop" : "Play all";
-  if (!v.length){ var h = document.createElement("div"); h.className = "hint";
+  if (!v.length && !(plTab === "all" && hasSec)){ var h = document.createElement("div"); h.className = "hint";
     h.textContent = plTab === "all" ? "Use + Add to playlist, + Playlist on a History message, or Load text file (one message per line). Every message goes into this Common playlist, and also shows in its own tab."
       : "No " + TABS.filter(function(t){ return t[0] === plTab; })[0][1] + " messages yet. They appear here when added from that transmitter.";
     box.appendChild(h); return; }
-  v.forEach(function(i, pos){ var it = p[i];
+  var order = plTab === "all" ? p.map(function(_, i){ return i; }) : v, pos = -1, hid = false, inSec = false;
+  var firstMsg = plTab === "all" ? p.findIndex(function(x){ return !isHdr(x); }) : v[0], lastMsg = v[v.length - 1];
+  order.forEach(function(i){ var it = p[i];
+    if (isHdr(it)){ hid = !!it.c; inSec = true; box.appendChild(secRow(p, i)); return; }
+    pos++;
+    if (hid) return;
     var r = row(it.fx ? "Effect: " + it.t + "  ♪" : (it.v ? vname(it.v) + " · " + bgLabel(it.b) + ": " : "") + it.t + (it.k ? "  ♪" : ""), [
       ["Play", "go", plRunning ? null : function(){ playItem(it); }],
-      ["⤒", "", pos > 0 && !plRunning ? function(){ movePlEnd(i, true); } : null, "Move to top"],
-      ["↑", "", pos > 0 && !plRunning ? function(){ movePl(i, -1); } : null, "Move up"],
-      ["↓", "", pos < v.length - 1 && !plRunning ? function(){ movePl(i, 1); } : null, "Move down"],
-      ["⤓", "", pos < v.length - 1 && !plRunning ? function(){ movePlEnd(i, false); } : null, "Move to bottom"],
+      ["⤒", "", (plTab === "all" ? !(i === 0 || isHdr(p[i - 1])) : pos > 0) && !plRunning ? function(){ movePlEnd(i, true); } : null, plTab === "all" ? "Move to top of section" : "Move to top"],
+      ["↑", "", (plTab === "all" ? i > 0 : pos > 0) && !plRunning ? function(){ movePl(i, -1); } : null, "Move up"],
+      ["↓", "", (plTab === "all" ? i < p.length - 1 : i !== lastMsg) && !plRunning ? function(){ movePl(i, 1); } : null, "Move down"],
+      ["⤓", "", (plTab === "all" ? !(i === p.length - 1 || isHdr(p[i + 1])) : i !== lastMsg) && !plRunning ? function(){ movePlEnd(i, false); } : null, plTab === "all" ? "Move to bottom of section" : "Move to bottom"],
       ["✕", "x", plRunning ? null : function(){ var q = pl(); q.splice(i, 1); savePl(q); }, "Remove"]
     ], (pos + 1) + ".");
     if (i === plNow) r.classList.add("now");
+    if (inSec && plTab === "all") r.classList.add("insec");
     box.appendChild(r);
   });
 }
+function secRow(p, hi){
+  var s = p[hi], r = secRange(p, hi), n = r[1] - r[0] - 1;
+  var heads = []; p.forEach(function(it, i){ if (isHdr(it)) heads.push(i); }); var k = heads.indexOf(hi), last = heads.length - 1;
+  var d = document.createElement("div"); d.className = "sec";
+  var fold = document.createElement("button"); fold.type = "button"; fold.textContent = s.c ? "▸" : "▾"; fold.setAttribute("aria-label", s.c ? "Open section" : "Fold section");
+  fold.addEventListener("click", function(){ var q = pl(); q[hi].c = !q[hi].c; savePl(q); });
+  var inp = document.createElement("input"); inp.type = "text"; inp.value = s.g; inp.dataset.sec = s.id; inp.setAttribute("aria-label", "Section name");
+  inp.addEventListener("change", function(){ var q = pl(), j = q.findIndex(function(x){ return isHdr(x) && x.id === s.id; }); if (j >= 0){ q[j].g = this.value.trim() || "Section"; savePl(q); } });
+  inp.addEventListener("keydown", function(e){ if (e.key === "Enter") this.blur(); });
+  var cnt = document.createElement("span"); cnt.className = "cnt"; cnt.textContent = n + (n === 1 ? " message" : " messages");
+  d.appendChild(fold); d.appendChild(inp); d.appendChild(cnt);
+  [["▶ Play section", "go", n && !plRunning ? function(){ runPlay(range(r[0] + 1, r[1])); } : null, "Play section"],
+   ["⤒", "", k > 0 && !plRunning ? function(){ moveSec(hi, "top"); } : null, "Move section to top"],
+   ["↑", "", k > 0 && !plRunning ? function(){ moveSec(hi, "up"); } : null, "Move section up"],
+   ["↓", "", k < last && !plRunning ? function(){ moveSec(hi, "down"); } : null, "Move section down"],
+   ["⤓", "", k < last && !plRunning ? function(){ moveSec(hi, "bottom"); } : null, "Move section to bottom"],
+   ["✕", "x", !plRunning ? function(){ var q = pl(); q.splice(hi, 1); savePl(q); } : null, "Remove section heading (messages stay)"]
+  ].forEach(function(x){
+    var b = document.createElement("button"); b.type = "button"; b.textContent = x[0]; if (x[1]) b.className = x[1]; b.setAttribute("aria-label", x[3]); b.title = x[3];
+    if (x[2]) b.addEventListener("click", x[2]); else b.disabled = true; d.appendChild(b);
+  });
+  return d;
+}
+function range(a, b){ var o = []; for (var i = a; i < b; i++) o.push(i); return o; }
 $("plGap").value = store.get("gap", "2");
 function gapSecs(){
   var v = $("plGap").value, m = /^r(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(v);
@@ -1103,7 +1194,11 @@ function waitEnd(){
 function sleep(s){ return new Promise(function(res){ var t = 0, iv = setInterval(function(){ t += 0.2; if (!plRunning || t >= s){ clearInterval(iv); res(); } }, 200); }); }
 $("plPlay").addEventListener("click", function(){
   if (plRunning){ plRunning = false; plNow = -1; try { $("player").pause(); } catch(e){} status("Playlist stopped.", "ok"); renderPl(); return; }
-  var all = pl(), vis = visibleIdx(), items = vis.map(function(i){ return all[i]; }); if (!items.length) return;
+  runPlay(visibleIdx());
+});
+function runPlay(vis){
+  var all = pl(); vis = vis.filter(function(i){ return all[i] && !isHdr(all[i]); });
+  var items = vis.map(function(i){ return all[i]; }); if (!items.length) return;
   unlockAudio();
   try { var pe = $("player"); pe.src = SILENT; var pp = pe.play(); if (pp) pp.catch(function(){}); } catch(e){}
   plRunning = true; renderPl();
@@ -1116,7 +1211,7 @@ $("plPlay").addEventListener("click", function(){
       return waitEnd().then(function(){ i++; return i < items.length ? (function(){ var g = gapSecs(); if (/^r/.test($("plGap").value)) status("Next message in " + g + " s…", "ok"); return sleep(g); })() : null; }).then(next);
     });
   })();
-});
+}
 renderPl();
 
 armedClear($("clearHist"), function(){ saveRecent([]); });
@@ -1396,7 +1491,7 @@ $("plFile").addEventListener("change", function(){
   r.onload = function(){
     fileLines = String(r.result).replace(/^\uFEFF/, "").split(/\r?\n/).map(function(s){ return s.trim(); }).filter(Boolean);
     if (!fileLines.length){ status("That file has no lines of text.", "err"); return; }
-    var chars = fileLines.filter(function(s){ return !parseFx(s); }).map(function(s){ return toSpoken(parseLine(s, { vid: null, bg: { kind: "atc" } }).t, $("niner").checked); }).join("").length;
+    var chars = fileLines.filter(function(s){ return !parseFx(s) && !/^\s*##/.test(s); }).map(function(s){ return toSpoken(parseLine(s, { vid: null, bg: { kind: "atc" } }).t, $("niner").checked); }).join("").length;
     $("plConfirmText").textContent = f.name + ": " + fileLines.length + " message" + (fileLines.length === 1 ? "" : "s") +
       " (" + chars + " characters once numbers are spelled out). ElevenLabs charges about 1 credit per character, less for any already made.";
     $("plReplace").style.display = pl().length ? "" : "none";
@@ -1458,6 +1553,8 @@ function buildFromLines(replace){
       status((stopped ? "Stopped. " : "") + "Added " + made + " of " + lines.length + " messages to the playlist.", "ok");
       return;
     }
+    var sh = /^\s*##\s*(.+?)\s*$/.exec(lines[i]);
+    if (sh){ addSection(sh[1], true); i++; next(); return; }
     var fxl = parseFx(lines[i]);
     if (fxl){
       status("Making " + (i + 1) + " of " + lines.length + ": effect " + fxLabel(fxl), "ok");
@@ -1471,7 +1568,7 @@ function buildFromLines(replace){
     status("Making " + (i + 1) + " of " + lines.length + " (" + vname(vid) + ", " + bgLabel(lbg) + "): " + t, "ok");
     generate(t, vid, lbg).then(function(r){
       return idbPut(r.key, r.blob).then(function(){
-        var p = pl(); p.push({ t: t, k: r.key, v: vid, b: lbg }); savePl(p); addRecent(t); made++;
+        plAdd({ t: t, k: r.key, v: vid, b: lbg }); addRecent(t); made++;
       });
     }).then(function(){ i++; next(); }, function(err){
       building = false; $("plLoad").textContent = "Load text file"; $("addpl").disabled = false;
@@ -1496,6 +1593,7 @@ function parseFx(s){
   return fx;
 }
 function lineFor(it){
+  if (isHdr(it)) return "## " + it.g;
   if (it.fx) return fxLine(it.fx);
   var b = it.b || { kind: "atc" }, n = (b.kind === "op" ? opSlots : slots).indexOf(it.v), tag = KIND_TAG[b.kind] || "ATC";
   if (b.kind !== "atc" && b.type) tag += " [" + b.type + "]";
@@ -1511,8 +1609,8 @@ function saveText(lines, name){
 }
 function today(){ var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 $("plSaveTxt").addEventListener("click", function(){
-  var all = pl(), items = visibleIdx().map(function(i){ return all[i]; });
-  if (!items.length){ status("Nothing in this playlist tab to save.", "err"); return; }
+  var all = pl(), items = plTab === "all" ? all : visibleIdx().map(function(i){ return all[i]; });
+  if (!items.some(function(x){ return !isHdr(x); })){ status("Nothing in this playlist tab to save.", "err"); return; }
   saveText(items.map(lineFor), "atc-playlist-" + (plTab === "all" ? "common" : plTab) + "-" + today() + ".txt");
 });
 $("saveHistTxt").addEventListener("click", function(){
