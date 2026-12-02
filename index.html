@@ -91,6 +91,7 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 .sec button:disabled{opacity:.35}
 .insec{margin-left:14px}
 .item .t input[type=checkbox]{width:18px;height:18px;margin:0 8px 0 0;vertical-align:-3px;accent-color:#0033a0}
+.ordn{display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:#0033a0;color:#fff;font-size:11px;font-weight:700;text-align:center;margin-right:6px;padding:0 5px}
 .mvsel{width:auto !important;padding:4px 6px !important;font-size:13px !important;border-radius:6px !important}
 .btn.go{background:linear-gradient(#1f5bd1,#0033a0);border-color:#00287d;color:#fff;font-weight:600}
 .linkbtn{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;text-decoration:underline;padding:4px}
@@ -242,8 +243,9 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
   </div>
   <div id="plBulk" class="sec" style="display:none;background:#fff">
     <span class="cnt" id="plBulkN" style="font-size:14px;color:var(--txt)"></span>
-    <span class="cnt">Move to</span><select id="plBulkTo" style="width:auto;padding:5px"></select>
-    <button type="button" class="go" id="plBulkGo">Move</button>
+    <button type="button" class="go" id="plBulkPlay">▶ Play in this order</button>
+    <span id="plBulkMove" style="display:contents"><span class="cnt">Move to</span><select id="plBulkTo" style="width:auto;padding:5px"></select>
+    <button type="button" id="plBulkGo">Move</button></span>
     <button type="button" id="plBulkAll">Select all</button>
     <button type="button" class="x" id="plBulkClear">Clear selection</button>
   </div>
@@ -354,6 +356,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <li><b>⤒</b> moves to the top, <b>↑ / ↓</b> move up or down one place, <b>⤓</b> moves to the bottom (within the tab you're looking at). <b>✕</b> removes.</li>
 <li><b>Save all</b> saves every MP3 in the tab, numbered in order. <b>Save as text</b> saves the tab as a text file.</li>
 <li><b>Sections</b> group messages under a heading, for example “Departure” or “Contact”. Tap <b>+ Section</b>, type its name, and use <b>New messages go to</b> to choose which section new messages land in. Each heading has <b>▶ Play section</b>, <b>▾ / ▸</b> to fold it away, buttons to move the whole section, and <b>✕</b> to remove the heading (its messages stay). To move a message to another section, use the <b>Section:</b> menu on that message. To move several at once, tick them, choose the section in <b>Move to</b> and tap <b>Move</b> (<b>Select all</b> ticks every message). On the Common tab, <b>↑ / ↓</b> on a message also moves it across a heading into the next section, and <b>⤒ / ⤓</b> move it to the top or bottom of its section. In a text file, a line starting <code>## </code> starts a new section.</li>
+<li><b>Play in your own order:</b> on the Common tab, tick messages in the order you want them played. Each ticked message shows its place (①, ②, ③…). The tick box on a section heading adds that whole section in one go, so you can tick “Arrival” then “Departure” to play those groups in that order. Then tap <b>▶ Play in this order</b> in the bar above the playlist. Nothing is moved; <b>Clear selection</b> starts again.</li>
 <li>Playlist MP3s are kept on the device, so playing them never uses credits.</li>
 </ul>
 
@@ -1013,8 +1016,9 @@ function pl(){
   var p; try { p = JSON.parse(store.get("playlist", "[]")); } catch(e){ p = []; }
   return p.map(function(x){ return typeof x === "string" ? { t: x, k: null } : x; });
 }
-function savePl(p){ plSel = {}; store.set("playlist", JSON.stringify(p)); renderPl(); prunePl(); }
-var plSel = {}; // indexes of ticked messages (Common tab)
+function savePl(p){ plSel = []; store.set("playlist", JSON.stringify(p)); renderPl(); prunePl(); }
+var plSel = []; // indexes of ticked messages, in the order they were ticked (Common tab)
+function selToggle(i, on){ var k = plSel.indexOf(i); if (on && k < 0) plSel.push(i); if (!on && k >= 0) plSel.splice(k, 1); }
 // Move messages (by index) to the end of a section; "" = the top area with no section
 function moveToSection(idxs, sid){
   var p = pl(); idxs = idxs.filter(function(i){ return p[i] && !isHdr(p[i]); }).sort(function(a, b){ return a - b; });
@@ -1033,15 +1037,17 @@ function sectionOptions(sel, cur){
   sel.value = cur || "";
 }
 function renderBulk(){
-  var n = Object.keys(plSel).length, show = plTab === "all" && pl().some(isHdr) && !plRunning;
+  var n = plSel.length, show = plTab === "all" && !plRunning, secs = pl().some(isHdr);
   $("plBulk").style.display = show && n ? "" : "none";
   if (!show || !n) return;
   $("plBulkN").textContent = n + " selected";
+  $("plBulkMove").style.display = secs ? "contents" : "none";
   var keep = $("plBulkTo").value; sectionOptions($("plBulkTo"), keep);
 }
-$("plBulkGo").addEventListener("click", function(){ moveToSection(Object.keys(plSel).map(Number), $("plBulkTo").value); status("Moved to " + ($("plBulkTo").selectedOptions[0] ? $("plBulkTo").selectedOptions[0].textContent : "section") + ".", "ok"); });
-$("plBulkClear").addEventListener("click", function(){ plSel = {}; renderPl(); });
-$("plBulkAll").addEventListener("click", function(){ pl().forEach(function(it, i){ if (!isHdr(it)) plSel[i] = 1; }); renderPl(); });
+$("plBulkPlay").addEventListener("click", function(){ var order = plSel.slice(); runPlay(order); });
+$("plBulkGo").addEventListener("click", function(){ moveToSection(plSel.slice(), $("plBulkTo").value); status("Moved to " + ($("plBulkTo").selectedOptions[0] ? $("plBulkTo").selectedOptions[0].textContent : "section") + ".", "ok"); });
+$("plBulkClear").addEventListener("click", function(){ plSel = []; renderPl(); });
+$("plBulkAll").addEventListener("click", function(){ pl().forEach(function(it, i){ if (!isHdr(it)) selToggle(i, true); }); renderPl(); });
 function prunePl(){
   var keep = {}; pl().forEach(function(x){ if (x.k) keep[x.k] = 1; });
   idbKeys().then(function(ks){ ks.forEach(function(k){ if (!keep[k] && String(k).indexOf("__") !== 0) idbDel(k); }); });
@@ -1183,11 +1189,14 @@ function renderPl(){
     ], (pos + 1) + ".");
     if (i === plNow) r.classList.add("now");
     if (inSec && plTab === "all") r.classList.add("insec");
-    if (plTab === "all" && hasSec && !plRunning){
-      // tick box for moving several at once
-      var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!plSel[i]; cb.setAttribute("aria-label", "Select message");
-      cb.addEventListener("change", function(){ if (this.checked) plSel[i] = 1; else delete plSel[i]; renderBulk(); });
+    if (plTab === "all" && !plRunning){
+      // tick box: ticking order = play order; also used for moving several at once
+      var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = plSel.indexOf(i) >= 0; cb.setAttribute("aria-label", "Select message");
+      cb.addEventListener("change", function(){ selToggle(i, this.checked); renderPl(); });
       var tdiv = r.querySelector(".t"); tdiv.insertBefore(cb, tdiv.firstChild);
+      if (plSel.indexOf(i) >= 0){ var on = document.createElement("span"); on.className = "ordn"; on.title = "Play order"; on.textContent = plSel.indexOf(i) + 1; tdiv.insertBefore(on, cb.nextSibling); }
+    }
+    if (plTab === "all" && hasSec && !plRunning){
       // per-message "move to section"
       var ms = document.createElement("select"); ms.className = "mvsel"; ms.setAttribute("aria-label", "Move to section");
       var curSec = secOf(p, i); sectionOptions(ms, curSec >= 0 ? p[curSec].id : "");
@@ -1209,6 +1218,13 @@ function secRow(p, hi){
   inp.addEventListener("change", function(){ var q = pl(), j = q.findIndex(function(x){ return isHdr(x) && x.id === s.id; }); if (j >= 0){ q[j].g = this.value.trim() || "Section"; savePl(q); } });
   inp.addEventListener("keydown", function(e){ if (e.key === "Enter") this.blur(); });
   var cnt = document.createElement("span"); cnt.className = "cnt"; cnt.textContent = n + (n === 1 ? " message" : " messages");
+  if (!plRunning && n){
+    var idx = range(r[0] + 1, r[1]), all = idx.every(function(i){ return plSel.indexOf(i) >= 0; });
+    var scb = document.createElement("input"); scb.type = "checkbox"; scb.checked = all; scb.title = "Select the whole section"; scb.setAttribute("aria-label", "Select whole section");
+    scb.style.cssText = "width:18px;height:18px;accent-color:#0033a0;margin:0 2px";
+    scb.addEventListener("change", function(){ var on = this.checked; idx.forEach(function(i){ selToggle(i, on); }); renderPl(); });
+    d.appendChild(scb);
+  }
   d.appendChild(fold); d.appendChild(inp); d.appendChild(cnt);
   [["▶ Play section", "go", n && !plRunning ? function(){ runPlay(range(r[0] + 1, r[1])); } : null, "Play section"],
    ["⤒", "", k > 0 && !plRunning ? function(){ moveSec(hi, "top"); } : null, "Move section to top"],
