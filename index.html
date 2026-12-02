@@ -248,6 +248,13 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
       <option value="eleven_flash_v2_5">Flash v2.5 (fastest, cheapest)</option>
       <option value="eleven_v3">v3</option>
     </select>
+    <label>Save location</label>
+    <div class="row" style="gap:10px;align-items:center">
+      <span id="saveWhere" style="font-size:15px">Downloads folder</span>
+      <button type="button" class="btn" id="pickFolder" style="margin-top:0">Choose folder…</button>
+      <button type="button" class="linkbtn" id="clearFolder">Use Downloads instead</button>
+    </div>
+    <div class="hint" id="saveHint" style="margin-top:6px"></div>
   </details>
 </div>
 </div>
@@ -332,7 +339,7 @@ Plain lines use the defaults you chose</pre>
 <p>The number is the voice slot (1–8). The name in brackets is the aircraft type and can be shortened. Blank lines are skipped. A file saved with <b>Save as text</b> loads back exactly as it was.</p>
 
 <h3 id="h-save">Saving files</h3>
-<p>On a <b>PC</b>, files go to your Downloads folder. If the browser asks about multiple downloads, choose Allow. On the <b>iPad</b>, the Share sheet opens: choose <b>Save to Files</b>.</p>
+<p>To choose where files go on a computer, open <b>Setup › Save location › Choose folder…</b> (Chrome or Edge). MP3s and text files are then written straight into that folder; the browser may ask once per visit to allow it. <b>Use Downloads instead</b> switches back. Otherwise, on a <b>PC</b>, files go to your Downloads folder. If the browser asks about multiple downloads, choose Allow. On the <b>iPad</b>, the Share sheet opens: choose <b>Save to Files</b>.</p>
 
 <h3 id="h-cost">Credits</h3>
 <p>ElevenLabs charges roughly one credit per spoken character. Repeating a message with the same voice and settings is free while the app is open, and playlist messages are free to replay any time. Backgrounds and the Test button never use credits.</p>
@@ -978,7 +985,7 @@ function pl(){
 function savePl(p){ store.set("playlist", JSON.stringify(p)); renderPl(); prunePl(); }
 function prunePl(){
   var keep = {}; pl().forEach(function(x){ if (x.k) keep[x.k] = 1; });
-  idbKeys().then(function(ks){ ks.forEach(function(k){ if (!keep[k]) idbDel(k); }); });
+  idbKeys().then(function(ks){ ks.forEach(function(k){ if (!keep[k] && String(k).indexOf("__") !== 0) idbDel(k); }); });
 }
 var adding = false;
 function addPl(text){
@@ -1472,10 +1479,11 @@ function lineFor(it){
   return (n >= 0 ? (n + 1) + " " : "") + tag + ": " + it.t;
 }
 function saveText(lines, name){
+  folderReady();
   var blob = new Blob([lines.join("\r\n") + "\r\n"], { type: "text/plain" }), f = null;
   try { f = new File([blob], name, { type: "text/plain" }); } catch(e){}
   (f ? shareFiles([f]) : Promise.resolve(false)).then(function(shared){
-    if (!shared){ download(blob, name); status("Saved " + name + " (" + lines.length + " lines) to Downloads.", "ok"); }
+    if (!shared){ folderReady().then(function(){ return download(blob, name); }).then(function(){ status("Saved " + name + " (" + lines.length + " lines) to " + whereLabel() + ".", "ok"); }); }
   });
 }
 function today(){ var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
@@ -1491,7 +1499,48 @@ $("saveHistTxt").addEventListener("click", function(){
 });
 
 var TOUCH = /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+/* ---------- Save location (Chrome / Edge on a computer can save straight into a chosen folder) ---------- */
+var CAN_PICK = typeof window.showDirectoryPicker === "function" && !TOUCH;
+var folder = null;
+function saveFolderHandle(hd){ return tx("readwrite", function(s){ if (hd) s.put(hd, "__folder"); else s.delete("__folder"); }).catch(function(){}); }
+function whereLabel(){ return folder ? "the “" + folder.name + "” folder" : TOUCH ? "the place you pick in the Share sheet" : "Downloads"; }
+function renderWhere(){
+  $("saveWhere").textContent = folder ? "Folder: " + folder.name : TOUCH ? "Chosen each time (Share › Save to Files)" : "Downloads folder";
+  $("pickFolder").style.display = CAN_PICK ? "" : "none";
+  $("clearFolder").style.display = folder ? "" : "none";
+  $("saveHint").textContent = CAN_PICK
+    ? "Saves MP3s and text files straight into the folder you choose. The browser may ask once per visit to allow it."
+    : TOUCH ? "On the iPad, tap Save MP3, then Save to Files in the Share sheet and choose the folder. Files remembers the last folder you used."
+    : "This browser can't save to a chosen folder from a web page. Use Chrome or Edge to pick one, or set your browser to ask where to save each download.";
+}
+if (CAN_PICK) tx("readonly", function(s){ return s.get("__folder"); }).then(function(hd){ if (hd){ folder = hd; renderWhere(); } }, function(){});
+renderWhere();
+$("pickFolder").addEventListener("click", function(){
+  window.showDirectoryPicker({ id: "atc-radio", mode: "readwrite", startIn: "music" }).then(function(hd){
+    folder = hd; saveFolderHandle(hd); renderWhere(); status("MP3s and text files will now be saved to " + whereLabel() + ".", "ok");
+  }, function(e){ if (e && e.name !== "AbortError") status("Couldn't use that folder: " + (e.message || e), "err"); });
+});
+$("clearFolder").addEventListener("click", function(){ folder = null; saveFolderHandle(null); renderWhere(); status("Files will be saved to Downloads.", "ok"); });
+// Call at the start of a click, while the browser still allows a permission prompt
+function folderReady(){
+  if (!folder) return Promise.resolve(false);
+  var o = { mode: "readwrite" };
+  return Promise.resolve(folder.queryPermission ? folder.queryPermission(o) : "granted").then(function(st){
+    return st === "granted" ? st : folder.requestPermission(o);
+  }).then(function(st){ return st === "granted"; }, function(){ return false; });
+}
 function download(blob, name){
+  if (folder){
+    return folderReady().then(function(ok){
+      if (!ok) throw new Error("no permission");
+      return folder.getFileHandle(name, { create: true }).then(function(fh){ return fh.createWritable(); })
+        .then(function(w){ return w.write(blob).then(function(){ return w.close(); }); });
+    }).catch(function(){ status("Couldn't write to the " + folder.name + " folder, so saved to Downloads instead.", "err"); anchorDownload(blob, name); });
+  }
+  anchorDownload(blob, name);
+  return Promise.resolve();
+}
+function anchorDownload(blob, name){
   var a = document.createElement("a"), u = URL.createObjectURL(blob);
   a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(u); }, 10000);
@@ -1504,13 +1553,13 @@ $("save").addEventListener("click", function(){
   if (!lastBlob) return;
   var f = null; try { f = new File([lastBlob], lastName, { type: "audio/mpeg" }); } catch(e){}
   (f ? shareFiles([f]) : Promise.resolve(false)).then(function(shared){
-    if (!shared){ download(lastBlob, lastName); status("Saved " + lastName + " to Downloads.", "ok"); }
+    if (!shared){ download(lastBlob, lastName).then(function(){ status("Saved " + lastName + " to " + whereLabel() + ".", "ok"); }); }
   });
 });
 $("plSave").addEventListener("click", function(){
   var all = pl(), items = visibleIdx().map(function(i){ return all[i]; }); if (!items.length) return;
   var btn = this; btn.disabled = true; status("Gathering " + items.length + " MP3s…", "ok");
-  var out = [];
+  var out = []; folderReady();
   items.reduce(function(chain, it, i){
     return chain.then(function(){
       return (it.k ? (cache[it.k] ? Promise.resolve(cache[it.k]) : idbGet(it.k)) : Promise.resolve(null)).then(function(b){
@@ -1525,8 +1574,8 @@ $("plSave").addEventListener("click", function(){
     try { files = out.map(function(o){ return new File([o.b], o.n, { type: "audio/mpeg" }); }); } catch(e){}
     return (files ? shareFiles(files) : Promise.resolve(false)).then(function(shared){
       if (shared){ status("Shared " + out.length + " MP3s.", "ok"); return; }
-      return out.reduce(function(c, o){ return c.then(function(){ download(o.b, o.n); return new Promise(function(r){ setTimeout(r, 400); }); }); }, Promise.resolve())
-        .then(function(){ status("Saved " + out.length + " MP3s to Downloads. If the browser asks to allow multiple downloads, choose Allow.", "ok"); });
+      return out.reduce(function(c, o){ return c.then(function(){ return download(o.b, o.n).then(function(){ return folder ? null : new Promise(function(r){ setTimeout(r, 400); }); }); }); }, Promise.resolve())
+        .then(function(){ status("Saved " + out.length + " MP3s to " + whereLabel() + "." + (folder ? "" : " If the browser asks to allow multiple downloads, choose Allow."), "ok"); });
     });
   }).catch(function(err){ status(err.message || String(err), "err"); })
   .then(function(){ btn.disabled = false; });
