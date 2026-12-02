@@ -231,7 +231,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
   <div class="hint" style="margin:4px 0 10px">All British. The top seven are already in your ElevenLabs account; Voice Library ones may need adding there first (Voice Library › search the name › Add). Pick who speaks with the menu next to Transmit. In a text file you can start a line with a voice number and/or who is speaking, e.g. <b>2: …</b>, <b>1 ATC: …</b>, <b>4 HELI: …</b>.</div>
   <div class="vgrid" id="vgrid"></div>
   <label style="margin-top:18px">Operator voices (command post)</label>
-  <div class="hint" style="margin-bottom:8px">Used when Operator is selected. In a text file, <b>1 OP:</b> to <b>4 OP:</b> picks these.</div>
+  <div class="hint" style="margin-bottom:8px">Used when Operator is selected. In a text file, <b>1 OP:</b> to <b>5 OP:</b> picks these.</div>
   <div class="vgrid" id="opgrid"></div>
 </div>
 
@@ -270,7 +270,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <p>Your key, history, playlist and settings are kept on that device only. The iPad and the PC each have their own.</p>
 
 <h3 id="h-op">Operator (command post)</h3>
-<p>Choose <b>Operator</b> for command post radio traffic. The voice menu then lists four soldiers: <b>NCO 1</b> (Scottish), <b>NCO 2</b> (Geordie), <b>Officer</b> (Surrey) and <b>Foreign</b> (German accent). Change who plays each role under <b>Operator voices</b> in the Voices section. These come from the ElevenLabs Voice Library and may need adding to your account first.</p>
+<p>Choose <b>Operator</b> for command post radio traffic. The voice menu then lists four soldiers: <b>NCO 1</b> (Scottish), <b>NCO 2</b> (Geordie), <b>Officer</b> (Surrey), <b>Foreign</b> (dry, deadpan German accent) and <b>American</b> (Texas drawl). Change who plays each role under <b>Operator voices</b> in the Voices section. These come from the ElevenLabs Voice Library and may need adding to your account first.</p>
 <p>Operator messages use a military radio sound instead of the airband one. Pick a radio: <b>Tactical VHF</b>, <b>HF long range</b> (more hiss and fading) or <b>Secure net</b> (a sync beep on almost every call). <b>Fine-tune this radio</b> sets the static, PTT click and squelch tail volumes, the beep's volume, pitch, position and how often it happens, plus distortion, bandwidth and fading. <b>▶ Test background</b> plays the radio on its own. The Operator has its own mixer and playlist tab. In text files use <b>OP:</b>, for example <code>3 OP: Hello all callsigns, this is Zero, radio check, over</code>.</p>
 
 <h3 id="h-msg">Making a message</h3>
@@ -670,12 +670,15 @@ var OP_VOICES = [
   ["tWZ6sbznORyzWaRkNJTg","Phil (Northern)"],["qAtYOmlVJr5GOmbSSoQ7","Andrew (North West)"],["3xvsNwlUUSmlqGmhsse8","Ashley (Welsh)"],["RKCbSROXui75bk1SVpy8","Shaun (West Country)"],
   ["KLON7Nwan8mJxpF2R8Yw","Frederick (Surrey, conversational)"],["j9jfwdrw7BRfcR43Qohk","Frederick (Surrey, narrator)"],["tw43HEeA0n5kOjSqCFT9","Alex Bennett (Surrey)"],
   ["qkG6pQFWpZTnYnoQZGFs","Timothy (upper class)"],["NXaTw4ifg0LAguvKuIwZ","Posh Josh (RP)"],["KTGs4eAh7Cq96ke9BQfP","Hayden (RP)"],["erjfZbWOeOlXoejyglLN","Lord Alistair (aristocrat)"],
-  ["k9IoIFgHU1p8OEu6LGem","Gerrit (German)"],["vIERrrzU4FdRcAQVRMYE","Otto (German)"],["XJeDCVLci9KGsGtVpFLM","Germain (German, direct)"],["VmPkIaPdP997cjIfBWRB","Tobias (German)"]
+  ["XJeDCVLci9KGsGtVpFLM","Germain (German, deadpan)"],["ETg78gm5zdJNsGAMeu97","Joe (German, dry wit)"],["IsC5x9dr2Ii3Qcxbkusu","Michael (German, strong accent)"],
+  ["k9IoIFgHU1p8OEu6LGem","Gerrit (German)"],["vIERrrzU4FdRcAQVRMYE","Otto (German)"],["VmPkIaPdP997cjIfBWRB","Tobias (German)"],
+  ["onqf43PsjwUHJ9emp0vA","Chad (Texas drawl, gravelly)"],["Cb8NLd0sUB8jI4MW2f9M","Jedediah (deep Texas twang)"],["Bj9UqZbhQsanLzgalpEG","Austin Knox (strong Texan)"],["YqeLcSVX9KhKcQmZGSVb","Travis (Texas)"]
 ];
-var OP_ROLES = ["NCO 1", "NCO 2", "Officer", "Foreign"];
-var OP_DEFAULT = ["YIn3yKpQSeXNJMF5CIuj", "xg0VZEBjTXUQKKWLnC3h", "KLON7Nwan8mJxpF2R8Yw", "k9IoIFgHU1p8OEu6LGem"];
+var OP_ROLES = ["NCO 1", "NCO 2", "Officer", "Foreign", "American"];
+var OP_DEFAULT = ["YIn3yKpQSeXNJMF5CIuj", "xg0VZEBjTXUQKKWLnC3h", "KLON7Nwan8mJxpF2R8Yw", "XJeDCVLci9KGsGtVpFLM", "onqf43PsjwUHJ9emp0vA"];
 var opSlots; try { opSlots = JSON.parse(store.get("opSlots", "null")); } catch(e){ opSlots = null; }
-if (!opSlots || opSlots.length !== 4) opSlots = OP_DEFAULT.slice();
+if (!opSlots || opSlots.length < 4) opSlots = OP_DEFAULT.slice();
+if (opSlots.length === 4){ if (opSlots[3] === "k9IoIFgHU1p8OEu6LGem") opSlots[3] = OP_DEFAULT[3]; opSlots.push(OP_DEFAULT[4]); store.set("opSlots", JSON.stringify(opSlots)); }
 if (store.get("opv2", "") !== "1"){ // move the old default NCO 2 and Officer to the Geordie and Surrey voices
   if (opSlots[1] === "tWZ6sbznORyzWaRkNJTg") opSlots[1] = OP_DEFAULT[1];
   if (opSlots[2] === "qkG6pQFWpZTnYnoQZGFs") opSlots[2] = OP_DEFAULT[2];
