@@ -1,0 +1,15 @@
+# ATC Radio background settings
+# Edit the numbers, then use Load settings in the app.
+aircraft = OP [Tactical VHF (Bowman-style)]
+
+hiss = 35           # static / hiss, 0-100
+clicks = 80         # PTT click volume, 0-100
+tail = 30           # squelch tail, 0-100
+beepVol = 45        # beep volume, 0-100
+beepChance = 35     # chance of a beep on each message, 0-100
+beepHz = 1250       # beep pitch, Hz
+beepPos = 1         # beep at: 0 start, 1 end, 2 both
+distort = 55        # distortion, 0-100
+lowCut = 380        # low cut, Hz
+highCut = 2700      # high cut, Hz
+fade = 5            # signal fading, 0-100

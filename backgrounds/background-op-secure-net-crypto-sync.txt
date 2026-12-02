@@ -1,0 +1,15 @@
+# ATC Radio background settings
+# Edit the numbers, then use Load settings in the app.
+aircraft = OP [Secure net (crypto sync)]
+
+hiss = 20           # static / hiss, 0-100
+clicks = 90         # PTT click volume, 0-100
+tail = 10           # squelch tail, 0-100
+beepVol = 55        # beep volume, 0-100
+beepChance = 90     # chance of a beep on each message, 0-100
+beepHz = 1500       # beep pitch, Hz
+beepPos = 0         # beep at: 0 start, 1 end, 2 both
+distort = 65        # distortion, 0-100
+lowCut = 400        # low cut, Hz
+highCut = 2900      # high cut, Hz
+fade = 0            # signal fading, 0-100
