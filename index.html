@@ -95,6 +95,10 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 .mvsel{width:auto !important;padding:4px 6px !important;font-size:13px !important;border-radius:6px !important}
 #stopAll{display:none;position:fixed;right:18px;bottom:18px;z-index:40;background:#c0262c;color:#fff;border:0;border-radius:999px;padding:14px 22px;font:inherit;font-size:17px;font-weight:700;letter-spacing:.06em;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 #stopAll.on{display:block}
+.pair{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:14px}
+.pair>.head{margin-bottom:0}
+@media (min-width:760px){.pair{grid-template-columns:1fr 1fr}}
+.head.panel-on{box-shadow:0 0 0 2px #0033a0 !important}
 .btn.go{background:linear-gradient(#1f5bd1,#0033a0);border-color:#00287d;color:#fff;font-weight:600}
 .linkbtn{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;text-decoration:underline;padding:4px}
 details summary{cursor:pointer;color:var(--dim);font-size:14px}
@@ -113,11 +117,34 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <div class="wrap">
 <div class="topbar"><h1>SIMULATOR ATC RADIO · MESSAGE GENERATOR</h1><button type="button" class="helpbtn" id="helpOpen">? Help</button></div>
 
-<div class="head">
-  <label style="margin-top:0">Who is transmitting</label>
+<div class="pair">
+<div class="head" id="atcPanel">
+  <div class="hist-head"><label style="margin:0;font-weight:700;color:var(--amber)">ATC</label>
+    <label class="tog" style="margin:0;font-size:13px"><input type="checkbox" class="mirrorTog"> ⇄ Mirror both boxes</label></div>
+  <div class="hist-head" style="margin-top:14px"><label for="atcMsg" style="margin:0">Message</label>
+    <span><button type="button" class="linkbtn" id="copyToAc">Copy to aircraft →</button> <button type="button" class="linkbtn" id="atcClear">✕ Clear</button></span></div>
+  <textarea id="atcMsg" placeholder="Army 123, Middle Wallop Tower, runway 26, cleared to land, wind 240 degrees 10 knots."></textarea>
+  <div class="spoken" id="atcSpoken"></div>
+  <details id="mixerAtc" style="margin-top:14px">
+    <summary style="cursor:pointer;color:var(--dim);font-size:14px" id="mixTitleAtc">Mixer · ATC</summary>
+    <div class="vgrid" id="mixGridAtc" style="margin-top:6px"></div>
+    <div class="row" style="gap:10px;margin-top:8px;align-items:center">
+      <button type="button" class="linkbtn" id="mixResetAtc">Reset mixer</button>
+      <span class="hint">Applies to new ATC messages; 100% is normal.</span>
+    </div>
+  </details>
+  <div class="pttrow">
+    <button class="ptt" id="atcPtt" type="button">TRANSMIT</button>
+    <button class="addpl" id="atcAdd" type="button">+ Add to playlist</button>
+    <select class="vsel" id="atcVoice" aria-label="ATC voice"></select>
+  </div>
+</div>
+<div class="head" id="acPanel">
+  <div class="hist-head"><label style="margin:0;font-weight:700;color:var(--amber)">Aircraft &amp; operator</label>
+    <label class="tog" style="margin:0;font-size:13px"><input type="checkbox" class="mirrorTog"> ⇄ Mirror both boxes</label></div>
+  <label>Who is transmitting</label>
   <div class="seg" id="srcSeg">
     <button type="button" data-v="op">Operator</button>
-    <button type="button" data-v="atc" class="on">ATC</button>
     <button type="button" data-v="heli">Helicopter</button>
     <button type="button" data-v="ga">General aviation</button>
     <button type="button" data-v="airline">Airline</button>
@@ -137,10 +164,28 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
       <div class="hint" id="tuneMsg" style="margin-top:6px">Plays 5 seconds of this background through the radio, with no voice and no ElevenLabs credits. Move a slider and tap Test again to compare.</div>
     </details>
   </div>
-  <div class="hist-head" style="margin-top:14px"><label for="msg" style="margin:0">Message</label><button type="button" class="linkbtn" id="msgClear">✕ Clear message</button></div>
-  <textarea id="msg" placeholder="Speedbird 214, London Control, descend FL120, turn left heading 270."></textarea>
+  <div class="hist-head" style="margin-top:14px"><label for="msg" style="margin:0">Message</label><span><button type="button" class="linkbtn" id="copyToAtc">← Copy to ATC</button> <button type="button" class="linkbtn" id="msgClear">✕ Clear</button></span></div>
+  <textarea id="msg" placeholder="Cleared to land runway 26, Army 123."></textarea>
   <div class="spoken" id="spoken"></div>
 
+  <details id="mixer" style="margin-top:14px">
+    <summary style="cursor:pointer;color:var(--dim);font-size:14px" id="mixTitle">Mixer</summary>
+    <div class="vgrid" id="mixGrid" style="margin-top:6px"></div>
+    <div class="row" style="gap:10px;margin-top:8px;align-items:center">
+      <button type="button" class="linkbtn" id="mixReset">Reset mixer</button>
+      <span class="hint">Remembered separately for Operator, Helicopter, GA and Airline. Applies to new messages; 100% is normal.</span>
+    </div>
+  </details>
+  <div class="pttrow">
+    <button class="ptt" id="ptt" type="button">TRANSMIT</button>
+    <button class="addpl" id="addpl" type="button">+ Add to playlist</button>
+    <select class="vsel" id="voiceSlot" aria-label="Voice"></select>
+  </div>
+</div>
+</div>
+
+<div class="head" id="radioCard">
+  <label style="margin-top:0">Radio settings (both panels)</label>
   <div class="row">
     <div>
       <label>Signal</label>
@@ -167,19 +212,6 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
   </div>
   <div class="tog"><input type="checkbox" id="niner" checked><label for="niner" style="margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:var(--txt)">Say “niner” for 9</label></div>
 
-  <details id="mixer" style="margin-top:14px">
-    <summary style="cursor:pointer;color:var(--dim);font-size:14px" id="mixTitle">Mixer</summary>
-    <div class="vgrid" id="mixGrid" style="margin-top:6px"></div>
-    <div class="row" style="gap:10px;margin-top:8px;align-items:center">
-      <button type="button" class="linkbtn" id="mixReset">Reset mixer</button>
-      <span class="hint">Remembered separately for ATC, Helicopter, GA and Airline. Applies to new messages; 100% is normal.</span>
-    </div>
-  </details>
-  <div class="pttrow">
-    <button class="ptt" id="ptt" type="button">TRANSMIT</button>
-    <button class="addpl" id="addpl" type="button">+ Add to playlist</button>
-    <select class="vsel" id="voiceSlot" aria-label="Voice"></select>
-  </div>
   <div class="msg" id="status"></div>
 
   <div class="out" id="out">
@@ -294,7 +326,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <div id="help" role="dialog" aria-label="Help"><div class="in">
 <div class="hhead"><h2>Help</h2><button type="button" class="helpbtn" id="helpClose">✕ Close</button></div>
 <div class="toc">
-<a href="#" data-to="h-start">Getting started</a><a href="#" data-to="h-op">Operator</a><a href="#" data-to="h-msg">Making a message</a><a href="#" data-to="h-words">How numbers are read</a>
+<a href="#" data-to="h-start">Getting started</a><a href="#" data-to="h-op">Operator</a><a href="#" data-to="h-panels">Panels</a><a href="#" data-to="h-msg">Making a message</a><a href="#" data-to="h-words">How numbers are read</a>
 <a href="#" data-to="h-voices">Voices</a><a href="#" data-to="h-bg">Aircraft backgrounds</a><a href="#" data-to="h-mix">Mixer</a><a href="#" data-to="h-fx">Effects</a><a href="#" data-to="h-hist">History</a>
 <a href="#" data-to="h-pl">Playlist</a><a href="#" data-to="h-txt">Text files</a><a href="#" data-to="h-save">Saving files</a>
 <a href="#" data-to="h-cost">Credits</a><a href="#" data-to="h-fix">Troubleshooting</a></div>
@@ -310,6 +342,9 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <h3 id="h-op">Operator (command post)</h3>
 <p>Choose <b>Operator</b> for command post radio traffic. The voice menu then lists five soldiers: <b>NCO 1</b> (Scottish), <b>NCO 2</b> (Geordie), <b>Officer</b> (Surrey), <b>Foreign</b> (dry, deadpan German accent) and <b>American</b> (Texas drawl). Change who plays each role under <b>Operator voices</b> in the Voices section. These come from the ElevenLabs Voice Library and may need adding to your account first.</p>
 <p>Operator messages use a military radio sound instead of the airband one. Pick a radio: <b>Tactical VHF</b>, <b>HF long range</b> (more hiss and fading) or <b>Secure net</b> (a sync beep on almost every call). <b>Fine-tune this radio</b> sets the static, PTT click and squelch tail volumes, the beep's volume, pitch, position and how often it happens, plus distortion, bandwidth and fading. <b>▶ Test background</b> plays the radio on its own. The Operator has its own mixer and playlist tab. In text files use <b>OP:</b>, for example <code>3 OP: Hello all callsigns, this is Zero, radio check, over</code>.</p>
+
+<h3 id="h-panels">ATC and aircraft panels</h3>
+<p>The top of the app has two panels side by side: <b>ATC</b> on the left and <b>Aircraft &amp; operator</b> on the right (stacked on a narrow screen). Each has its own message box, voice, <b>Transmit</b> and <b>+ Add to playlist</b>, and its own mixer. Signal, static, crackle, speed and “niner” in <b>Radio settings</b> apply to both. <b>Copy to aircraft →</b> and <b>← Copy to ATC</b> copy a message across, ready to turn into a readback. Tick <b>⇄ Mirror both boxes</b> to keep the two boxes identical as you type. History's <b>Use</b> and <b>Transmit</b> go to whichever panel you last used (it has a blue outline).</p>
 
 <h3 id="h-msg">Making a message</h3>
 <ol>
@@ -412,9 +447,10 @@ function mixKind(){ return (typeof srcKind !== "undefined" && srcKind) || store.
 function mixFor(kind){ return mixes[kind] || mixes.atc; }
 function mixG(k, kind){ var m = mixFor(kind || "atc"); return (m[k] == null ? 100 : m[k]) / 100; }
 function saveMixes(){ store.set("mixes", JSON.stringify(mixes)); }
-function renderMix(){
-  var g = $("mixGrid"), kind = mixKind(), m = mixFor(kind); g.innerHTML = "";
-  $("mixTitle").textContent = "Mixer · " + MIX_KINDS[kind];
+function renderMix(){ renderMixUI(mixKind(), "mixGrid", "mixTitle"); renderMixUI("atc", "mixGridAtc", "mixTitleAtc"); }
+function renderMixUI(kind, gid, tid){
+  var g = $(gid), m = mixFor(kind); g.innerHTML = "";
+  $(tid).textContent = "Mixer · " + MIX_KINDS[kind];
   MIX.forEach(function(x){
     var d = document.createElement("div"), l = document.createElement("label"), v = document.createElement("span"), r = document.createElement("input");
     l.textContent = x[1] + " "; l.appendChild(v);
@@ -428,10 +464,12 @@ function renderMix(){
 }
 renderMix();
 $("mixReset").addEventListener("click", function(){ mixes[mixKind()] = Object.assign({}, MIX_DEF); saveMixes(); renderMix(); });
+$("mixResetAtc").addEventListener("click", function(){ mixes.atc = Object.assign({}, MIX_DEF); saveMixes(); renderMix(); });
 
 /* ---------- Clear message ---------- */
 $("msgClear").addEventListener("click", function(){
   $("msg").value = ""; store.set("draft", "");
+  if (mirrorOn()){ $("atcMsg").value = ""; store.set("draftAtc", ""); }
   if (typeof renderSpoken === "function") renderSpoken();
   $("msg").focus();
 });
@@ -577,7 +615,8 @@ function fillTypes(sel, kind, cur){
   Object.keys(BG[kind]).forEach(function(n){ var o = document.createElement("option"); o.value = n; o.textContent = n; sel.appendChild(o); });
   sel.value = BG[kind][cur] ? cur : firstType(kind);
 }
-var srcKind = store.get("src", "atc"), acTypes; try { acTypes = JSON.parse(store.get("acTypes", "{}")) || {}; } catch(e){ acTypes = {}; }
+var srcKind = store.get("src", "op"), acTypes;
+if (srcKind === "atc"){ srcKind = "op"; store.set("src", "op"); } try { acTypes = JSON.parse(store.get("acTypes", "{}")) || {}; } catch(e){ acTypes = {}; }
 function curBg(){ return { kind: srcKind, type: srcKind === "atc" ? "" : (acTypes[srcKind] || firstType(srcKind)) }; }
 function bgLabel(b){ if (!b || b.kind === "atc") return "ATC"; return SRC_LABEL[b.kind] + " (" + b.type.replace(/ ?\(.*\)/, "").replace(/-style$/, "") + ")"; }
 function renderSrc(){
@@ -802,10 +841,14 @@ function fillVoiceMenu(){
   m.innerHTML = op ? opMenuHtml() : slotMenuHtml();
   m.value = store.get("vsel_" + srcKind, store.get(op ? "opSel" : "slot", "0"));
   if (m.selectedIndex < 0) m.value = "0";
+  var a = $("atcVoice"); a.innerHTML = slotMenuHtml(); a.value = store.get("vsel_atc", store.get("slot", "0")); if (a.selectedIndex < 0) a.value = "0";
 }
 renderVoices();
 // The chosen voice is remembered separately for Operator, ATC, Helicopter, GA and Airline
 $("voiceSlot").addEventListener("change", function(){ store.set("vsel_" + srcKind, this.value); });
+$("atcVoice").addEventListener("change", function(){ store.set("vsel_atc", this.value); });
+function atcVid(){ return slots[+$("atcVoice").value] || VOICES[0][0]; }
+var ATC_BG = { kind: "atc", type: "" };
 $("shuffleV").addEventListener("click", function(){ slots = randomSlots(); saveSlots(); });
 function curVid(){ return srcKind === "op" ? (opSlots[+$("voiceSlot").value] || opSlots[0]) : (slots[+$("voiceSlot").value] || VOICES[0][0]); }
 
@@ -833,18 +876,46 @@ if (!$("apiKey").value) $("setup").open = true;
 $("apiKey").addEventListener("change", function(){ store.set("key", this.value.trim()); });
 $("model").addEventListener("change", function(){ store.set("model", this.value); });
 $("niner").addEventListener("change", function(){ store.set("niner", this.checked ? "1" : "0"); renderSpoken(); });
-$("msg").addEventListener("input", function(){ store.set("draft", this.value); renderSpoken(); });
+$("msg").addEventListener("input", function(){ store.set("draft", this.value); if (mirrorOn()){ $("atcMsg").value = this.value; store.set("draftAtc", this.value); } renderSpoken(); });
+$("atcMsg").value = store.get("draftAtc", "");
+$("atcMsg").addEventListener("input", function(){ store.set("draftAtc", this.value); if (mirrorOn()){ $("msg").value = this.value; store.set("draft", this.value); } renderSpoken(); });
+// Which panel History's Use / Transmit go to: the one last typed in or tapped
+var activePanel = store.get("activePanel", "ac");
+function setActive(p){ activePanel = p; store.set("activePanel", p); $("atcPanel").classList.toggle("panel-on", p === "atc"); $("acPanel").classList.toggle("panel-on", p === "ac"); }
+$("atcPanel").addEventListener("focusin", function(){ setActive("atc"); });
+$("acPanel").addEventListener("focusin", function(){ setActive("ac"); });
+$("atcPanel").addEventListener("click", function(){ setActive("atc"); });
+$("acPanel").addEventListener("click", function(){ setActive("ac"); });
+function mirrorOn(){ return store.get("mirror", "0") === "1"; }
+Array.prototype.forEach.call(document.querySelectorAll(".mirrorTog"), function(cb){
+  cb.checked = mirrorOn();
+  cb.addEventListener("change", function(){
+    var on = this.checked; store.set("mirror", on ? "1" : "0");
+    Array.prototype.forEach.call(document.querySelectorAll(".mirrorTog"), function(o){ o.checked = on; });
+    if (on){ var src = activePanel === "atc" ? $("atcMsg") : $("msg"), dst = activePanel === "atc" ? $("msg") : $("atcMsg"); dst.value = src.value; store.set("draft", $("msg").value); store.set("draftAtc", $("atcMsg").value); renderSpoken(); }
+  });
+});
+$("copyToAc").addEventListener("click", function(e){ e.stopPropagation(); $("msg").value = $("atcMsg").value; store.set("draft", $("msg").value); renderSpoken(); setActive("ac"); $("msg").focus(); });
+$("copyToAtc").addEventListener("click", function(e){ e.stopPropagation(); $("atcMsg").value = $("msg").value; store.set("draftAtc", $("atcMsg").value); renderSpoken(); setActive("atc"); $("atcMsg").focus(); });
+setActive(activePanel);
+$("atcClear").addEventListener("click", function(){ $("atcMsg").value = ""; store.set("draftAtc", ""); if (mirrorOn()){ $("msg").value = ""; store.set("draft", ""); } renderSpoken(); $("atcMsg").focus(); });
 
 function renderSpoken(){
-  var m = $("msg").value.trim();
+  var m = $("msg").value.trim(), a = $("atcMsg").value.trim();
   $("spoken").textContent = m ? "Says: " + toSpoken(m, $("niner").checked) : "";
+  $("atcSpoken").textContent = a ? "Says: " + toSpoken(a, $("niner").checked) : "";
 }
 renderSpoken();
 
 function recent(){ try { return JSON.parse(store.get("recent", "[]")); } catch(e){ return []; } }
 function saveRecent(r){ store.set("recent", JSON.stringify(r.slice(0, 50))); renderRecent(); }
 function addRecent(t){ saveRecent([t].concat(recent().filter(function(x){ return x !== t; }))); }
-function useMsg(t){ $("msg").value = t; store.set("draft", t); renderSpoken(); }
+function useMsg(t){
+  var box = activePanel === "atc" ? $("atcMsg") : $("msg");
+  box.value = t; store.set(activePanel === "atc" ? "draftAtc" : "draft", t);
+  if (mirrorOn()){ var o = activePanel === "atc" ? $("msg") : $("atcMsg"); o.value = t; store.set(activePanel === "atc" ? "draft" : "draftAtc", t); }
+  renderSpoken();
+}
 function renderRecent(){
   var box = $("recent"); box.innerHTML = "";
   var r = recent();
@@ -852,9 +923,9 @@ function renderRecent(){
   if (!r.length){ var p = document.createElement("div"); p.className = "hint"; p.textContent = "Messages you transmit are listed here."; box.appendChild(p); return; }
   r.forEach(function(t){
     box.appendChild(row(t, [
-      ["Use", "", function(){ useMsg(t); toTop(); $("msg").focus(); }],
-      ["Transmit", "go", function(){ useMsg(t); toTop(); $("ptt").click(); }],
-      ["+ Playlist", "", function(){ addPl(t); }],
+      ["Use", "", function(){ useMsg(t); toTop(); (activePanel === "atc" ? $("atcMsg") : $("msg")).focus(); }],
+      ["Transmit", "go", function(){ useMsg(t); toTop(); (activePanel === "atc" ? $("atcPtt") : $("ptt")).click(); }],
+      ["+ Playlist", "", function(){ activePanel === "atc" ? addPl(t, atcVid(), ATC_BG, $("atcAdd")) : addPl(t); }],
       ["✕", "x", function(){ saveRecent(recent().filter(function(x){ return x !== t; })); }, "Remove"]
     ]));
   });
@@ -1078,19 +1149,19 @@ function prunePl(){
   idbKeys().then(function(ks){ ks.forEach(function(k){ if (!keep[k] && String(k).indexOf("__") !== 0) idbDel(k); }); });
 }
 var adding = false;
-function addPl(text){
-  text = (text || "").trim();
+function addPl(text, vid, bg, btn){
+  text = (text || "").trim(); btn = btn || $("addpl");
   if (!text){ status("Type a message first.", "err"); return; }
   if (adding) return;
-  adding = true; $("addpl").disabled = true;
-  generate(text).then(function(r){
+  adding = true; btn.disabled = true;
+  generate(text, vid, bg).then(function(r){
     return idbPut(r.key, r.blob).then(function(){
       plAdd({ t: text, k: r.key, v: r.vid, b: r.bg });
       addRecent(text);
       status("Added to playlist, MP3 ready: " + fileName(text), "ok");
     });
   }).catch(function(err){ status(err.message || String(err), "err"); })
-  .then(function(){ adding = false; $("addpl").disabled = false; });
+  .then(function(){ adding = false; btn.disabled = false; });
 }
 function playItem(it){
   unlockAudio();
@@ -1568,8 +1639,13 @@ function transmit(text, vid, bg){
     status(err.message || String(err), "err"); return false;
   }).then(function(ok){ btn.disabled = false; return ok; });
 }
-$("addpl").addEventListener("click", function(){ addPl($("msg").value); });
-$("ptt").addEventListener("click", function(){ transmit($("msg").value); });
+$("addpl").addEventListener("click", function(){ setActive("ac"); addPl($("msg").value); });
+$("ptt").addEventListener("click", function(){ setActive("ac"); transmit($("msg").value); });
+$("atcAdd").addEventListener("click", function(){ setActive("atc"); addPl($("atcMsg").value, atcVid(), ATC_BG, $("atcAdd")); });
+$("atcPtt").addEventListener("click", function(){
+  setActive("atc"); var b = $("atcPtt"); b.disabled = true;
+  transmit($("atcMsg").value, atcVid(), ATC_BG).then(function(){ b.disabled = false; });
+});
 
 /* ---------- Load playlist from a text file ---------- */
 var fileLines = [], building = false;
