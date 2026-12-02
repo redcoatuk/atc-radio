@@ -16,7 +16,7 @@ body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,
 .wrap{max-width:1100px;margin:0 auto}
 .cols{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:14px}
 .cols>.head{margin-bottom:0}
-@media (min-width:700px){.cols{grid-template-columns:1fr 1fr}}
+
 h1{font-size:15px;letter-spacing:.2em;color:var(--dim);margin:0 0 12px;font-weight:600}
 .head{background:#ffffff;border:1px solid var(--edge);border-radius:14px;padding:16px;margin-bottom:14px}
 label{display:block;font-size:12px;letter-spacing:.08em;color:var(--dim);text-transform:uppercase;margin:14px 0 6px}
@@ -82,8 +82,8 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 .fxsum .fxtitle::before{content:"▸ ";color:var(--amber)}
 #fxBox[open] .fxsum .fxtitle::before{content:"▾ "}
 .sec{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#e8effc;border:1px solid #b9c9ea;border-radius:8px;padding:6px 8px;margin:12px 0 6px}
-.sec input{flex:1;min-width:120px;font-weight:700;color:#0033a0;background:transparent;border:1px solid transparent;border-radius:6px;padding:5px 6px;font-size:15px}
-.sec input:focus{border-color:#0033a0;background:#fff;outline:none}
+.sec input[type=text]{flex:1;min-width:120px;font-weight:700;color:#0033a0;background:transparent;border:1px solid transparent;border-radius:6px;padding:5px 6px;font-size:15px}
+.sec input[type=text]:focus{border-color:#0033a0;background:#fff;outline:none}
 .sec .cnt{font-size:12px;color:var(--dim);margin-right:4px}
 .sec button{background:#fff;color:var(--txt);border:1px solid var(--edge);border-radius:6px;padding:5px 9px;font:inherit;font-size:13px}
 .sec button.go{background:#0033a0;border-color:#0033a0;color:#fff}
@@ -209,11 +209,6 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 
 <div class="cols">
 <div class="head">
-  <div class="hist-head"><label>History</label><span><button type="button" class="linkbtn" id="saveHistTxt">Save as text</button> <button type="button" class="linkbtn" id="clearHist">Clear all</button></span></div>
-  <div class="hint" style="margin:4px 0 10px">Use puts a message back in the box. + Playlist adds it to the playlist.</div>
-  <div id="recent"></div>
-</div>
-<div class="head">
   <div class="hist-head"><label>Playlist</label><button type="button" class="linkbtn" id="clearPl">Clear all</button></div>
   <div class="tabs" id="plTabs"></div>
   <div class="plctl">
@@ -250,6 +245,11 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
     <button type="button" class="x" id="plBulkClear">Clear selection</button>
   </div>
   <div id="playlist"></div>
+</div>
+<div class="head">
+  <div class="hist-head"><label>History</label><span><button type="button" class="linkbtn" id="saveHistTxt">Save as text</button> <button type="button" class="linkbtn" id="clearHist">Clear all</button></span></div>
+  <div class="hint" style="margin:4px 0 10px">Use puts a message back in the box. + Playlist adds it to the playlist.</div>
+  <div id="recent"></div>
 </div>
 </div>
 </div>
