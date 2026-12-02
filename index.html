@@ -93,6 +93,8 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 .item .t input[type=checkbox]{width:18px;height:18px;margin:0 8px 0 0;vertical-align:-3px;accent-color:#0033a0}
 .ordn{display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:#0033a0;color:#fff;font-size:11px;font-weight:700;text-align:center;margin-right:6px;padding:0 5px}
 .mvsel{width:auto !important;padding:4px 6px !important;font-size:13px !important;border-radius:6px !important}
+#stopAll{display:none;position:fixed;right:18px;bottom:18px;z-index:40;background:#c0262c;color:#fff;border:0;border-radius:999px;padding:14px 22px;font:inherit;font-size:17px;font-weight:700;letter-spacing:.06em;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#stopAll.on{display:block}
 .btn.go{background:linear-gradient(#1f5bd1,#0033a0);border-color:#00287d;color:#fff;font-weight:600}
 .linkbtn{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;text-decoration:underline;padding:4px}
 details summary{cursor:pointer;color:var(--dim);font-size:14px}
@@ -288,6 +290,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 </div>
 
 
+<button type="button" id="stopAll" aria-label="Stop playing">■ STOP</button>
 <div id="help" role="dialog" aria-label="Help"><div class="in">
 <div class="hhead"><h2>Help</h2><button type="button" class="helpbtn" id="helpClose">✕ Close</button></div>
 <div class="toc">
@@ -317,6 +320,8 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <li><b>Transmit</b> makes the message and plays it now. <b>+ Add to playlist</b> makes it and puts it in the playlist without playing.</li>
 </ol>
 <p><b>Save MP3</b> under the player saves the last message.</p>
+
+<p>While anything is playing (a message, Play all, a section, an effect preview or a background test), a red <b>■ STOP</b> button appears in the bottom-right corner. Tap it to stop at once. On a computer, the Esc key does the same.</p>
 
 <h3 id="h-words">How numbers are read</h3>
 <ul>
@@ -430,6 +435,26 @@ $("msgClear").addEventListener("click", function(){
   if (typeof renderSpoken === "function") renderSpoken();
   $("msg").focus();
 });
+
+/* ---------- Stop (shown while anything is playing) ---------- */
+function anyPlaying(){
+  var p = $("player");
+  return (p && !p.paused && !p.ended && p.currentTime > 0) || (typeof plRunning !== "undefined" && plRunning) || (typeof fxSrc !== "undefined" && !!fxSrc) || (typeof testSrc !== "undefined" && !!testSrc);
+}
+function updateStop(){ $("stopAll").classList.toggle("on", anyPlaying()); }
+function stopAll(){
+  var was = typeof plRunning !== "undefined" && plRunning;
+  if (was){ plRunning = false; plNow = -1; }
+  try { var p = $("player"); p.pause(); p.currentTime = 0; } catch(e){}
+  try { stopFx(); } catch(e){}
+  try { stopTest(); } catch(e){}
+  if (was) renderPl();
+  status("Stopped.", "ok"); updateStop();
+}
+$("stopAll").addEventListener("click", stopAll);
+["play", "playing", "pause", "ended", "emptied"].forEach(function(ev){ $("player").addEventListener(ev, updateStop); });
+setInterval(updateStop, 400);
+document.addEventListener("keydown", function(e){ if (e.key === "Escape" && anyPlaying() && !$("help").classList.contains("open")) stopAll(); });
 
 /* ---------- Help ---------- */
 function openHelp(){ $("help").classList.add("open"); document.body.style.overflow = "hidden"; $("help").scrollTop = 0; }
