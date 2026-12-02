@@ -676,14 +676,14 @@ var VOICES = [
   ["jR6tjweqjDI3m7B2nd5t","Andrew"],["ADiBuAJLjbCYBDa6dn3u","Bob Velvet"],["RKCbSROXui75bk1SVpy8","Shaun (hint of West Country)"],
   ["JBFqnCBsd6RMkjVDRZzb","George"],["onwK4e9ZLuTAKqWW03F9","Daniel (broadcaster)"],["Xb7hH8MSUJpSbSDYk0k2","Alice (female)"],
   ["pFZP5JQG7iQjIQuC4Bku","Lily (female)"],
-  ["CHsGFh1S1CR2UcoErJDe","Jamie","lib"],["KTGs4eAh7Cq96ke9BQfP","Hayden (RP)","lib"],["J9gbaR3XWZq9razzBxca","Grant (deep)","lib"],
+  ["FsY3t3YA9ltjMFWmaPL5","Emily (female, Surrey)","lib"],["CHsGFh1S1CR2UcoErJDe","Jamie","lib"],["KTGs4eAh7Cq96ke9BQfP","Hayden (RP)","lib"],["J9gbaR3XWZq9razzBxca","Grant (deep)","lib"],
   ["BrWYb3gAm0zrex67Ybdq","Michael","lib"],["d1m8Ymi40kmfxA6QQi8F","Daniel (Southern)","lib"],["qAtYOmlVJr5GOmbSSoQ7","Andrew (North West)","lib"],
   ["tWZ6sbznORyzWaRkNJTg","Phil (Northern)","lib"],["3xvsNwlUUSmlqGmhsse8","Ashley (Welsh)","lib"],["n7YPePSJZyvV6ibSLhSP","Chris Smith","lib"],
   ["zVk4jvvE4Ep0gRSaV4mk","Zak","lib"],["TlcJFYcD0bh3fX9nU3oX","Sarge (young)","lib"],["sp7QaEHmiNEd5HgrXuOo","Jack Anthony","lib"],
   ["lrivmCHEM3HUU4GFbeDS","Catherine (female, South East)","lib"],["nVNTDFWUnYkCOXkCfwNc","Ria (female)","lib"],
   ["KpKlC1Ey74H3XPtTv7nv","Evie (female)","lib"],["S4nguEX1VTAu3fNbnGzT","Mel (female)","lib"]
 ];
-var DEFAULT_SLOTS = ["jR6tjweqjDI3m7B2nd5t","ADiBuAJLjbCYBDa6dn3u","RKCbSROXui75bk1SVpy8","JBFqnCBsd6RMkjVDRZzb","onwK4e9ZLuTAKqWW03F9","Xb7hH8MSUJpSbSDYk0k2","pFZP5JQG7iQjIQuC4Bku","CHsGFh1S1CR2UcoErJDe"];
+var DEFAULT_SLOTS = ["jR6tjweqjDI3m7B2nd5t","ADiBuAJLjbCYBDa6dn3u","RKCbSROXui75bk1SVpy8","JBFqnCBsd6RMkjVDRZzb","onwK4e9ZLuTAKqWW03F9","Xb7hH8MSUJpSbSDYk0k2","pFZP5JQG7iQjIQuC4Bku","FsY3t3YA9ltjMFWmaPL5"];
 var OP_VOICES = [
   ["YIn3yKpQSeXNJMF5CIuj","Paisley (Scottish, gruff)"],["OnQdvQKEr4UNRtg1mSrF","Graeme (Scottish)"],["s4PhRwAGIyeEpXr8rZJf","Sinclair (Scottish)"],["sK9x6ZfVqNFVgOBO3gjv","Hamish (Edinburgh)"],
   ["xg0VZEBjTXUQKKWLnC3h","Peter (Geordie, Newcastle)"],["CFQyen27YTJ7sl4D7RlC","Paul (Geordie)"],["sKfrYM0MdnXqCnlbjC6f","David (North East, South Shields)"],["QMTUFSCSJ3j0mUEqU3BQ","Oz (Geordie, County Durham)"],
@@ -717,6 +717,7 @@ function randomSlots(){
 }
 var slots; try { slots = JSON.parse(store.get("slots_uk", "null")); } catch(e){ slots = null; }
 if (!slots || slots.length !== 8) slots = DEFAULT_SLOTS.slice();
+if (slots[7] === "CHsGFh1S1CR2UcoErJDe"){ slots[7] = "FsY3t3YA9ltjMFWmaPL5"; store.set("slots_uk", JSON.stringify(slots)); }
 function saveSlots(){ store.set("slots_uk", JSON.stringify(slots)); renderVoices(); }
 function renderVoices(){
   var g = $("vgrid"); g.innerHTML = "";
