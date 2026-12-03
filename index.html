@@ -37,6 +37,10 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 .vsel{width:auto;padding:10px;border-radius:12px;font-size:15px}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .vgrid label{margin:0 0 4px}
+.vrow{display:flex;gap:6px;align-items:center}
+.vrow select{flex:1;min-width:0}
+.vplay{flex:0 0 auto;width:44px;height:42px;border:1px solid var(--edge);border-radius:8px;background:#eef2fa;color:#0033a0;font-size:16px;padding:0}
+.vplay.on{background:#0033a0;color:#fff}
 .addpl{padding:11px 18px;font-size:16px;font-weight:600;border-radius:12px;border:1px solid var(--edge);background:#eef2fa;color:var(--txt)}
 .out{display:none;margin-top:14px}
 .out audio{width:100%}
@@ -373,6 +377,11 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
   <div class="hist-head"><label>Voices</label><button type="button" class="linkbtn" id="shuffleV">Shuffle</button></div>
   <div class="hint" style="margin:4px 0 10px">One list of 20 voices for ATC, Operator and aircraft: British regional accents (Northern Irish, Scottish, Welsh, Geordie, Yorkshire, Scouse, London, West Country…), plus the soldiers in 16–20 (Scottish NCO, Surrey officer, upper-class officer, German and Texan). Every voice is in every dropdown. The top six are already in your ElevenLabs account; Voice Library ones may need adding there first (Voice Library › search the name › Add). Pick who speaks with the menu next to Transmit. In a text file you can start a line with a voice number and/or who is speaking, e.g. <b>2: …</b>, <b>1 ATC: …</b>, <b>4 HELI: …</b>.</div>
   <div class="vgrid" id="vgrid"></div>
+  <div class="row" style="gap:10px;align-items:center;margin-top:12px">
+    <button type="button" class="btn" id="vsMakeAll" style="margin-top:0">Make samples for every voice</button>
+    <button type="button" class="btn" id="vsZip" style="margin-top:0">⬇ Save samples (zip)</button>
+  </div>
+  <div class="hint" id="vsMsg" style="margin-top:6px">▶ plays each voice saying “Panther 2-0, descend to two thousand feet”. Samples are stored with the app, so listening costs nothing.</div>
 
 </div>
 
@@ -487,6 +496,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <li><b>⬇ Save MP3</b> (on the Transmit row of each panel) saves the message in that box straight to a file. If you've already prepared, transmitted or added it, the same audio is saved with no extra credits; otherwise it's made first.</li>
 <li><b>Prepare</b> (next to Transmit) makes the message — voice and radio effect — without playing anything. It then sits in the player, ready to listen to, save, or add to the playlist with no extra credits. The button shows <b>✓ Prepared</b> until you change the message.</li>
 <li><b>🎤 Dictate:</b> tap it next to ✕ Clear and speak. Your words appear in the message box at the cursor as you talk. Tap again to stop, edit if needed, then Prepare or Transmit. It uses the browser's speech service (Microsoft in Edge, Google in Chrome, Apple on the iPad), so don't dictate anything sensitive. If the button doesn't work on the iPad, use the 🎤 on the on-screen keyboard instead.</li>
+<li><b>Hearing the voices:</b> in the Voices section, ▶ next to each slot plays that voice saying “Panther 2-0, descend to two thousand feet”. Samples come with the app, so listening is free. If a voice has no sample yet, the app offers to make one (about 40 credits, once). <b>Make samples for every voice</b> makes all the missing ones in one go, and <b>⬇ Save samples (zip)</b> saves them as one file.</li>
 <li><b>▦ Cue board</b> (next to Play all in the playlist) shows every playlist message as a big button, grouped by your playlist groups. Tap a button to play it at once; tap it again to stop. The playing button turns red with a countdown, so you know when to release the mic. Played buttons get a ✓, and the blue-edged one is next: <b>▶ Next</b> (or the Space bar on a keyboard) plays it. Use the menu to show only one transmitter, <b>↺ Reset ticks</b> to start again, and <b>✕ Close</b> (or Esc) to go back. Prepare messages first: ones marked “not prepared” are made when tapped, which takes a few seconds and uses credits.</li>
 <li><b>Callsigns:</b> above each message box, pick a callsign and type its number (for example Panther + 8-2), then tap <b>⇤ Start</b>, <b>⌶ Cursor</b> or <b>End ⇥</b> to put it in the message. Stations such as Middle Wallop Tower never get a number. Pick <b>+ New…</b> in the number menu to add a number. Whatever you last chose or used moves to the top of its list. Tap <b>✎</b> to edit the callsigns, stations and numbers, or use <b>Callsigns &amp; numbers</b> near the bottom of the page to set them up for a mission and <b>Save list</b> / <b>Load list</b> as a text file. ATC, Operator, Helicopter, General aviation and Airline each keep their own list and number.</li>
 <li>Type the message as you'd write it (<b>✕ Clear message</b> empties the box), for example <code>Army 123, descend 2000 ft, QNH 1013</code>. The line underneath shows exactly what will be said.</li>
@@ -1087,6 +1097,94 @@ function csBar(barId, taId, kindFn){
 }
 var csRenderL = csBar("csL", "atcMsg", function(){ return leftKind; });
 var csRenderR = csBar("csR", "msg", function(){ return srcKind; });
+/* ---------- Voice samples: one standard phrase per voice. Looked for in this order: this device, the app's samples/ folder on GitHub, then made once with your key ---------- */
+var VS_TEXT = "Panther 2-0, descend to two thousand feet.", vsMem = {}, vsBtn = null;
+function vsKey(vid){ return "__vs_" + vid; }
+function vsFind(vid){
+  if (vsMem[vid]) return Promise.resolve(vsMem[vid]);
+  return idbGet(vsKey(vid)).then(function(b){
+    if (b) return (vsMem[vid] = b);
+    return fetch("samples/" + vid + ".mp3", { cache: "force-cache" }).then(function(r){ return r.ok ? r.blob() : null; }).catch(function(){ return null; })
+      .then(function(b2){ if (b2 && b2.size > 2000){ b2 = new Blob([b2], { type: "audio/mpeg" }); vsMem[vid] = b2; idbPut(vsKey(vid), b2); return b2; } return null; });
+  });
+}
+function vsMake(vid){
+  if (!$("apiKey").value.trim()) return Promise.reject(new Error("Add your ElevenLabs API key in Setup to make voice samples."));
+  return tts(toSpoken(VS_TEXT), vid).then(function(ab){ var b = new Blob([ab], { type: "audio/mpeg" }); vsMem[vid] = b; return idbPut(vsKey(vid), b).then(function(){ return b; }); });
+}
+function vsPlay(vid, btn){
+  unlockAudio();
+  var p = $("player");
+  if (vsBtn === btn && !p.paused){ p.pause(); btn.classList.remove("on"); btn.textContent = "▶"; vsBtn = null; return; }
+  if (vsBtn){ vsBtn.classList.remove("on"); vsBtn.textContent = "▶"; }
+  vsBtn = btn; btn.textContent = "…";
+  vsFind(vid).then(function(b){
+    if (b) return b;
+    if (!confirm("There's no sample of " + vfull(vid) + " yet. Make one now? It uses about " + VS_TEXT.length + " ElevenLabs credits, once.")) return null;
+    return vsMake(vid);
+  }).then(function(b){
+    if (!b){ btn.textContent = "▶"; vsBtn = null; return; }
+    btn.classList.add("on"); btn.textContent = "■";
+    play(b, "sample " + vname(vid)).then(function(){ status("Sample: " + vfull(vid), "ok"); });
+    var done = function(){ if (vsBtn === btn){ btn.classList.remove("on"); btn.textContent = "▶"; vsBtn = null; } p.removeEventListener("ended", done); p.removeEventListener("pause", done); };
+    p.addEventListener("ended", done); p.addEventListener("pause", done);
+  }).catch(function(e){ btn.textContent = "▶"; vsBtn = null; status(e.message || String(e), "err"); });
+}
+function vsAllIds(){ var seen = {}; return VOICES.map(function(v){ return v[0]; }).filter(function(id){ if (seen[id]) return false; seen[id] = 1; return true; }); }
+$("vsMakeAll").addEventListener("click", function(){
+  var btn = this, ids = vsAllIds(), missing = [], i = 0;
+  btn.disabled = true; $("vsMsg").textContent = "Checking which voices already have a sample…";
+  (function chk(){
+    if (i >= ids.length) return go();
+    vsFind(ids[i]).then(function(b){ if (!b) missing.push(ids[i]); i++; chk(); });
+  })();
+  function go(){
+    if (!missing.length){ btn.disabled = false; $("vsMsg").textContent = "Every voice (" + ids.length + ") already has a sample."; return; }
+    if (!confirm("Make samples for " + missing.length + " voice" + (missing.length > 1 ? "s" : "") + "? One trip to ElevenLabs, about " + (missing.length * VS_TEXT.length) + " credits in total.")){ btn.disabled = false; $("vsMsg").textContent = ""; return; }
+    var made = 0, failed = [], j = 0;
+    (function next(){
+      if (j >= missing.length){
+        btn.disabled = false;
+        $("vsMsg").textContent = "Made " + made + " sample" + (made === 1 ? "" : "s") + "." + (failed.length ? " Not available on your account: " + failed.map(vname).join(", ") + "." : "") + " Tap ⬇ Save samples (zip) to keep them or share them.";
+        return;
+      }
+      var vid = missing[j++]; $("vsMsg").textContent = "Making " + j + " of " + missing.length + ": " + vfull(vid) + "…";
+      vsMake(vid).then(function(){ made++; }, function(e){ if (/API key/.test(e.message)){ j = missing.length; status(e.message, "err"); } else failed.push(vid); }).then(next);
+    })();
+  }
+});
+// Minimal zip writer (stored, no compression) so all samples save as one file
+function crc32(u8){ var c, t = crc32.t || (crc32.t = (function(){ var a = []; for (var n = 0; n < 256; n++){ c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; a[n] = c >>> 0; } return a; })()), x = 0xFFFFFFFF;
+  for (var i = 0; i < u8.length; i++) x = t[(x ^ u8[i]) & 0xFF] ^ (x >>> 8); return (x ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files){ // files: [{name, data:Uint8Array}]
+  var parts = [], cd = [], off = 0, enc = new TextEncoder();
+  files.forEach(function(f){
+    var nm = enc.encode(f.name), crc = crc32(f.data), h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint32(14, crc, true); h.setUint32(18, f.data.length, true); h.setUint32(22, f.data.length, true); h.setUint16(26, nm.length, true);
+    parts.push(h.buffer, nm, f.data);
+    var c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint32(16, crc, true); c.setUint32(20, f.data.length, true); c.setUint32(24, f.data.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    cd.push(c.buffer, nm); off += 30 + nm.length + f.data.length;
+  });
+  var cdSize = cd.reduce(function(s, x){ return s + (x.byteLength || x.length); }, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cdSize, true); e.setUint32(16, off, true);
+  return new Blob(parts.concat(cd, [e.buffer]), { type: "application/zip" });
+}
+$("vsZip").addEventListener("click", function(){
+  var ids = vsAllIds(), files = [], i = 0;
+  $("vsMsg").textContent = "Collecting samples…";
+  (function nx(){
+    if (i >= ids.length){
+      if (!files.length){ $("vsMsg").textContent = "No samples yet. Tap Make samples for every voice first."; return; }
+      var name = "voice-samples-" + today() + ".zip", blob = makeZip(files);
+      folderReady().then(function(){ return download(blob, name); }).then(function(){ $("vsMsg").textContent = "Saved " + files.length + " samples in " + name + " to " + whereLabel() + "."; });
+      return;
+    }
+    var vid = ids[i++];
+    vsFind(vid).then(function(b){ if (!b) return nx(); return blobBytes(b).then(function(buf){ files.push({ name: vid + ".mp3", data: new Uint8Array(buf) }); nx(); }); });
+  })();
+});
+
 /* ---------- Dictation: speak into the device, the words go into the message box at the cursor ---------- */
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition, micActive = null;
 function micSetup(clearId, taId){
@@ -1450,7 +1548,10 @@ function renderVoices(){
     });
     s.value = id;
     s.addEventListener("change", function(){ slots[i] = this.value; saveSlots(); });
-    d.appendChild(l); d.appendChild(s); g.appendChild(d);
+    var pb = document.createElement("button"); pb.type = "button"; pb.className = "vplay"; pb.textContent = "▶"; pb.title = "Hear this voice"; pb.setAttribute("aria-label", "Hear voice " + (i + 1));
+    pb.addEventListener("click", function(){ vsPlay(s.value, pb); });
+    var row = document.createElement("div"); row.className = "vrow"; row.appendChild(s); row.appendChild(pb);
+    d.appendChild(l); d.appendChild(row); g.appendChild(d);
   });
   fillVoiceMenu();
 }
