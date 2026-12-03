@@ -117,6 +117,14 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 .cbbadge{display:none;font-size:12px;font-weight:600;color:#a4161a;background:#fdecec;border:1px solid #f3b8ba;border-radius:999px;padding:3px 9px;align-self:center}
 .cbbadge.on{display:inline-block}
 .btn.go{background:linear-gradient(#1f5bd1,#0033a0);border-color:#00287d;color:#fff;font-weight:600}
+.csbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}
+.csbar select{width:auto;flex:1 1 100px;min-width:0;padding:7px 6px}
+.csbar input[type=text]{width:62px;flex:0 0 62px;padding:7px 6px}
+.csbar .btn{margin:0;padding:7px 8px;font-size:13px}
+.csedit{border:1px solid var(--edge);border-radius:8px;padding:10px;margin:0 0 10px;background:#f7f9fd}
+.csedit textarea{min-height:110px;font-size:14px}
+.csedit .cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:560px){.csedit .cols{grid-template-columns:1fr}}
 .linkbtn{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;text-decoration:underline;padding:4px}
 details summary{cursor:pointer;color:var(--dim);font-size:14px}
 .hint{font-size:13px;color:var(--dim)}
@@ -146,6 +154,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
   <div id="opWrap" style="display:none;margin-top:10px"></div>
   <div class="hist-head" style="margin-top:14px"><label for="atcMsg" style="margin:0">Message</label>
     <span><button type="button" class="linkbtn" id="copyToAc">Copy to aircraft →</button> <button type="button" class="linkbtn" id="atcClear">✕ Clear</button></span></div>
+  <div class="csbar" id="csL"></div>
   <textarea id="atcMsg" placeholder="Army 123, Middle Wallop Tower, runway 26, cleared to land, wind 240 degrees 10 knots."></textarea>
   <div class="spoken" id="atcSpoken"></div>
   <div class="rbbox">
@@ -187,6 +196,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
   </div>
   <div id="acWrap" style="margin-top:10px"></div>
   <div class="hist-head" style="margin-top:14px"><label for="msg" style="margin:0">Message</label><span><button type="button" class="linkbtn" id="copyToAtc">← Copy to ATC / operator</button> <button type="button" class="linkbtn" id="msgClear">✕ Clear</button></span></div>
+  <div class="csbar" id="csR"></div>
   <textarea id="msg" placeholder="Cleared to land runway 26, Army 123."></textarea>
   <div class="spoken" id="spoken"></div>
 
@@ -415,6 +425,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <li><b>Who is transmitting:</b> ATC, Helicopter, General aviation or Airline. For aircraft, pick the type in the menu below it.</li>
 <li><b>⬇ Save MP3</b> (on the Transmit row of each panel) saves the message in that box straight to a file. If you've already prepared, transmitted or added it, the same audio is saved with no extra credits; otherwise it's made first.</li>
 <li><b>Prepare</b> (next to Transmit) makes the message — voice and radio effect — without playing anything. It then sits in the player, ready to listen to, save, or add to the playlist with no extra credits. The button shows <b>✓ Prepared</b> until you change the message.</li>
+<li><b>Callsigns:</b> above each message box, pick a callsign and type its number (for example Panther + 8-2), then tap <b>⇤ Start</b>, <b>⌶ Cursor</b> or <b>End ⇥</b> to put it in the message. Stations such as Middle Wallop Tower never get a number. Tap <b>✎</b> to edit the list. ATC, Operator, Helicopter, General aviation and Airline each keep their own list and number.</li>
 <li>Type the message as you'd write it (<b>✕ Clear message</b> empties the box), for example <code>Army 123, descend 2000 ft, QNH 1013</code>. The line underneath shows exactly what will be said.</li>
 <li>Choose the <b>voice</b> in the menu next to the buttons. Operator, ATC, Helicopter, General aviation and Airline each remember their own voice until you change it.</li>
 <li>Set <b>Signal</b> (Strong, Normal, Weak), <b>Static</b>, <b>Crackle</b> and <b>Speech speed</b> if you like.</li>
@@ -554,6 +565,7 @@ function renderMixUI(kind, gid, tid){
 renderMix();
 $("mixReset").addEventListener("click", function(){ mixes[mixKind()] = Object.assign({}, MIX_DEF); saveMixes(); renderMix(); });
 $("mixResetAtc").addEventListener("click", function(){ mixes[leftK()] = Object.assign({}, MIX_DEF); saveMixes(); renderMix(); });
+
 
 /* ---------- Clear message ---------- */
 $("msgClear").addEventListener("click", function(){
@@ -905,6 +917,100 @@ function applyKindType(kind, type){
 $("srcSeg").addEventListener("click", function(e){ if (!e.target.dataset.v) return; srcKind = e.target.dataset.v; store.set("src", srcKind); renderSrc(); renderMix(); fillVoiceMenu(); });
 $("leftSeg").addEventListener("click", function(e){ if (!e.target.dataset.v) return; leftKind = e.target.dataset.v; store.set("leftSrc", leftKind); renderLeft(); renderMix(); fillVoiceMenu(); });
 renderSrc(); renderLeft();
+
+/* ---------- Callsigns: per-transmitter lists (editable), number appended, insert at start / cursor / end ---------- */
+var CS_DEF = {
+  atc:     { num: ["Army","Panther","Ugly","Saxon","Speedbird","Easy"], fixed: ["Middle Wallop Tower","Middle Wallop Approach","Boscombe Zone"], n: "1-2-3" },
+  op:      { num: ["Hello","Panther","Viking","Black"], fixed: ["Zero","Sunray","Ops","All stations"], n: "2-1" },
+  heli:    { num: ["Army","Panther","Ugly","Saxon"], fixed: ["Middle Wallop Tower","Middle Wallop Approach","Boscombe Zone","London Information"], n: "1-2-3" },
+  ga:      { num: ["Army","Tutor"], fixed: ["Middle Wallop Tower","Boscombe Zone","Farnborough Radar","London Information","Golf Bravo Charlie Delta"], n: "1-2" },
+  airline: { num: ["Speedbird","Easy","Ryanair","Virgin"], fixed: ["London Control","Gatwick Director","Gatwick Tower"], n: "2-4-5" }
+};
+var CS_NUMS = ["1","2","1-1","1-2","2-1","3-1","4-5","8-2","0-1","1-2-3","2-4-5","6-7-8"];
+var csData; try { csData = JSON.parse(store.get("callsigns", "{}")) || {}; } catch(e){ csData = {}; }
+function csFor(k){ if (!csData[k]) csData[k] = JSON.parse(JSON.stringify(CS_DEF[k] || CS_DEF.atc)); return csData[k]; }
+function csSave(){ store.set("callsigns", JSON.stringify(csData)); }
+(function(){
+  var dl = document.createElement("datalist"); dl.id = "csNums";
+  CS_NUMS.forEach(function(n){ var o = document.createElement("option"); o.value = n; dl.appendChild(o); });
+  document.body.appendChild(dl);
+})();
+function csBar(barId, taId, kindFn){
+  var bar = $(barId), ta = $(taId), caret = null, ed = null;
+  ["keyup","click","select","input","blur"].forEach(function(ev){ ta.addEventListener(ev, function(){ caret = ta.selectionStart; }); });
+  function cur(){
+    var c = csFor(kindFn()), sel = bar.querySelector("select"), num = bar.querySelector("input");
+    if (!sel || !sel.value) return "";
+    var withNum = sel.value.charAt(0) === "n", name = sel.value.slice(2), n = (num.value || "").trim();
+    return withNum ? (name === "(number only)" ? n : (name + (n ? " " + n : ""))).trim() : name;
+  }
+  function put(v, pos){ ta.value = v; ta.dispatchEvent(new Event("input")); if (pos != null){ try { ta.setSelectionRange(pos, pos); } catch(e){} caret = pos; } }
+  function ins(where){
+    var cs = cur(); if (!cs) return;
+    var v = ta.value, low = cs.toLowerCase();
+    if (where === "start"){
+      var t = v.replace(/^\s+/, "");
+      if (t.toLowerCase().indexOf(low) === 0) return;
+      put(cs + (t ? ", " + t : ""), cs.length + (t ? 2 : 0));
+    } else if (where === "end"){
+      var e = v.replace(/[\s.,;]+$/, "");
+      if (e.toLowerCase().slice(-low.length) === low) return;
+      var nv = e + (e ? ", " : "") + cs; put(nv, nv.length);
+    } else {
+      var p = caret == null ? v.length : Math.min(caret, v.length), a = v.slice(0, p), b = v.slice(p);
+      var pre = a && !/\s$/.test(a) ? " " : "", post = !b ? "" : /^\s*[A-Za-z0-9]/.test(b) ? "," + (/^\s/.test(b) ? "" : " ") : /^[\s,.;]/.test(b) ? "" : " ";
+      put(a + pre + cs + post + b, (a + pre + cs).length);
+    }
+  }
+  function render(){
+    var k = kindFn(), c = csFor(k); bar.innerHTML = "";
+    var sel = document.createElement("select"); sel.title = "Callsign";
+    [["Callsigns (with number)", "n", c.num], ["Stations (no number)", "f", c.fixed]].forEach(function(g){
+      if (!g[2].length) return;
+      var og = document.createElement("optgroup"); og.label = g[0];
+      g[2].forEach(function(name){ var o = document.createElement("option"); o.value = g[1] + ":" + name; o.textContent = name; og.appendChild(o); });
+      sel.appendChild(og);
+    });
+    if (c.sel) sel.value = c.sel; if (sel.selectedIndex < 0) sel.selectedIndex = 0;
+    var num = document.createElement("input"); num.type = "text"; num.setAttribute("list", "csNums"); num.placeholder = "No."; num.title = "Number (added after callsigns, not stations)"; num.value = c.n || "";
+    var showNum = function(){ num.style.opacity = sel.value.charAt(0) === "n" ? "1" : "0.4"; };
+    sel.addEventListener("change", function(){ c.sel = sel.value; csSave(); showNum(); });
+    num.addEventListener("input", function(){ c.n = num.value; csSave(); });
+    showNum(); bar.appendChild(sel); bar.appendChild(num);
+    [["⇤ Start", "start", "Put the callsign at the start"], ["⌶ Cursor", "cursor", "Put the callsign at the cursor"], ["End ⇥", "end", "Put the callsign at the end"]].forEach(function(b){
+      var x = document.createElement("button"); x.type = "button"; x.className = "btn"; x.textContent = b[0]; x.title = b[2];
+      x.addEventListener("mousedown", function(e){ e.preventDefault(); }); // keep the cursor in the message box
+      x.addEventListener("click", function(){ ins(b[1]); });
+      bar.appendChild(x);
+    });
+    var eb = document.createElement("button"); eb.type = "button"; eb.className = "btn"; eb.textContent = "✎"; eb.title = "Edit the callsign list";
+    eb.addEventListener("click", function(){ if (ed){ ed.remove(); ed = null; } else openEd(); });
+    bar.appendChild(eb);
+    if (ed){ ed.remove(); ed = null; }
+  }
+  function openEd(){
+    var k = kindFn(), c = csFor(k);
+    ed = document.createElement("div"); ed.className = "csedit";
+    ed.innerHTML = '<div style="font-size:13px;margin-bottom:6px">Callsigns for <b>' + ({atc:"ATC",op:"Operator",heli:"Helicopter",ga:"General aviation",airline:"Airline"}[k] || k) +
+      '</b> — one per line. Callsigns get the number added; stations never do. Write <i>(number only)</i> for a bare number like 2-1.</div>' +
+      '<div class="cols"><div><label style="margin:0 0 4px">Callsigns (with number)</label><textarea class="a"></textarea></div>' +
+      '<div><label style="margin:0 0 4px">Stations (no number)</label><textarea class="b"></textarea></div></div>' +
+      '<div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn go s" style="margin:0">Save list</button><button type="button" class="btn r" style="margin:0">Reset to defaults</button><button type="button" class="btn c" style="margin:0">Cancel</button></div>';
+    ed.querySelector(".a").value = c.num.join("\n"); ed.querySelector(".b").value = c.fixed.join("\n");
+    var lines = function(t){ return t.split(/\r?\n/).map(function(s){ return s.trim(); }).filter(Boolean); };
+    ed.querySelector(".s").addEventListener("click", function(){ c.num = lines(ed.querySelector(".a").value); c.fixed = lines(ed.querySelector(".b").value); csSave(); render(); });
+    ed.querySelector(".r").addEventListener("click", function(){ var n = c.n; csData[k] = JSON.parse(JSON.stringify(CS_DEF[k])); csData[k].n = n || CS_DEF[k].n; csSave(); render(); });
+    ed.querySelector(".c").addEventListener("click", function(){ ed.remove(); ed = null; });
+    bar.parentNode.insertBefore(ed, bar.nextSibling);
+  }
+  render();
+  return render;
+}
+var csRenderL = csBar("csL", "atcMsg", function(){ return leftKind; });
+var csRenderR = csBar("csR", "msg", function(){ return srcKind; });
+$("leftSeg").addEventListener("click", function(e){ if (e.target.dataset.v) csRenderL(); });
+$("srcSeg").addEventListener("click", function(e){ if (e.target.dataset.v) csRenderR(); });
+
 
 /* ---------- Background settings files ---------- */
 var PARAM_HELP = { rate: "main pulse, Hz (rotor blade-pass, or prop/engine rate)", slap: "blade slap thump, 0-100", tandem: "second rotor thump (Chinook), 0-100",
