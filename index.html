@@ -106,6 +106,7 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 .abbr input.a{width:110px;flex:0 0 110px;font-weight:700}
 .abbr input.s{flex:1}
 .abbr button{background:transparent;border:0;color:var(--dim);font-size:16px;padding:4px 8px}
+.addpl.prep.ready{background:#e6f4ea;border-color:#2e7d32;color:#1b5e20}
 .btn.go{background:linear-gradient(#1f5bd1,#0033a0);border-color:#00287d;color:#fff;font-weight:600}
 .linkbtn{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;text-decoration:underline;padding:4px}
 details summary{cursor:pointer;color:var(--dim);font-size:14px}
@@ -159,6 +160,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
   </details>
   <div class="pttrow">
     <button class="ptt" id="atcPtt" type="button">TRANSMIT</button>
+    <button class="addpl prep" id="atcPrep" type="button" title="Make the MP3 without playing it">Prepare</button>
     <button class="addpl" id="atcAdd" type="button">+ Add to playlist</button>
     <select class="vsel" id="atcVoice" aria-label="ATC voice"></select>
   </div>
@@ -187,6 +189,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
   </details>
   <div class="pttrow">
     <button class="ptt" id="ptt" type="button">TRANSMIT</button>
+    <button class="addpl prep" id="prep" type="button" title="Make the MP3 without playing it">Prepare</button>
     <button class="addpl" id="addpl" type="button">+ Add to playlist</button>
     <select class="vsel" id="voiceSlot" aria-label="Voice"></select>
   </div>
@@ -379,6 +382,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <h3 id="h-msg">Making a message</h3>
 <ol>
 <li><b>Who is transmitting:</b> ATC, Helicopter, General aviation or Airline. For aircraft, pick the type in the menu below it.</li>
+<li><b>Prepare</b> (next to Transmit) makes the message — voice and radio effect — without playing anything. It then sits in the player, ready to listen to, save, or add to the playlist with no extra credits. The button shows <b>✓ Prepared</b> until you change the message.</li>
 <li>Type the message as you'd write it (<b>✕ Clear message</b> empties the box), for example <code>Army 123, descend 2000 ft, QNH 1013</code>. The line underneath shows exactly what will be said.</li>
 <li>Choose the <b>voice</b> in the menu next to the buttons. Operator, ATC, Helicopter, General aviation and Airline each remember their own voice until you change it.</li>
 <li>Set <b>Signal</b> (Strong, Normal, Weak), <b>Static</b>, <b>Crackle</b> and <b>Speech speed</b> if you like.</li>
@@ -1833,6 +1837,28 @@ function play(blob, text){
   $("out").style.display = "block";
   return p.play().then(function(){ return true; }, function(){ return false; });
 }
+// Load an MP3 into the player without playing it
+function loadOnly(blob, text){
+  lastBlob = blob; lastName = fileName(text);
+  var p = $("player"); try { p.pause(); } catch(e){} if (p.src) URL.revokeObjectURL(p.src);
+  p.src = URL.createObjectURL(blob);
+  $("out").style.display = "block";
+}
+// Prepare: make the message (voice + radio effect) but don't play it. Adding it to the playlist afterwards reuses it.
+function prepare(text, vid, bg, btn){
+  text = (text || "").trim();
+  if (!text){ status("Type a message first.", "err"); return Promise.resolve(false); }
+  btn.disabled = true; btn.classList.remove("ready"); btn.textContent = "Preparing…";
+  return generate(text, vid, bg).then(function(r){
+    loadOnly(r.blob, text);
+    btn.textContent = "✓ Prepared"; btn.classList.add("ready");
+    status("Prepared " + fileName(text) + " — nothing played. Tap ▶ on the player to listen, Save MP3, or + Add to playlist (no extra credits).", "ok");
+    return true;
+  }).catch(function(err){ btn.textContent = "Prepare"; status(err.message || String(err), "err"); return false; })
+  .then(function(ok){ btn.disabled = false; return ok; });
+}
+function resetPrep(id){ var b = $(id); if (b && b.classList.contains("ready")){ b.classList.remove("ready"); b.textContent = "Prepare"; } }
+
 /* ---------- Saved playlist audio (IndexedDB) ---------- */
 var dbP = null;
 function db(){
@@ -1907,6 +1933,15 @@ function transmit(text, vid, bg){
   }).then(function(ok){ btn.disabled = false; return ok; });
 }
 $("addpl").addEventListener("click", function(){ setActive("ac"); addPl($("msg").value); });
+$("prep").addEventListener("click", function(e){ e.stopPropagation(); setActive("ac"); prepare($("msg").value, curVid(), curBg(), this); });
+$("atcPrep").addEventListener("click", function(e){ e.stopPropagation(); setActive("atc"); prepare($("atcMsg").value, leftVid(), leftBg(), this); });
+// Typing a new message, or changing who/voice, means the prepared MP3 no longer matches
+$("msg").addEventListener("input", function(){ resetPrep("prep"); });
+$("atcMsg").addEventListener("input", function(){ resetPrep("atcPrep"); });
+["voiceSlot", "acType"].forEach(function(id){ $(id).addEventListener("change", function(){ resetPrep("prep"); }); });
+["atcVoice", "acTypeL"].forEach(function(id){ $(id).addEventListener("change", function(){ resetPrep("atcPrep"); }); });
+$("srcSeg").addEventListener("click", function(){ resetPrep("prep"); });
+$("leftSeg").addEventListener("click", function(){ resetPrep("atcPrep"); });
 $("ptt").addEventListener("click", function(){ setActive("ac"); transmit($("msg").value); });
 $("atcAdd").addEventListener("click", function(){
   setActive("atc"); var atc = $("atcMsg").value;
