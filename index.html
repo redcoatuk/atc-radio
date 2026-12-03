@@ -225,6 +225,12 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
   <div class="tog"><input type="checkbox" id="niner" checked><label for="niner" style="margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:var(--txt)">Say “niner” for 9</label></div>
 
   <div class="msg" id="status"></div>
+  <div class="row" style="gap:10px;align-items:center;margin-top:10px;font-size:13px">
+    <span style="color:var(--dim)">ElevenLabs credits —</span><span id="usageLine"></span>
+    <button type="button" class="linkbtn" id="usageCheck">Check balance</button>
+    <button type="button" class="linkbtn" id="usageReset">Reset count</button>
+  </div>
+  <div class="hint" id="usageBal"></div>
 
   <div class="out" id="out">
     <audio id="player" controls playsinline></audio>
@@ -449,6 +455,7 @@ Plain lines use the defaults you chose</pre>
 <p>To choose where files go on a computer, open <b>Setup › Save location › Choose folder…</b> (Chrome or Edge). MP3s and text files are then written straight into that folder; the browser may ask once per visit to allow it. <b>Use Downloads instead</b> switches back. Otherwise, on a <b>PC</b>, files go to your Downloads folder. If the browser asks about multiple downloads, choose Allow. On the <b>iPad</b>, the Share sheet opens: choose <b>Save to Files</b>.</p>
 
 <h3 id="h-cost">Credits</h3>
+<p>The app shows what each message costs: an estimate in the “Says:” line as you type (≈ cr), the amount used when it's made (in the status line), and on each playlist message (· cr). Under Radio settings you'll see the last message, today and the total since you last tapped <b>Reset count</b>. When ElevenLabs reports the exact figure it's shown as is; otherwise it's an estimate (≈) from the number of characters spoken — about 1 credit per character for Multilingual v2 and v3, and about half that for Turbo and Flash. <b>Check balance</b> shows how many credits your ElevenLabs account has left this period, if your API key is allowed to read it.</p>
 <p>ElevenLabs charges roughly one credit per spoken character. Repeating a message with the same voice and settings is free while the app is open, and playlist messages are free to replay any time. Backgrounds and the Test button never use credits.</p>
 
 <h3 id="h-fix">Troubleshooting</h3>
@@ -1170,8 +1177,8 @@ $("atcClear").addEventListener("click", function(){ $("atcMsg").value = ""; stor
 
 function renderSpoken(){
   var m = $("msg").value.trim(), a = $("atcMsg").value.trim();
-  $("spoken").textContent = m ? "Says: " + toSpoken(m, $("niner").checked) : "";
-  $("atcSpoken").textContent = a ? "Says: " + toSpoken(a, $("niner").checked) : "";
+  $("spoken").textContent = m ? "Says: " + toSpoken(m, $("niner").checked) + "  (≈" + estimateCredits(m) + " cr)" : "";
+  $("atcSpoken").textContent = a ? "Says: " + toSpoken(a, $("niner").checked) + "  (≈" + estimateCredits(a) + " cr)" : "";
 }
 renderSpoken();
 
@@ -1426,10 +1433,10 @@ function addPl(text, vid, bg, btn, errNote){
   var ok = false;
   return generate(text, vid, bg).then(function(r){
     return idbPut(r.key, r.blob).then(function(){
-      var item = { t: text, k: r.key, v: r.vid, b: r.bg }; if (errNote) item.e = errNote;
+      var item = { t: text, k: r.key, v: r.vid, b: r.bg, c: r.cost || 0 }; if (errNote) item.e = errNote;
       plAdd(item); ok = true;
       addRecent(text);
-      status("Added to playlist, MP3 ready: " + fileName(text), "ok");
+      status("Added to playlist, MP3 ready: " + fileName(text) + (r.fresh ? " · used " + fmtCr(r.cost, r.exact) : " · no extra credits"), "ok");
     });
   }).catch(function(err){ status(err.message || String(err), "err"); })
   .then(function(){ adding = false; btn.disabled = false; return ok; });
@@ -1546,7 +1553,7 @@ function renderPl(){
     if (isHdr(it)){ hid = !!it.c; inSec = true; box.appendChild(secRow(p, i)); return; }
     pos++;
     if (hid) return;
-    var r = row(it.fx ? "Effect: " + it.t + "  ♪" : (it.v ? vname(it.v) + " · " + bgLabel(it.b) + ": " : "") + it.t + (it.k ? "  ♪" : "") + (it.e ? "  ⚠ " + it.e : ""), [
+    var r = row(it.fx ? "Effect: " + it.t + "  ♪" : (it.v ? vname(it.v) + " · " + bgLabel(it.b) + ": " : "") + it.t + (it.k ? "  ♪" : "") + (it.c ? "  · " + Math.round(it.c) + " cr" : "") + (it.e ? "  ⚠ " + it.e : ""), [
       ["Play", "go", plRunning ? null : function(){ playItem(it); }],
       ["⤒", "", (plTab === "all" ? !(i === 0 || isHdr(p[i - 1])) : pos > 0) && !plRunning ? function(){ movePlEnd(i, true); } : null, plTab === "all" ? "Move to top of section" : "Move to top"],
       ["↑", "", (plTab === "all" ? i > 0 : pos > 0) && !plRunning ? function(){ movePl(i, -1); } : null, "Move up"],
@@ -1655,6 +1662,22 @@ function status(text, kind){ var s = $("status"); s.textContent = text; s.classN
 function lcd(){}
 
 /* ---------- ElevenLabs ---------- */
+var lastTtsCost = null;
+/* ---------- ElevenLabs credit use ---------- */
+function creditRate(){ return /flash|turbo/.test($("model").value) ? 0.5 : 1; }
+function estimateCredits(text){ return Math.max(1, Math.ceil(toSpoken(text, $("niner").checked).length * creditRate())); }
+var costByKey = {}; try { costByKey = JSON.parse(store.get("costs", "{}")) || {}; } catch(e){}
+var usage; try { usage = JSON.parse(store.get("usage", "null")); } catch(e){ usage = null; }
+if (!usage) usage = { day: "", today: 0, total: 0, last: 0, exact: false };
+function usageAdd(n, exact){
+  var d = new Date().toDateString(); if (usage.day !== d){ usage.day = d; usage.today = 0; }
+  usage.today += n; usage.total += n; usage.last = n; usage.exact = exact; store.set("usage", JSON.stringify(usage)); renderUsage();
+}
+function fmtCr(n, exact){ return (exact ? "" : "≈") + Math.round(n).toLocaleString("en-GB") + " credit" + (Math.round(n) === 1 ? "" : "s"); }
+function renderUsage(){
+  var d = new Date().toDateString(); if (usage.day !== d){ usage.day = d; usage.today = 0; }
+  $("usageLine").textContent = "Last message: " + (usage.last ? fmtCr(usage.last, usage.exact) : "–") + " · Today: " + fmtCr(usage.today, usage.exact) + " · Since reset: " + fmtCr(usage.total, usage.exact);
+}
 function tts(text, vid){
   var key = $("apiKey").value.trim();
   var voice = vid || VOICES[0][0];
@@ -1669,7 +1692,11 @@ function tts(text, vid){
     var where = location.protocol === "https:" ? "" : " This page is not running from a web address (" + (location.protocol || "unknown") + "), so requests are blocked. Open it from its hosted https:// link in Safari.";
     throw new Error("Couldn't reach ElevenLabs." + (where || " Check the internet connection, and open the link in Safari rather than inside another app's preview."));
   }).then(function(r){
-    if (r.ok) return r.arrayBuffer();
+    if (r.ok){
+      var hc = r.headers.get("character-cost") || r.headers.get("x-character-count");
+      lastTtsCost = hc != null && hc !== "" && !isNaN(+hc) ? +hc : null;
+      return r.arrayBuffer();
+    }
     return r.text().then(function(body){
       var msg = "ElevenLabs returned " + r.status + ".";
       try { var j = JSON.parse(body); var d = j.detail; if (d) msg = typeof d === "string" ? d : (d.message || JSON.stringify(d)); } catch(e){}
@@ -1852,12 +1879,30 @@ function prepare(text, vid, bg, btn){
   return generate(text, vid, bg).then(function(r){
     loadOnly(r.blob, text);
     btn.textContent = "✓ Prepared"; btn.classList.add("ready");
-    status("Prepared " + fileName(text) + " — nothing played. Tap ▶ on the player to listen, Save MP3, or + Add to playlist (no extra credits).", "ok");
+    status("Prepared " + fileName(text) + (r.fresh ? " · used " + fmtCr(r.cost, r.exact) : " · no credits used") + " — nothing played. Tap ▶ on the player to listen, Save MP3, or + Add to playlist (no extra credits).", "ok");
     return true;
   }).catch(function(err){ btn.textContent = "Prepare"; status(err.message || String(err), "err"); return false; })
   .then(function(ok){ btn.disabled = false; return ok; });
 }
 function resetPrep(id){ var b = $(id); if (b && b.classList.contains("ready")){ b.classList.remove("ready"); b.textContent = "Prepare"; } }
+
+renderUsage();
+$("usageReset").addEventListener("click", function(){ usage.total = 0; usage.today = 0; usage.last = 0; store.set("usage", JSON.stringify(usage)); renderUsage(); });
+$("usageCheck").addEventListener("click", function(){
+  var key = $("apiKey").value.trim(); if (!key){ $("usageBal").textContent = "Add your API key in Setup first."; return; }
+  $("usageBal").textContent = "Checking…";
+  fetch("https://api.elevenlabs.io/v1/user/subscription", { headers: { "xi-api-key": key } }).then(function(r){
+    if (r.status === 401 || r.status === 403) throw new Error("perm");
+    if (!r.ok) throw new Error("http " + r.status);
+    return r.json();
+  }).then(function(j){
+    var used = j.character_count, lim = j.character_limit, left = lim - used;
+    var reset = j.next_character_count_reset_unix ? new Date(j.next_character_count_reset_unix * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
+    $("usageBal").textContent = "Account: " + used.toLocaleString("en-GB") + " of " + lim.toLocaleString("en-GB") + " credits used this period — " + left.toLocaleString("en-GB") + " left" + (reset ? " (resets " + reset + ")" : "") + ".";
+  }).catch(function(e){
+    $("usageBal").textContent = e.message === "perm" ? "Your API key isn't allowed to read the account balance. In ElevenLabs › Developers › API keys, edit the key and give it User › Read access (it still can't spend anything extra), or check usage on the ElevenLabs website." : "Couldn't check the balance right now.";
+  });
+});
 
 /* ---------- Saved playlist audio (IndexedDB) ---------- */
 var dbP = null;
@@ -1901,9 +1946,9 @@ function generate(text, vid, bg){
   vid = vid || curVid(); bg = bg || curBg();
   var key = settingsKey(text, vid, bg);
   unlockAudio();
-  if (cache[key]) return Promise.resolve({ key: key, blob: cache[key], fresh: false, vid: vid, bg: bg });
+  if (cache[key]) return Promise.resolve({ key: key, blob: cache[key], fresh: false, vid: vid, bg: bg, cost: costByKey[key] || 0 });
   return idbGet(key).then(function(saved){
-    if (saved){ cache[key] = saved; return { key: key, blob: saved, fresh: false, vid: vid, bg: bg }; }
+    if (saved){ cache[key] = saved; return { key: key, blob: saved, fresh: false, vid: vid, bg: bg, cost: costByKey[key] || 0 }; }
     if (!$("apiKey").value.trim()){ $("setup").open = true; throw new Error("Add your ElevenLabs API key in Setup first."); }
     store.set("key", $("apiKey").value.trim());
     status("Getting " + vname(vid) + "'s voice…", "ok");
@@ -1915,7 +1960,10 @@ function generate(text, vid, bg){
     }).then(function(buf){
       status("Encoding MP3…", "ok");
       var blob = toMp3(buf); cache[key] = blob;
-      return { key: key, blob: blob, fresh: true, vid: vid, bg: bg };
+      var exact = lastTtsCost != null, cost = exact ? lastTtsCost : estimateCredits(text);
+      costByKey[key] = cost; try { store.set("costs", JSON.stringify(costByKey)); } catch(e){}
+      usageAdd(cost, exact);
+      return { key: key, blob: blob, fresh: true, vid: vid, bg: bg, cost: cost, exact: exact };
     });
   });
 }
@@ -1926,7 +1974,7 @@ function transmit(text, vid, bg){
   var btn = $("ptt"); btn.disabled = true;
   return generate(text, vid, bg).then(function(r){
     addRecent(text);
-    status(r.fresh ? "Ready: " + fileName(text) + " (" + Math.round(r.blob.size / 1024) + " KB)" : "Replaying " + fileName(text) + " (no credits used)", "ok");
+    status(r.fresh ? "Ready: " + fileName(text) + " (" + Math.round(r.blob.size / 1024) + " KB) · used " + fmtCr(r.cost, r.exact) : "Replaying " + fileName(text) + " (no credits used)", "ok");
     return play(r.blob, text).then(function(ok){ if (!ok) status("Ready: tap play below to hear it.", "ok"); return ok; });
   }).catch(function(err){
     status(err.message || String(err), "err"); return false;
@@ -2054,7 +2102,7 @@ function buildFromLines(replace){
     status("Making " + (i + 1) + " of " + lines.length + " (" + vname(vid) + ", " + bgLabel(lbg) + "): " + t, "ok");
     generate(t, vid, lbg).then(function(r){
       return idbPut(r.key, r.blob).then(function(){
-        plAdd({ t: t, k: r.key, v: vid, b: lbg }); addRecent(t); made++;
+        plAdd({ t: t, k: r.key, v: vid, b: lbg, c: r.cost || 0 }); addRecent(t); made++;
       });
     }).then(function(){
       if (!rbTag) return;
@@ -2062,7 +2110,7 @@ function buildFromLines(replace){
       var rv = air ? defs.vid : curVid(), rbg = air ? defs.bg : curBg();
       status("Making readback for line " + (i + 1) + ": " + rb.text, "ok");
       return generate(rb.text, rv, rbg).then(function(r2){
-        return idbPut(r2.key, r2.blob).then(function(){ var it2 = { t: rb.text, k: r2.key, v: rv, b: rbg }; if (rb.error) it2.e = rb.error; plAdd(it2); made++; });
+        return idbPut(r2.key, r2.blob).then(function(){ var it2 = { t: rb.text, k: r2.key, v: rv, b: rbg, c: r2.cost || 0 }; if (rb.error) it2.e = rb.error; plAdd(it2); made++; });
       });
     }).then(function(){ i++; next(); }, function(err){
       building = false; $("plLoad").textContent = "Load text file"; $("addpl").disabled = false;
