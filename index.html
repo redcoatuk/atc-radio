@@ -525,13 +525,25 @@ document.addEventListener("keydown", function(e){ if (e.key === "Escape" && anyP
 /* ---------- CAP 413 readback engine ---------- */
 var RB_UNIT = /\b(tower|approach|radar|ground|control|director|centre|center|delivery|radio|zone|departure|clearance|information|apron|ops|operations|info)\s*$/i;
 var RB_INFO = /^(surface\s+)?wind\b|^traffic\b|^caution\b|^visibility\b|^weather\b|^cloud\b|^temperature\b|^dew\s?point\b|^radar contact\b|^identified\b|^good\s*(day|bye|morning|afternoon|evening)\b|^roger\b|^information\s+[a-z]+$|^expect\b|^you are (number|now)\b|^number\s+\d|^runway (is )?(dry|wet|damp)\b|^(the )?runway surface\b|^gusting\b|^variable\b|^(no )?reported\b|^ATIS\b/i;
-var RB_START = /^(please\s+)?(climb|descend|maintain|turn|left|right|heading|fly|squawk|QNH|QFE|regional|contact|monitor|freecall|runway|cleared|clear|line up|hold|cross|taxi|backtrack|vacate|enter|leave|join|speed|reduce|increase|proceed|direct|route|after|behind|basic|traffic service|deconfliction|procedural|continue|orbit|go around|FL|flight level|altitude|not above|not below|you are cleared)\b/i;
+var RB_START = /^(please\s+)?(onto|climb|descend|maintain|turn|left|right|heading|fly|squawk|QNH|QFE|regional|contact|monitor|freecall|runway|cleared|clear|line up|hold|cross|taxi|backtrack|vacate|enter|leave|join|speed|reduce|increase|proceed|direct|route|after|behind|basic|traffic service|deconfliction|procedural|continue|orbit|go around|FL|flight level|altitude|not above|not below|you are cleared)\b/i;
 var RB_REPORT = /^(report|call)\b/i;
-var RB_ITEM = /\b(FL|flight level|altitude|height|feet|ft|climb|descend|maintain|heading|turn|speed|knots|kt|mach|squawk|QNH|QFE|regional pressure|altimeter|millibars|hectopascals|contact|monitor|frequency|freecall|runway|cleared|clear|line up|lineup|hold|holding|cross|taxi|backtrack|vacate|enter|leave|join|route|via|direct|proceed|fly|after departure|behind|conditional|basic service|traffic service|deconfliction service|procedural service|service|orbit|continue|go around|land|take[- ]?off|depart|not above|not below|standard|SID|STAR|approach|ILS|visual)\b|\b1[1-3]\d\.\d{1,3}\b/i;
+var RB_ITEM = /\b(onto|FL|flight level|altitude|height|feet|ft|climb|descend|maintain|heading|turn|speed|knots|kt|mach|squawk|QNH|QFE|regional pressure|altimeter|millibars|hectopascals|contact|monitor|frequency|freecall|runway|cleared|clear|line up|lineup|hold|holding|cross|taxi|backtrack|vacate|enter|leave|join|route|via|direct|proceed|fly|after departure|behind|conditional|basic service|traffic service|deconfliction service|procedural service|service|orbit|continue|go around|land|take[- ]?off|depart|not above|not below|standard|SID|STAR|approach|ILS|visual)\b|\b1[1-3]\d\.\d{1,3}\b/i;
 function rbSplit(text){
   var t = String(text).replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
   var parts = t.split(/\s*[,;]\s*|\.\s+|\s+and then\s+|\s+then\s+|\s+and\s+(?=(?:climb|descend|turn|maintain|contact|monitor|squawk|report|cross|hold|line up|taxi|backtrack|reduce|increase|proceed|join|enter|leave|fly|cleared|vacate|continue|orbit)\b)/i);
-  return parts.map(function(s){ return s.trim(); }).filter(Boolean);
+  return parts.map(function(s){ return s.trim().replace(/^(and|then|and then)\s+/i, ""); }).filter(Boolean);
+}
+// A level or altitude in a clause: FL80, flight level 8-0, altitude 2000 feet, 3 thousand feet, 2 thousand 5 hundred ft…
+var RB_LEVEL = /\b(FL\s*[\d-]{2,5}|flight level\s+[\d-]{2,5}|(?:(?:altitude|height)\s+)?[\d-]+(?:\s*(?:thousand|tousand|towsand|thousnd|thosand|hundred))?(?:\s+[\d-]+\s*hundred)?\s*(?:feet|ft))\b/i;
+// "climb and report 3000 feet" / "descend, report reaching FL80": put the level with the climb/descend
+function rbMergeLevels(parts){
+  for (var i = 0; i < parts.length - 1; i++){
+    if (/^(climb|descend)(\s+(now|immediately))?$/i.test(parts[i]) && RB_REPORT.test(parts[i + 1])){
+      var m = RB_LEVEL.exec(parts[i + 1]);
+      if (m){ parts[i] = parts[i] + " " + m[0]; parts[i + 1] = "report reaching"; }
+    }
+  }
+  return parts;
 }
 function rbIsInstruction(c){ return RB_REPORT.test(c) || (RB_ITEM.test(c) && !RB_INFO.test(c)); }
 function rbTransform(c){
@@ -549,7 +561,7 @@ function rbTransform(c){
 // Returns { text, callsign, items, error: "description" or "" }
 function makeReadback(atc, opts){
   opts = opts || {};
-  var parts = rbSplit(atc), call = "", out = [], wilco = false, info = 0;
+  var parts = rbMergeLevels(rbSplit(atc)), call = "", out = [], wilco = false, info = 0;
   if (parts.length && !rbIsInstruction(parts[0]) && !RB_INFO.test(parts[0])) call = parts.shift();
   if (parts.length && RB_UNIT.test(parts[0]) && !/\d/.test(parts[0]) && !rbIsInstruction(parts[0].replace(RB_UNIT, ""))) parts.shift();
   var infoMode = false;
@@ -576,16 +588,23 @@ function rbInjectError(items){
   items.forEach(function(s, i){
     var a = /\b(FL|flight level)\s*(\d{2,3})\b/i.exec(s);
     if (a){ var v = +a[2], d = rbRand(2) ? 10 : -10; if (v + d < 10) d = 10; add(i, "level", a[0], a[1] + (a[1].length > 2 ? " " : "") + String(v + d).padStart(a[2].length, "0")); }
-    var b = /\bheading\s+(\d{3})\b/i.exec(s);
-    if (b){ var hv = (+b[1] + (rbRand(2) ? 10 : -10) + 360) % 360 || 360; add(i, "heading", b[0], "heading " + String(hv).padStart(3, "0")); }
-    var c = /\b(QNH|QFE|regional pressure)\s+(\d{3,4})\b/i.exec(s);
-    if (c) add(i, "pressure setting", c[0], c[1] + " " + (+c[2] + (rbRand(2) ? 1 : -1)));
+    var b = /\b(heading|onto)\s+(\d-?\d-?\d)\b/i.exec(s);
+    if (b){ var hd = b[2].replace(/-/g, ""), hv = (+hd + (rbRand(2) ? 10 : -10) + 360) % 360 || 360, hs = String(hv).padStart(3, "0"); add(i, "heading", b[0], b[1] + " " + (b[2].indexOf("-") >= 0 ? hs.split("").join("-") : hs)); }
+    var c = /\b(QNH|QFE|regional pressure)((?:\s+(?:remains|is|now))?)\s+((?:\d|zero|one|two|three|four|five|six|seven|eight|nine|niner)(?:-?(?:\d|zero|one|two|three|four|five|six|seven|eight|nine|niner)){2,3})\b/i.exec(s);
+    if (c){
+      var W = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, niner: 9 };
+      var toks = c[3].match(/\d|zero|one|two|three|four|five|six|seven|eight|niner|nine/gi), num = +toks.map(function(t){ return /\d/.test(t) ? t : W[t.toLowerCase()]; }).join("");
+      var nv = String(num + (rbRand(2) ? 1 : -1)), outp = c[3].indexOf("-") >= 0 ? nv.split("").map(function(d, k){ return /[a-z]/i.test(toks[k] || "") ? (d === "0" ? "zero" : d) : d; }).join("-") : nv;
+      add(i, "pressure setting", c[0], c[1] + c[2] + " " + outp);
+    }
     var q = /\bsquawk\s+([0-7]{4})\b/i.exec(s);
     if (q){ var sq, k, nd, tries = 0; do { sq = q[1].split(""); k = rbRand(4); do { nd = String(rbRand(8)); } while (nd === sq[k]); sq[k] = nd; tries++; } while (/^7[567]00$/.test(sq.join("")) && tries < 20); /* never an emergency code */ add(i, "squawk", q[0], "squawk " + sq.join("")); }
     var f = /\b(1[1-3]\d)\.(\d{1,3})\b/.exec(s);
     if (f){ var dg = f[2].split(""), kk = dg.length > 1 ? 1 : 0; dg[kk] = String((+dg[kk] + 1 + rbRand(3)) % 10); add(i, "frequency", f[0], f[1] + "." + dg.join("")); }
     var al = /\b(altitude|height)\s+(\d{3,5})(\s*(feet|ft))?\b/i.exec(s);
     if (al){ var av = +al[2] + (rbRand(2) ? 500 : -500); if (av < 500) av = +al[2] + 500; add(i, "altitude", al[0], al[1] + " " + av + (al[3] || "")); }
+    var th = !al && /\b(\d)(\s*(?:thousand|tousand|towsand|thousnd|thosand))(\s*(?:feet|ft))\b/i.exec(s);
+    if (th){ var tv = +th[1] + (rbRand(2) ? 1 : -1); if (tv < 1) tv = +th[1] + 1; add(i, "altitude", th[0], tv + th[2] + th[3]); }
     var rw = /\brunway\s+(\d{2})([LRC])?\b/i.exec(s);
     if (rw){ var side = rw[2] ? ({ L: "R", R: "L", C: "L" })[rw[2].toUpperCase()] : ""; var rn = side ? rw[1] : String(((+rw[1] + 17) % 36) + 1).padStart(2, "0"); add(i, "runway", rw[0], "runway " + rn + side); }
   });
@@ -660,7 +679,7 @@ function freqWords(f, niner){
   return digits(p[0], niner) + " decimal " + digits(dec, niner);
 }
 function toSpoken(text, niner){
-  var t = " " + text + " ";
+  var t = " " + text.replace(/\b(tousand|towsand|thousnd|thosand|thousan)\b/gi, "thousand") + " ";
   // Flight levels: FL120, FL 120
   t = t.replace(/\bFL\s?(\d{2,3})\b/gi, function(_, d){ return "flight level " + digits(d, niner); });
   // Frequencies: 126.700, 118.025
