@@ -308,11 +308,9 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 
 <div class="head">
   <div class="hist-head"><label>Voices</label><button type="button" class="linkbtn" id="shuffleV">Shuffle</button></div>
-  <div class="hint" style="margin:4px 0 10px">All British, with regional accents (Northern Irish, Scottish, Welsh, Geordie, Yorkshire, Scouse, London, West Country…). The top six are already in your ElevenLabs account; Voice Library ones may need adding there first (Voice Library › search the name › Add). Pick who speaks with the menu next to Transmit. In a text file you can start a line with a voice number and/or who is speaking, e.g. <b>2: …</b>, <b>1 ATC: …</b>, <b>4 HELI: …</b>.</div>
+  <div class="hint" style="margin:4px 0 10px">One list of 20 voices for ATC, Operator and aircraft: British regional accents (Northern Irish, Scottish, Welsh, Geordie, Yorkshire, Scouse, London, West Country…), plus the soldiers in 16–20 (Scottish NCO, Surrey officer, upper-class officer, German and Texan). Every voice is in every dropdown. The top six are already in your ElevenLabs account; Voice Library ones may need adding there first (Voice Library › search the name › Add). Pick who speaks with the menu next to Transmit. In a text file you can start a line with a voice number and/or who is speaking, e.g. <b>2: …</b>, <b>1 ATC: …</b>, <b>4 HELI: …</b>.</div>
   <div class="vgrid" id="vgrid"></div>
-  <label style="margin-top:18px">Operator voices (command post)</label>
-  <div class="hint" style="margin-bottom:8px">Used when Operator is selected. In a text file, <b>1 OP:</b> to <b>5 OP:</b> picks these.</div>
-  <div class="vgrid" id="opgrid"></div>
+
 </div>
 
 <div class="head">
@@ -373,8 +371,8 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <p>Your key, history, playlist and settings are kept on that device only. The iPad and the PC each have their own.</p>
 
 <h3 id="h-op">Operator (command post)</h3>
-<p>In the left panel, choose <b>Operator</b> for command post radio traffic. The voice menu then lists five soldiers: <b>NCO 1</b> (Scottish), <b>NCO 2</b> (Geordie), <b>Officer</b> (Surrey), <b>Foreign</b> (dry, deadpan German accent) and <b>American</b> (Texas drawl). Change who plays each role under <b>Operator voices</b> in the Voices section. These come from the ElevenLabs Voice Library and may need adding to your account first.</p>
-<p>Operator messages use a military radio sound instead of the airband one. Pick a radio: <b>Tactical VHF</b>, <b>HF long range</b> (more hiss and fading) or <b>Secure net</b> (a sync beep on almost every call). <b>Fine-tune this radio</b> sets the static, PTT click and squelch tail volumes, the beep's volume, pitch, position and how often it happens, plus distortion, bandwidth and fading. <b>▶ Test background</b> plays the radio on its own. The Operator has its own mixer and playlist tab. In text files use <b>OP:</b>, for example <code>3 OP: Hello all callsigns, this is Zero, radio check, over</code>.</p>
+<p>In the left panel, choose <b>Operator</b> for command post radio traffic. The Operator uses the same voice list as everyone else. Slots 16–20 start as the soldiers: Paisley (Scottish NCO), Frederick (Surrey officer), Germain (deadpan German), Chad (Texas) and Timothy (upper-class officer), and Peter (Geordie) is slot 11. Change any slot in the Voices section. These come from the ElevenLabs Voice Library and may need adding to your account first.</p>
+<p>Operator messages use a military radio sound instead of the airband one. Pick a radio: <b>Tactical VHF</b>, <b>HF long range</b> (more hiss and fading) or <b>Secure net</b> (a sync beep on almost every call). <b>Fine-tune this radio</b> sets the static, PTT click and squelch tail volumes, the beep's volume, pitch, position and how often it happens, plus distortion, bandwidth and fading. <b>▶ Test background</b> plays the radio on its own. The Operator has its own mixer and playlist tab. In text files use <b>OP:</b>, for example <code>18 OP: Hello all callsigns, this is Zero, radio check, over</code>.</p>
 
 <h3 id="h-panels">ATC and aircraft panels</h3>
 <p>The top of the app has two panels side by side: <b>ATC &amp; operator</b> on the left (choose ATC or Operator) and <b>Aircraft</b> on the right (Helicopter, General aviation or Airline), stacked on a narrow screen. Each has its own message box, voice, <b>Transmit</b> and <b>+ Add to playlist</b>, and its own mixer. Signal, static, crackle, speed and “niner” in <b>Radio settings</b> apply to both. <b>Copy to aircraft →</b> and <b>← Copy to ATC / operator</b> copy a message across, ready to turn into a readback. Tick <b>⇄ Mirror both boxes</b> to keep the two boxes identical as you type. History's <b>Use</b> and <b>Transmit</b> go to whichever panel you last used (it has a blue outline).</p>
@@ -411,7 +409,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <p>Open <b>Abbreviations</b> (below Voices) to list short forms the voice should say in full: <b>FL</b> → flight level, <b>ft</b> → feet, <b>kts</b> → knots, <b>hdg</b> → heading, <b>rwy</b> → runway and more. Change any of them, tap <b>+ Add abbreviation</b> for your own, or <b>✕</b> to remove one. They match whole words, ignore capitals and work with numbers straight after, so <b>FL3-4-0</b> is said “flight level three four zero”. Use <b>Try it</b> to hear how a line will be read. Only the speech changes; the message text stays as typed.</p>
 
 <h3 id="h-voices">Voices</h3>
-<p>The <b>Voices</b> section has fifteen slots of British voices, including Northern Irish (John), Scottish (Graeme), Welsh (Craig), Geordie (Peter), Yorkshire (Ryan), Scouse (Matthew Paul), London (Simon) and North West (Andrew). Change any slot, or tap <b>Shuffle</b> to fill slots 2–15 at random. In text files, <b>1:</b> to <b>15:</b> picks a slot. The first seven in each list are already in your ElevenLabs account; “Voice Library” ones may need adding in ElevenLabs first (Voice Library › search the name › Add). The app tells you if one isn't available.</p>
+<p>The <b>Voices</b> section has twenty slots, shared by ATC, Operator and aircraft, including Northern Irish (John), Scottish (Graeme), Welsh (Craig), Geordie (Peter), Yorkshire (Ryan), Scouse (Matthew Paul), London (Simon) and North West (Andrew). Change any slot, or tap <b>Shuffle</b> to fill slots 2–20 at random. In text files, <b>1:</b> to <b>20:</b> picks a slot, for any transmitter (so <b>16 OP:</b> is the Scottish NCO). The first seven in each list are already in your ElevenLabs account; “Voice Library” ones may need adding in ElevenLabs first (Voice Library › search the name › Add). The app tells you if one isn't available.</p>
 
 <h3 id="h-bg">Aircraft backgrounds</h3>
 <p>Pilot messages get the sound of their aircraft under the voice, only while the mic is keyed. ATC messages have no background.</p>
@@ -1033,10 +1031,11 @@ var VOICES = [
   ["lrivmCHEM3HUU4GFbeDS","Catherine (female, South East)","lib"],["o3VmAbShcfeiya1jsTgE","Maria (female, Yorkshire)","lib"],["nVNTDFWUnYkCOXkCfwNc","Ria (female)","lib"],
   ["KpKlC1Ey74H3XPtTv7nv","Evie (female)","lib"],["S4nguEX1VTAu3fNbnGzT","Mel (female)","lib"]
 ];
-var SLOT_COUNT = 15;
+var SLOT_COUNT = 20;
 var DEFAULT_SLOTS = ["jR6tjweqjDI3m7B2nd5t","ADiBuAJLjbCYBDa6dn3u","RKCbSROXui75bk1SVpy8","JBFqnCBsd6RMkjVDRZzb","Xb7hH8MSUJpSbSDYk0k2","pFZP5JQG7iQjIQuC4Bku",
   "FsY3t3YA9ltjMFWmaPL5","7uDxvtPDB7zMehaRUyXh","OnQdvQKEr4UNRtg1mSrF","TPUi6gooK5NpdW7dzjMJ","xg0VZEBjTXUQKKWLnC3h","EvfUC5EzfWjmoPWebkXG",
-  "m3ERpbBFjTAqD5PJozID","ZPscCHzkUPfwf2Lb8iTN","qAtYOmlVJr5GOmbSSoQ7"];
+  "m3ERpbBFjTAqD5PJozID","ZPscCHzkUPfwf2Lb8iTN","qAtYOmlVJr5GOmbSSoQ7",
+  "YIn3yKpQSeXNJMF5CIuj","KLON7Nwan8mJxpF2R8Yw","XJeDCVLci9KGsGtVpFLM","onqf43PsjwUHJ9emp0vA","qkG6pQFWpZTnYnoQZGFs"];
 var DANIELS = ["onwK4e9ZLuTAKqWW03F9", "d1m8Ymi40kmfxA6QQi8F"];
 var OP_VOICES = [
   ["YIn3yKpQSeXNJMF5CIuj","Paisley (Scottish, gruff)"],["OnQdvQKEr4UNRtg1mSrF","Graeme (Scottish)"],["s4PhRwAGIyeEpXr8rZJf","Sinclair (Scottish)"],["sK9x6ZfVqNFVgOBO3gjv","Hamish (Edinburgh)"],
@@ -1048,6 +1047,7 @@ var OP_VOICES = [
   ["k9IoIFgHU1p8OEu6LGem","Gerrit (German)"],["vIERrrzU4FdRcAQVRMYE","Otto (German)"],["VmPkIaPdP997cjIfBWRB","Tobias (German)"],
   ["onqf43PsjwUHJ9emp0vA","Chad (Texas drawl, gravelly)"],["Cb8NLd0sUB8jI4MW2f9M","Jedediah (deep Texas twang)"],["Bj9UqZbhQsanLzgalpEG","Austin Knox (strong Texan)"],["YqeLcSVX9KhKcQmZGSVb","Travis (Texas)"]
 ];
+OP_VOICES.forEach(function(v){ if (!VOICES.some(function(x){ return x[0] === v[0]; })) VOICES.push([v[0], v[1], "lib"]); });
 var OP_ROLES = ["NCO 1", "NCO 2", "Officer", "Foreign", "American"];
 var OP_DEFAULT = ["YIn3yKpQSeXNJMF5CIuj", "xg0VZEBjTXUQKKWLnC3h", "KLON7Nwan8mJxpF2R8Yw", "XJeDCVLci9KGsGtVpFLM", "onqf43PsjwUHJ9emp0vA"];
 var opSlots; try { opSlots = JSON.parse(store.get("opSlots", "null")); } catch(e){ opSlots = null; }
@@ -1075,10 +1075,18 @@ if (slots[7] === "CHsGFh1S1CR2UcoErJDe") slots[7] = "FsY3t3YA9ltjMFWmaPL5";
 if (slots.length < SLOT_COUNT){
   // Was 8 slots: the untouched old set becomes the new 15; otherwise keep the user's choices and add the new regional voices
   var OLD8 = ["jR6tjweqjDI3m7B2nd5t","ADiBuAJLjbCYBDa6dn3u","RKCbSROXui75bk1SVpy8","JBFqnCBsd6RMkjVDRZzb","onwK4e9ZLuTAKqWW03F9","Xb7hH8MSUJpSbSDYk0k2","pFZP5JQG7iQjIQuC4Bku","FsY3t3YA9ltjMFWmaPL5"];
-  if (slots.join() === OLD8.join()) slots = DEFAULT_SLOTS.slice();
-  else DEFAULT_SLOTS.forEach(function(id){ if (slots.length < SLOT_COUNT && slots.indexOf(id) < 0) slots.push(id); });
+  if (slots.join() === OLD8.join()) slots = DEFAULT_SLOTS.slice(0, 15);
+  if (slots.length < 15) DEFAULT_SLOTS.slice(0, 15).forEach(function(id){ if (slots.length < 15 && slots.indexOf(id) < 0) slots.push(id); });
+  opSlots.forEach(function(id){ if (slots.length < SLOT_COUNT && slots.indexOf(id) < 0) slots.push(id); }); // the operator's own voices join the list
+  DEFAULT_SLOTS.forEach(function(id){ if (slots.length < SLOT_COUNT && slots.indexOf(id) < 0) slots.push(id); });
 }
 slots = slots.map(function(id){ if (DANIELS.indexOf(id) < 0) return id; var r = DEFAULT_SLOTS.filter(function(d){ return slots.indexOf(d) < 0; })[0] || "7uDxvtPDB7zMehaRUyXh"; return r; });
+// One voice list for everyone: the operator's own voices join the list (slots 16–20)
+while (slots.length < SLOT_COUNT) slots.push(VOICES[slots.length % VOICES.length][0]);
+if (store.get("opmerge", "") !== "1"){ // the operator's chosen role becomes the matching slot
+  var oi = +store.get("vsel_op", store.get("opSel", "0")), ov = opSlots[oi] || opSlots[0], si = slots.indexOf(ov);
+  store.set("vsel_op", String(si >= 0 ? si : 0)); store.set("opmerge", "1");
+}
 store.set("slots_uk", JSON.stringify(slots));
 function saveSlots(){ store.set("slots_uk", JSON.stringify(slots)); renderVoices(); }
 function renderVoices(){
@@ -1096,34 +1104,24 @@ function renderVoices(){
     s.addEventListener("change", function(){ slots[i] = this.value; saveSlots(); });
     d.appendChild(l); d.appendChild(s); g.appendChild(d);
   });
-  var og2 = $("opgrid"); og2.innerHTML = "";
-  opSlots.forEach(function(id, i){
-    var d = document.createElement("div"), l = document.createElement("label"), s = document.createElement("select");
-    l.textContent = OP_ROLES[i]; l.htmlFor = "ops" + i; s.id = "ops" + i;
-    OP_VOICES.forEach(function(v){ var o = document.createElement("option"); o.value = v[0]; o.textContent = v[1]; s.appendChild(o); });
-    s.value = id;
-    s.addEventListener("change", function(){ opSlots[i] = this.value; store.set("opSlots", JSON.stringify(opSlots)); renderVoices(); });
-    d.appendChild(l); d.appendChild(s); og2.appendChild(d);
-  });
   fillVoiceMenu();
 }
-function opMenuHtml(){ return opSlots.map(function(id, i){ return '<option value="' + i + '">' + (i + 1) + " · " + OP_ROLES[i] + " (" + vname(id) + ")</option>"; }).join(""); }
 function vfull(id){ var v = vinfo(id); return v ? v[1] : "Custom voice"; }
 function slotMenuHtml(){ return slots.map(function(id, i){ return '<option value="' + i + '">' + (i + 1) + " · " + vfull(id) + "</option>"; }).join(""); }
 function fillVoiceMenu(){
-  if (typeof slots === "undefined" || !slots || !opSlots) return;
+  if (typeof slots === "undefined" || !slots) return;
   var m = $("voiceSlot");
   m.innerHTML = slotMenuHtml();
   m.value = store.get("vsel_" + srcKind, store.get("slot", "0")); if (m.selectedIndex < 0) m.value = "0";
-  var a = $("atcVoice"), op = leftKind === "op";
-  a.innerHTML = op ? opMenuHtml() : slotMenuHtml();
-  a.value = store.get("vsel_" + leftKind, store.get(op ? "opSel" : "slot", "0")); if (a.selectedIndex < 0) a.value = "0";
+  var a = $("atcVoice");
+  a.innerHTML = slotMenuHtml();
+  a.value = store.get("vsel_" + leftKind, store.get("slot", "0")); if (a.selectedIndex < 0) a.value = "0";
 }
 renderVoices();
 // The chosen voice is remembered separately for Operator, ATC, Helicopter, GA and Airline
 $("voiceSlot").addEventListener("change", function(){ store.set("vsel_" + srcKind, this.value); });
 $("atcVoice").addEventListener("change", function(){ store.set("vsel_" + leftKind, this.value); });
-function leftVid(){ return leftKind === "op" ? (opSlots[+$("atcVoice").value] || opSlots[0]) : (slots[+$("atcVoice").value] || VOICES[0][0]); }
+function leftVid(){ return slots[+$("atcVoice").value] || VOICES[0][0]; }
 $("shuffleV").addEventListener("click", function(){ slots = randomSlots(); saveSlots(); });
 function curVid(){ return slots[+$("voiceSlot").value] || VOICES[0][0]; }
 
@@ -2038,9 +2036,9 @@ $("plFile").addEventListener("change", function(){
 $("fSrc").addEventListener("change", function(){
   fillTypes($("fAc"), this.value, acTypes[this.value]); $("fAcWrap").style.display = this.value === "atc" ? "none" : "";
   var fv = $("fVoice"), want = this.value === "op" ? "op" : "std";
-  if (fv.dataset.kind !== want){ fv.innerHTML = want === "op" ? opMenuHtml() : slotMenuHtml(); fv.value = "0"; fv.dataset.kind = want; }
+
 });
-var LINE_RE = /^\s*(?:v?(1[0-5]|[1-9]))?\s*(OPERATOR|OP|ATC|HELI|HELICOPTER|GA|AIRLINE)?\s*(?:\[([^\]]+)\])?\s*:\s*(.+)$/i;
+var LINE_RE = /^\s*(?:v?(20|1[0-9]|[1-9]))?\s*(OPERATOR|OP|ATC|HELI|HELICOPTER|GA|AIRLINE)?\s*(?:\[([^\]]+)\])?\s*:\s*(.+)$/i;
 function findType(kind, name){
   if (!BG[kind] || !name) return null;
   if (kind === "heli" && OLD_HELI[name.trim()]) return OLD_HELI[name.trim()];
@@ -2062,9 +2060,7 @@ function parseLine(s, d){
     bg = ft ? { kind: k, type: ft } : k === d.bg.kind ? d.bg : { kind: k, type: k === "atc" ? "" : (acTypes[k] || firstType(k)) };
   }
   var vid = d.vid;
-  if (m[1]) vid = bg.kind === "op" ? (opSlots[+m[1] - 1] || opSlots[0]) : slots[+m[1] - 1];
-  else if (bg.kind === "op" && opSlots.indexOf(vid) < 0) vid = opSlots[0];
-  else if (bg.kind !== "op" && opSlots.indexOf(vid) >= 0 && slots.indexOf(vid) < 0) vid = slots[0];
+  if (m[1]) vid = slots[+m[1] - 1] || slots[0];
   return { t: m[4].trim(), vid: vid, bg: bg };
 }
 $("plCancel").addEventListener("click", function(){ $("plConfirm").style.display = "none"; fileLines = []; });
@@ -2073,7 +2069,7 @@ $("plAppend").addEventListener("click", function(){ buildFromLines(false); });
 function buildFromLines(replace){
   $("plConfirm").style.display = "none";
   var lines = fileLines.slice(); fileLines = [];
-  var fk = $("fSrc").value, defs = { vid: (fk === "op" ? opSlots : slots)[+$("fVoice").value] || curVid(), bg: { kind: fk, type: fk === "atc" ? "" : $("fAc").value } };
+  var fk = $("fSrc").value, defs = { vid: slots[+$("fVoice").value] || curVid(), bg: { kind: fk, type: fk === "atc" ? "" : $("fAc").value } };
   if (!lines.length) return;
   if (replace) savePl([]);
   building = true; $("plLoad").textContent = "Stop loading"; $("addpl").disabled = true;
@@ -2096,7 +2092,7 @@ function buildFromLines(replace){
       });
       return;
     }
-    var rbTag = /^(\s*(?:v?(?:1[0-5]|[1-9]))?\s*(?:ATC|OP|OPERATOR)(?:\s*\[[^\]]+\])?)\s+RB\s*:/i.exec(lines[i]);
+    var rbTag = /^(\s*(?:v?(?:20|1[0-9]|[1-9]))?\s*(?:ATC|OP|OPERATOR)(?:\s*\[[^\]]+\])?)\s+RB\s*:/i.exec(lines[i]);
     var line = rbTag ? lines[i].replace(/\s+RB\s*:/i, ":") : lines[i];
     var L = parseLine(line, defs), t = L.t, vid = L.vid, lbg = L.bg;
     status("Making " + (i + 1) + " of " + lines.length + " (" + vname(vid) + ", " + bgLabel(lbg) + "): " + t, "ok");
@@ -2137,7 +2133,7 @@ function parseFx(s){
 function lineFor(it){
   if (isHdr(it)) return "## " + it.g;
   if (it.fx) return fxLine(it.fx);
-  var b = it.b || { kind: "atc" }, n = (b.kind === "op" ? opSlots : slots).indexOf(it.v), tag = KIND_TAG[b.kind] || "ATC";
+  var b = it.b || { kind: "atc" }, n = slots.indexOf(it.v), tag = KIND_TAG[b.kind] || "ATC";
   if (b.kind !== "atc" && b.type) tag += " [" + b.type + "]";
   return (n >= 0 ? (n + 1) + " " : "") + tag + ": " + it.t;
 }
