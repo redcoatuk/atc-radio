@@ -371,9 +371,10 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <p>The top of the app has two panels side by side: <b>ATC &amp; operator</b> on the left (choose ATC or Operator) and <b>Aircraft</b> on the right (Helicopter, General aviation or Airline), stacked on a narrow screen. Each has its own message box, voice, <b>Transmit</b> and <b>+ Add to playlist</b>, and its own mixer. Signal, static, crackle, speed and “niner” in <b>Radio settings</b> apply to both. <b>Copy to aircraft →</b> and <b>← Copy to ATC / operator</b> copy a message across, ready to turn into a readback. Tick <b>⇄ Mirror both boxes</b> to keep the two boxes identical as you type. History's <b>Use</b> and <b>Transmit</b> go to whichever panel you last used (it has a blue outline).</p>
 
 <h3 id="h-rb">Readbacks (CAP 413)</h3>
-<p><b>↩ Make readback →</b> in the left panel turns the ATC (or operator) message into the pilot's readback and puts it in the Aircraft box, ready to edit and send with the aircraft's voice and sound. It reads back what CAP 413 requires: levels, headings, speeds, squawks, pressure settings, frequencies, runway and taxi clearances, route and conditional clearances, and the type of service. Wind, traffic and weather information are left out, “report …” requests become “wilco”, and the callsign goes at the end. If there's nothing to read back it says “Roger”.</p>
+<p><b>↩ Make readback →</b> in the left panel turns the ATC (or operator) message into the pilot's readback and puts it in the Aircraft box, ready to edit and send with the aircraft's voice and sound. It reads back what CAP 413 requires: squawk codes, levels, headings, speeds, squawks, pressure settings, frequencies, runway and taxi clearances, route and conditional clearances, and the type of service. Wind, traffic and weather information are left out, “report …” requests become “wilco”, and the callsign goes at the end. If there's nothing to read back it says “Roger”.</p>
 <p>Tick <b>Auto readback</b> to have it happen by itself: <b>Transmit</b> plays the ATC call and then the readback a moment later, and <b>+ Add to playlist</b> adds both. Leave it unticked to choose which transmissions get one. In a text file, tag a line <b>RB</b> to add its readback, for example <code>1 ATC RB: Army 123, descend altitude 2000 feet, QNH 1013</code>. The readback uses the file's aircraft choice, or the Aircraft panel if the file default is ATC or Operator.</p>
 <p><b>Deliberate errors</b> (1 in 4, 1 in 2 or every time) changes one item in the readback, such as a level, heading, QNH, squawk, frequency or runway, for students to spot. The app shows the error in red under the button and marks it with ⚠ in the playlist; the audio gives nothing away. The readback is built from rules, so check unusual wording before sending.</p>
+<p><b>Squawk codes are always read back</b>, wherever they appear in the call (even after traffic information), including “squawk 4-5-2-1”, “squawk 4521 and ident”, “set code 4521” and codes in words.</p>
 
 <h3 id="h-msg">Making a message</h3>
 <ol>
@@ -548,7 +549,7 @@ document.addEventListener("keydown", function(e){ if (e.key === "Escape" && anyP
 /* ---------- CAP 413 readback engine ---------- */
 var RB_UNIT = /\b(tower|approach|radar|ground|control|director|centre|center|delivery|radio|zone|departure|clearance|information|apron|ops|operations|info)\s*$/i;
 var RB_INFO = /^(surface\s+)?wind\b|^traffic\b|^caution\b|^visibility\b|^weather\b|^cloud\b|^temperature\b|^dew\s?point\b|^radar contact\b|^identified\b|^good\s*(day|bye|morning|afternoon|evening)\b|^roger\b|^information\s+[a-z]+$|^expect\b|^you are (number|now)\b|^number\s+\d|^runway (is )?(dry|wet|damp)\b|^(the )?runway surface\b|^gusting\b|^variable\b|^(no )?reported\b|^ATIS\b/i;
-var RB_START = /^(please\s+)?(onto|climb|descend|maintain|turn|left|right|heading|fly|squawk|QNH|QFE|regional|contact|monitor|freecall|runway|cleared|clear|line up|hold|cross|taxi|backtrack|vacate|enter|leave|join|speed|reduce|increase|proceed|direct|route|after|behind|basic|traffic service|deconfliction|procedural|continue|orbit|go around|FL|flight level|altitude|not above|not below|you are cleared)\b/i;
+var RB_START = /^(please\s+)?(set code|code|onto|climb|descend|maintain|turn|left|right|heading|fly|squawk|QNH|QFE|regional|contact|monitor|freecall|runway|cleared|clear|line up|hold|cross|taxi|backtrack|vacate|enter|leave|join|speed|reduce|increase|proceed|direct|route|after|behind|basic|traffic service|deconfliction|procedural|continue|orbit|go around|FL|flight level|altitude|not above|not below|you are cleared)\b/i;
 var RB_REPORT = /^(report|call)\b/i;
 var RB_ITEM = /\b(onto|FL|flight level|altitude|height|feet|ft|climb|descend|maintain|heading|turn|speed|knots|kt|mach|squawk|QNH|QFE|regional pressure|altimeter|millibars|hectopascals|contact|monitor|frequency|freecall|runway|cleared|clear|line up|lineup|hold|holding|cross|taxi|backtrack|vacate|enter|leave|join|route|via|direct|proceed|fly|after departure|behind|conditional|basic service|traffic service|deconfliction service|procedural service|service|orbit|continue|go around|land|take[- ]?off|depart|not above|not below|standard|SID|STAR|approach|ILS|visual)\b|\b1[1-3]\d\.\d{1,3}\b/i;
 function rbSplit(text){
@@ -568,6 +569,8 @@ function rbMergeLevels(parts){
   }
   return parts;
 }
+// Squawk instructions are always read back, wherever they appear
+var RB_SQUAWK = /\b(?:squawk|set\s+(?:code|squawk)|code)\s+(?:[0-7](?:[\s-]?[0-7]){3}|(?:zero|one|two|three|four|five|six|seven)(?:[\s-]+(?:zero|one|two|three|four|five|six|seven)){3}|ident|standby|mode\s+\w+|charlie|alpha)(?:\s+(?:and\s+)?ident)?/i;
 function rbIsInstruction(c){ return RB_REPORT.test(c) || (RB_ITEM.test(c) && !RB_INFO.test(c)); }
 function rbTransform(c){
   var s = c;
@@ -585,16 +588,22 @@ function rbTransform(c){
 function makeReadback(atc, opts){
   opts = opts || {};
   var parts = rbMergeLevels(rbSplit(atc)), call = "", out = [], wilco = false, info = 0;
+  // Callsign with no comma after it: "Panther 8-2 squawk 4521, climb FL80"
+  if (parts.length && RB_ITEM.test(parts[0])){
+    var cm = /^(.+?)\s+((?:climb|descend|maintain|turn|squawk|set code|contact|monitor|freecall|cleared|line up|hold|cross|taxi|backtrack|vacate|report|runway|fly|proceed|reduce|increase|join|enter|leave|continue|orbit|after|behind|QNH|QFE|FL|flight level|altitude|heading|speed)\b.*)$/i.exec(parts[0]);
+    if (cm && !RB_ITEM.test(cm[1]) && !RB_INFO.test(cm[1]) && /\d|[A-Z]-[A-Z]{4}/.test(cm[1])) parts.splice(0, 1, cm[1], cm[2]);
+  }
   if (parts.length && !rbIsInstruction(parts[0]) && !RB_INFO.test(parts[0])) call = parts.shift();
   if (parts.length && RB_UNIT.test(parts[0]) && !/\d/.test(parts[0]) && !rbIsInstruction(parts[0].replace(RB_UNIT, ""))) parts.shift();
   var infoMode = false;
+  var keepSquawk = function(c){ var sm = RB_SQUAWK.exec(c); if (sm){ var s = sm[0].replace(/^(?:set\s+(?:code|squawk)|code)\b/i, "squawk"); out.push(s); return true; } return false; };
   parts.forEach(function(c){
-    if (RB_REPORT.test(c)){ wilco = true; infoMode = false; return; }
-    if (RB_INFO.test(c)){ info++; infoMode = true; return; }
-    if (infoMode && !RB_START.test(c)){ return; } // still describing the traffic / weather
+    if (RB_REPORT.test(c)){ if (!keepSquawk(c)) {} wilco = true; infoMode = false; return; }
+    if (RB_INFO.test(c)){ keepSquawk(c); info++; infoMode = true; return; }
+    if (infoMode && !RB_START.test(c)){ keepSquawk(c); return; } // still describing the traffic / weather
     infoMode = false;
-    if (!RB_ITEM.test(c)){ info++; return; }
-    out.push(rbTransform(c));
+    if (!RB_ITEM.test(c) && !RB_SQUAWK.test(c)){ info++; return; }
+    out.push(rbTransform(c).replace(/^set\s+(?:code|squawk)\b/i, "squawk"));
   });
   var err = "";
   if (opts.error && out.length){ var r = rbInjectError(out); if (r){ out = r.items; err = r.desc; } }
@@ -620,8 +629,8 @@ function rbInjectError(items){
       var nv = String(num + (rbRand(2) ? 1 : -1)), outp = c[3].indexOf("-") >= 0 ? nv.split("").map(function(d, k){ return /[a-z]/i.test(toks[k] || "") ? (d === "0" ? "zero" : d) : d; }).join("-") : nv;
       add(i, "pressure setting", c[0], c[1] + c[2] + " " + outp);
     }
-    var q = /\bsquawk\s+([0-7]{4})\b/i.exec(s);
-    if (q){ var sq, k, nd, tries = 0; do { sq = q[1].split(""); k = rbRand(4); do { nd = String(rbRand(8)); } while (nd === sq[k]); sq[k] = nd; tries++; } while (/^7[567]00$/.test(sq.join("")) && tries < 20); /* never an emergency code */ add(i, "squawk", q[0], "squawk " + sq.join("")); }
+    var q = /\bsquawk\s+([0-7](?:-?[0-7]){3})\b/i.exec(s);
+    if (q){ var hy = q[1].indexOf("-") >= 0, sq, k, nd, tries = 0; do { sq = q[1].replace(/-/g, "").split(""); k = rbRand(4); do { nd = String(rbRand(8)); } while (nd === sq[k]); sq[k] = nd; tries++; } while (/^7[567]00$/.test(sq.join("")) && tries < 20); /* never an emergency code */ add(i, "squawk", q[0], "squawk " + sq.join(hy ? "-" : "")); }
     var f = /\b(1[1-3]\d)\.(\d{1,3})\b/.exec(s);
     if (f){ var dg = f[2].split(""), kk = dg.length > 1 ? 1 : 0; dg[kk] = String((+dg[kk] + 1 + rbRand(3)) % 10); add(i, "frequency", f[0], f[1] + "." + dg.join("")); }
     var al = /\b(altitude|height)\s+(\d{3,5})(\s*(feet|ft))?\b/i.exec(s);
