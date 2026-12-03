@@ -796,7 +796,7 @@ var BG = {
   heli: {
     "Juno":    { rate: 26,  slap: 45, drone: 50, buzz: 35, buzzMult: 4.6, beat: 0, turbine: 35, wind: 40, chop: 25, level: 55, wobble: 20 },
     "Wild":    { rate: 22,  slap: 60, drone: 60, buzz: 30, buzzMult: 4.6, beat: 0, turbine: 30, wind: 45, chop: 30, level: 60, wobble: 20 },
-    "Attack":  { rate: 19,  slap: 70, drone: 70, buzz: 40, buzzMult: 4.6, beat: 0, turbine: 25, wind: 45, chop: 35, level: 60, wobble: 15 },
+    "Attack":  { rate: 19.5, slap: 75, drone: 46, buzz: 100, buzzMult: 7.4, beat: 0, turbine: 100, wind: 100, chop: 35, level: 60, wobble: 15, whineHz: 506, whine2: 100, thumpHz: 120, harm: 0 }, // fitted to real Apache cockpit recording
     "Gazelle": { rate: 19.5,slap: 50, drone: 45, buzz: 55, buzzMult: 4.6, beat: 0, turbine: 45, wind: 40, chop: 25, level: 55, wobble: 25 },
     "Chin":    { rate: 11.25, slap: 85, drone: 75, buzz: 10, buzzMult: 6, beat: 0, turbine: 45, wind: 45, chop: 45, level: 65, wobble: 15, tandem: 80 },
     "Merlin":  { rate: 17.5, slap: 65, drone: 70, buzz: 30, buzzMult: 4.4, beat: 0, turbine: 45, wind: 45, chop: 35, level: 62, wobble: 15 }
@@ -838,8 +838,8 @@ var TUNE_OP = [["hiss","Static / hiss",0,100,1,"%"],["clicks","PTT click volume"
   ["beepVol","Beep volume",0,100,1,"%"],["beepChance","Beep chance",0,100,5,"%"],["beepHz","Beep pitch",500,2500,50,"Hz"],
   ["beepPos","Beep at",0,2,1,"",["start","end","start and end"]],["distort","Distortion",0,100,1,"%"],
   ["lowCut","Low cut",200,800,10,"Hz"],["highCut","High cut",1800,3400,50,"Hz"],["fade","Signal fading",0,100,1,"%"]];
-var TUNE = [["rate","Main pulse rate",6,140,0.5,"Hz"],["slap","Blade slap",0,100,1,"%"],["tandem","Second rotor (tandem)",0,100,1,"%"],["drone","Low rumble",0,100,1,"%"],
-  ["buzz","Engine / tail-rotor buzz",0,100,1,"%"],["turbine","Turbine whine",0,100,1,"%"],["wind","Airflow noise",0,100,1,"%"],
+var TUNE = [["rate","Main pulse rate",6,140,0.5,"Hz"],["slap","Blade slap",0,100,1,"%"],["thumpHz","Slap pitch (0 = 78 Hz)",0,150,1,"Hz"],["harm","Rotor harmonics",0,100,1,"%"],["tandem","Second rotor (tandem)",0,100,1,"%"],["drone","Low rumble",0,100,1,"%"],
+  ["buzz","Engine / tail-rotor buzz",0,100,1,"%"],["turbine","Turbine whine",0,100,1,"%"],["whineHz","Whine pitch (0 = auto)",0,3000,1,"Hz"],["whine2","Whine 2nd harmonic",0,100,1,"%"],["wind","Airflow noise",0,100,1,"%"],
   ["chop","Voice chop",0,100,1,"%"],["level","Background level",0,100,1,"%"],["wobble","RPM wobble",0,100,1,"%"]];
 var tuned; try { tuned = JSON.parse(store.get("tuned", "{}")) || {}; } catch(e){ tuned = {}; }
 function bgParams(kind, type){
@@ -908,9 +908,9 @@ renderSrc(); renderLeft();
 /* ---------- Background settings files ---------- */
 var PARAM_HELP = { rate: "main pulse, Hz (rotor blade-pass, or prop/engine rate)", slap: "blade slap thump, 0-100", tandem: "second rotor thump (Chinook), 0-100",
   drone: "low rumble, 0-100", buzz: "engine / tail-rotor buzz, 0-100", buzzMult: "buzz pitch = rate x this", beat: "second engine detune, Hz (twins)",
-  turbine: "turbine whine, 0-100", wind: "airflow noise, 0-100", chop: "voice chop, 0-100", level: "background level under the voice, 0-100", wobble: "rpm wobble, 0-100" };
-var PARAM_ORDER = ["rate","slap","tandem","drone","buzz","buzzMult","beat","turbine","wind","chop","level","wobble"];
-var PARAM_RANGE = { rate: [6,140], buzzMult: [0.25,10], beat: [0,5] };
+  turbine: "turbine whine, 0-100", whineHz: "whine pitch, Hz (0 = automatic)", whine2: "whine 2nd harmonic, 0-100", thumpHz: "blade slap pitch, Hz (0 = 78)", harm: "rotor harmonics, 0-100", wind: "airflow noise, 0-100", chop: "voice chop, 0-100", level: "background level under the voice, 0-100", wobble: "rpm wobble, 0-100" };
+var PARAM_ORDER = ["rate","slap","thumpHz","harm","tandem","drone","buzz","buzzMult","beat","turbine","whineHz","whine2","wind","chop","level","wobble"];
+var PARAM_RANGE = { rate: [6,140], buzzMult: [0.25,10], beat: [0,5], whineHz: [0,3000], thumpHz: [0,150] };
 var KIND_WORD = { op: "OP", heli: "HELI", ga: "GA", airline: "AIRLINE" };
 Object.assign(PARAM_HELP, { hiss: "static / hiss, 0-100", clicks: "PTT click volume, 0-100", tail: "squelch tail, 0-100", beepVol: "beep volume, 0-100",
   beepChance: "chance of a beep on each message, 0-100", beepHz: "beep pitch, Hz", beepPos: "beep at: 0 start, 1 end, 2 both", distort: "distortion, 0-100",
@@ -986,7 +986,8 @@ function bgSamples(len, sr, p, rand){
   var out = new Float32Array(len);
   var phase = 0, prevPhase = 0, bPh = 0, bPh2 = 0, tPh = 0, tPh2 = 0;
   var brown = 0, lp = 0, wlp = 0, slapEnv = 0, slapPh = 0, s2Env = 0, s2Ph = 0, tandem = (p.tandem || 0) / 100;
-  var wob = p.wobble / 100 * 0.025, buzzF = p.rate * p.buzzMult, turbF = 1850 + Math.min(p.rate, 40) * 12;
+  var wob = p.wobble / 100 * 0.025, buzzF = p.rate * p.buzzMult, turbF = p.whineHz || (1850 + Math.min(p.rate, 40) * 12);
+  var thumpF = p.thumpHz || 78, harm = (p.harm || 0) / 100, hPh = 0, whine2 = (p.whine2 || 0) / 100;
   for (var i = 0; i < len; i++){
     var t = i / sr, w = 1 + wob * Math.sin(2 * Math.PI * 0.23 * t) + wob * 0.5 * Math.sin(2 * Math.PI * 0.071 * t + 1);
     phase += p.rate * w / sr;
@@ -995,7 +996,7 @@ function bgSamples(len, sr, p, rand){
     prevPhase = phase;
     var frac = phase - Math.floor(phase), n = rand() * 2 - 1;
     slapEnv *= Math.exp(-1 / (sr * (0.018 + 0.25 / p.rate)));
-    slapPh += 2 * Math.PI * 78 / sr;
+    slapPh += 2 * Math.PI * thumpF / sr;
     var slap = slapEnv * (0.9 * Math.sin(slapPh) + 0.45 * n);
     if (tandem){ s2Env *= Math.exp(-1 / (sr * (0.022 + 0.25 / p.rate))); s2Ph += 2 * Math.PI * 62 / sr; slap += s2Env * (0.9 * Math.sin(s2Ph) + 0.5 * n); }
     brown = 0.995 * brown + 0.06 * n; lp += (brown - lp) * 0.05;
@@ -1006,11 +1007,13 @@ function bgSamples(len, sr, p, rand){
     var buzz = (f1 * 2 - 1) * 0.5 + Math.sin(2 * Math.PI * bPh * 2) * 0.25;
     if (p.beat) buzz = buzz * 0.6 + ((f2 * 2 - 1) * 0.5 + Math.sin(2 * Math.PI * bPh2 * 2) * 0.25) * 0.6;
     tPh += turbF / sr; tPh2 += turbF * 1.004 / sr;
-    var turb = Math.sin(2 * Math.PI * tPh) * 0.5 + Math.sin(2 * Math.PI * tPh2) * 0.3;
+    var turb = Math.sin(2 * Math.PI * tPh) * 0.5 + Math.sin(2 * Math.PI * tPh2) * 0.3 + (whine2 ? Math.sin(4 * Math.PI * tPh) * 0.5 * whine2 : 0);
+    var rh = 0;
+    if (harm){ hPh += p.rate * w / sr; for (var k = 2; k <= 12; k++) rh += Math.sin(2 * Math.PI * hPh * k + k) / k; rh *= am; }
     wlp += (n - wlp) * 0.35;
     var wind = wlp * (0.8 + 0.2 * am);
     out[i] = slap * p.slap / 100 * 1.1 + drone * p.drone / 100 * 1.3 + buzz * p.buzz / 100 * 0.13
-           + turb * p.turbine / 100 * 0.07 + wind * p.wind / 100 * 0.35;
+           + turb * p.turbine / 100 * 0.07 + wind * p.wind / 100 * 0.35 + rh * harm * 0.25;
   }
   return out;
 }

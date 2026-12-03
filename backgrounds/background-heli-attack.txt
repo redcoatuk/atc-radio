@@ -1,16 +1,22 @@
 # ATC Radio background settings
 # Edit the numbers, then use Load settings in the app.
+# Attack (Apache) - fitted to a real Apache cockpit recording:
+# rotor 19.5 Hz blade-pass, gearbox/turbine whine 506 Hz + 1011 Hz harmonic.
 aircraft = HELI [Attack]
 
-rate = 19           # main pulse, Hz (rotor blade-pass, or prop/engine rate)
-slap = 70           # blade slap thump, 0-100
+rate = 19.5         # main pulse, Hz (rotor blade-pass, or prop/engine rate)
+slap = 75           # blade slap thump, 0-100
+thumpHz = 120       # blade slap pitch, Hz (0 = 78)
+harm = 0            # rotor harmonics, 0-100
 tandem = 0          # second rotor thump (Chinook), 0-100
-drone = 70          # low rumble, 0-100
-buzz = 40           # engine / tail-rotor buzz, 0-100
-buzzMult = 4.6      # buzz pitch = rate x this
+drone = 46          # low rumble, 0-100
+buzz = 100          # engine / tail-rotor buzz, 0-100
+buzzMult = 7.4      # buzz pitch = rate x this
 beat = 0            # second engine detune, Hz (twins)
-turbine = 25        # turbine whine, 0-100
-wind = 45           # airflow noise, 0-100
+turbine = 100       # turbine whine, 0-100
+whineHz = 506       # whine pitch, Hz (0 = automatic)
+whine2 = 100        # whine 2nd harmonic, 0-100
+wind = 100          # airflow noise, 0-100
 chop = 35           # voice chop, 0-100
 level = 60          # background level under the voice, 0-100
 wobble = 15         # rpm wobble, 0-100
