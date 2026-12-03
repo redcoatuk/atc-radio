@@ -63,6 +63,28 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
 .topbar h1{margin:0}
 .helpbtn{background:#eef2fa;color:var(--txt);border:1px solid var(--edge);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;white-space:nowrap}
+#cue{display:none;position:fixed;inset:0;background:#eef2fa;overflow-y:auto;z-index:35;padding:0 14px 90px;-webkit-overflow-scrolling:touch}
+#cue.open{display:block}
+#cue.open + #stopAll{display:none!important}
+#cue .cuebar{position:sticky;top:0;z-index:2;background:#0033a0;color:#fff;margin:0 -14px 12px;padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#cue .cuebar h2{margin:0 auto 0 0;font-size:16px;letter-spacing:.08em}
+#cue .cuebar .btn{margin:0;padding:12px 18px;font-size:16px;font-weight:700}
+#cue .cuebar select{width:auto;padding:10px}
+#cue .cnext{background:#fff;color:#0033a0;border-color:#fff}
+#cue .cstop{background:#c0262c;color:#fff;border-color:#c0262c}
+#cue .cgrp{font-weight:700;color:#0033a0;font-size:14px;letter-spacing:.06em;text-transform:uppercase;margin:16px 0 8px}
+#cue .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+#cue .tile{position:relative;text-align:left;background:#fff;border:2px solid var(--edge);border-radius:12px;padding:12px 12px 30px;min-height:118px;font:inherit;color:var(--txt);cursor:pointer;overflow:hidden}
+#cue .tile .tx{font-size:16px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#cue .tile .no{font-weight:700;color:#0033a0;margin-right:4px}
+#cue .tile .who{position:absolute;left:12px;right:62px;bottom:8px;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cue .tile.done{opacity:.55}
+#cue .tile.done .no::after{content:" ✓"}
+#cue .tile.next{border-color:#0033a0;box-shadow:0 0 0 2px #0033a0 inset}
+#cue .tile.live{border-color:#c0262c;background:#fff3f3;opacity:1}
+#cue .tile .pg{position:absolute;left:0;bottom:0;height:5px;background:#c0262c;width:0}
+#cue .tile .cd{position:absolute;right:12px;bottom:7px;font-weight:700;color:#c0262c;font-size:15px}
+#cue .tile .wait{color:#b26a00}
 #help{display:none;position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:50;padding:16px 16px 60px;-webkit-overflow-scrolling:touch}
 #help.open{display:block}
 #help .in{max-width:760px;margin:0 auto}
@@ -301,6 +323,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
   <div class="tabs" id="plTabs"></div>
   <div class="plctl">
     <button type="button" class="btn go" id="plPlay">Play all</button>
+    <button type="button" class="btn go" id="cueOpen">▦ Cue board</button>
     <button type="button" class="btn" id="plSave">Save Playlist MP3</button>
     <button type="button" class="btn" id="plLoad">Load text file</button>
     <button type="button" class="btn" id="plMp3">Load MP3s</button>
@@ -417,6 +440,17 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 </div>
 
 
+<div id="cue" role="dialog" aria-label="Cue board">
+  <div class="cuebar">
+    <h2>▦ CUE BOARD</h2>
+    <select id="cueTab" aria-label="Show"></select>
+    <button type="button" class="btn cnext" id="cueNext">▶ Next</button>
+    <button type="button" class="btn cstop" id="cueStop">■ Stop</button>
+    <button type="button" class="btn" id="cueReset">↺ Reset ticks</button>
+    <button type="button" class="btn" id="cueClose">✕ Close</button>
+  </div>
+  <div id="cueBody"></div>
+</div>
 <button type="button" id="stopAll" aria-label="Stop playing">■ STOP</button>
 <div id="help" role="dialog" aria-label="Help"><div class="in">
 <div class="hhead"><h2>Help</h2><button type="button" class="helpbtn" id="helpClose">✕ Close</button></div>
@@ -453,6 +487,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <li><b>⬇ Save MP3</b> (on the Transmit row of each panel) saves the message in that box straight to a file. If you've already prepared, transmitted or added it, the same audio is saved with no extra credits; otherwise it's made first.</li>
 <li><b>Prepare</b> (next to Transmit) makes the message — voice and radio effect — without playing anything. It then sits in the player, ready to listen to, save, or add to the playlist with no extra credits. The button shows <b>✓ Prepared</b> until you change the message.</li>
 <li><b>🎤 Dictate:</b> tap it next to ✕ Clear and speak. Your words appear in the message box at the cursor as you talk. Tap again to stop, edit if needed, then Prepare or Transmit. It uses the browser's speech service (Microsoft in Edge, Google in Chrome, Apple on the iPad), so don't dictate anything sensitive. If the button doesn't work on the iPad, use the 🎤 on the on-screen keyboard instead.</li>
+<li><b>▦ Cue board</b> (next to Play all in the playlist) shows every playlist message as a big button, grouped by your playlist groups. Tap a button to play it at once; tap it again to stop. The playing button turns red with a countdown, so you know when to release the mic. Played buttons get a ✓, and the blue-edged one is next: <b>▶ Next</b> (or the Space bar on a keyboard) plays it. Use the menu to show only one transmitter, <b>↺ Reset ticks</b> to start again, and <b>✕ Close</b> (or Esc) to go back. Prepare messages first: ones marked “not prepared” are made when tapped, which takes a few seconds and uses credits.</li>
 <li><b>Callsigns:</b> above each message box, pick a callsign and type its number (for example Panther + 8-2), then tap <b>⇤ Start</b>, <b>⌶ Cursor</b> or <b>End ⇥</b> to put it in the message. Stations such as Middle Wallop Tower never get a number. Pick <b>+ New…</b> in the number menu to add a number. Whatever you last chose or used moves to the top of its list. Tap <b>✎</b> to edit the callsigns, stations and numbers, or use <b>Callsigns &amp; numbers</b> near the bottom of the page to set them up for a mission and <b>Save list</b> / <b>Load list</b> as a text file. ATC, Operator, Helicopter, General aviation and Airline each keep their own list and number.</li>
 <li>Type the message as you'd write it (<b>✕ Clear message</b> empties the box), for example <code>Army 123, descend 2000 ft, QNH 1013</code>. The line underneath shows exactly what will be said.</li>
 <li>Choose the <b>voice</b> in the menu next to the buttons. Operator, ATC, Helicopter, General aviation and Airline each remember their own voice until you change it.</li>
@@ -1848,6 +1883,77 @@ function isHdr(it){ return it && it.g != null; }
 function kindOf(it){ return isHdr(it) ? "section" : it.f ? "file" : it.fx ? "fx" : it.b && it.b.kind ? it.b.kind : "atc"; }
 // Messages (never section headings) visible in the current tab
 function visibleIdx(){ var out = []; pl().forEach(function(it, i){ if (!isHdr(it) && (plTab === "all" || kindOf(it) === plTab)) out.push(i); }); return out; }
+/* ---------- Cue board: big one-tap buttons for every prepared playlist message ---------- */
+var cueDone = {}, cueLive = null, cueLast = -1, cueOrder = [];
+(function(){ var s = $("cueTab"); TABS.forEach(function(t){ var o = document.createElement("option"); o.value = t[0]; o.textContent = t[0] === "all" ? "All messages" : t[1]; s.appendChild(o); }); s.value = store.get("cueTab", "all"); })();
+function cueWho(it){
+  if (it.f) return "File"; if (it.fx) return "Effect";
+  var k = kindOf(it), lab = (TABS.filter(function(t){ return t[0] === k; })[0] || ["", ""])[1];
+  return (it.v ? vname(it.v) + " · " : "") + lab + (it.b && it.b.type ? " · " + it.b.type : "") + (it.k ? "" : " · not prepared");
+}
+function cueRender(){
+  var body = $("cueBody"), p = pl(), tab = $("cueTab").value, grp = null, grid = null, n = 0;
+  body.innerHTML = ""; cueOrder = [];
+  var next = cueNextIdx();
+  p.forEach(function(it, i){
+    if (isHdr(it)){ grp = it.g; grid = null; return; }
+    if (tab !== "all" && kindOf(it) !== tab) return;
+    if (!grid){
+      if (grp != null || n === 0){ var g = document.createElement("div"); g.className = "cgrp"; g.textContent = grp != null ? grp : "Messages"; body.appendChild(g); }
+      grid = document.createElement("div"); grid.className = "cgrid"; body.appendChild(grid);
+    }
+    n++; cueOrder.push(i);
+    var b = document.createElement("button"); b.type = "button"; b.className = "tile"; b.dataset.i = i;
+    if (cueDone[it.k || it.t]) b.classList.add("done");
+    if (i === next) b.classList.add("next");
+    if (cueLive === i) b.classList.add("live");
+    b.innerHTML = '<div class="tx"><span class="no"></span></div><div class="who"></div><div class="pg"></div><div class="cd"></div>';
+    b.querySelector(".no").textContent = n;
+    b.querySelector(".tx").appendChild(document.createTextNode(it.t));
+    b.querySelector(".who").textContent = cueWho(it);
+    if (!it.k && !it.fx) b.querySelector(".who").classList.add("wait");
+    b.addEventListener("click", function(){ cueFire(i); });
+    grid.appendChild(b);
+  });
+  if (!n) body.innerHTML = '<p class="hint" style="font-size:15px;margin-top:20px">No messages in this view. Add messages to the playlist (Prepare, then + Add to playlist, or Load text file), then open the cue board again.</p>';
+}
+function cueNextIdx(){
+  var p = pl(), tab = $("cueTab").value, list = [];
+  p.forEach(function(it, i){ if (!isHdr(it) && (tab === "all" || kindOf(it) === tab)) list.push(i); });
+  var k = list.indexOf(cueLast);
+  return k >= 0 ? (list[k + 1] != null ? list[k + 1] : -1) : (list[0] != null ? list[0] : -1);
+}
+function cueFire(i){
+  var it = pl()[i]; if (!it) return;
+  if (cueLive === i && anyPlaying()){ stopAll(); return; }
+  if (anyPlaying()) stopAll();
+  cueLive = i; cueLast = i; cueDone[it.k || it.t] = 1; cueRender();
+  playItem(it).then(function(ok){ if (ok === false){ cueLive = null; cueRender(); } });
+}
+$("cueOpen").addEventListener("click", function(){ unlockAudio(); cueRender(); $("cue").classList.add("open"); document.body.style.overflow = "hidden"; });
+function cueClose(){ $("cue").classList.remove("open"); document.body.style.overflow = ""; }
+$("cueClose").addEventListener("click", cueClose);
+$("cueStop").addEventListener("click", function(){ stopAll(); cueLive = null; cueRender(); });
+$("cueNext").addEventListener("click", function(){ var n = cueNextIdx(); if (n < 0){ status("End of the cue board. Tap ↺ Reset ticks to start again.", "ok"); return; } cueFire(n); });
+$("cueReset").addEventListener("click", function(){ cueDone = {}; cueLast = -1; cueRender(); });
+$("cueTab").addEventListener("change", function(){ store.set("cueTab", this.value); cueRender(); });
+(function(){
+  var pl0 = $("player");
+  pl0.addEventListener("timeupdate", function(){
+    if (cueLive == null || !$("cue").classList.contains("open")) return;
+    var t = document.querySelector('#cue .tile.live'); if (!t || !pl0.duration || !isFinite(pl0.duration)) return;
+    t.querySelector(".pg").style.width = (100 * pl0.currentTime / pl0.duration) + "%";
+    t.querySelector(".cd").textContent = Math.max(0, pl0.duration - pl0.currentTime).toFixed(1) + " s";
+  });
+  ["ended", "pause", "emptied"].forEach(function(ev){ pl0.addEventListener(ev, function(){ if (cueLive != null && (pl0.ended || pl0.paused)){ cueLive = null; if ($("cue").classList.contains("open")) cueRender(); } }); });
+})();
+document.addEventListener("keydown", function(e){
+  if (!$("cue").classList.contains("open")) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) return;
+  if (e.key === " " || e.key === "Enter" || e.key === "ArrowRight"){ e.preventDefault(); $("cueNext").click(); }
+  else if (e.key === "Escape" && !anyPlaying()) cueClose();
+});
+
 /* ---------- Sections ---------- */
 function newId(){ return "s" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
 function secRange(p, hi){ var e = hi + 1; while (e < p.length && !isHdr(p[e])) e++; return [hi, e]; } // [heading, end)
