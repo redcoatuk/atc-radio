@@ -107,6 +107,15 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 .abbr input.s{flex:1}
 .abbr button{background:transparent;border:0;color:var(--dim);font-size:16px;padding:4px 8px}
 .addpl.prep.ready{background:#e6f4ea;border-color:#2e7d32;color:#1b5e20}
+.cbx{margin-top:16px;padding-top:12px;border-top:1px solid var(--edge)}
+.cbrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#f7f9fd;border:1px solid var(--edge);border-radius:8px;padding:8px 10px;margin-bottom:6px}
+.cbrow b{min-width:150px}
+.cbrow select{width:auto;padding:5px;font-size:13px}
+.cbrow input[type=range]{width:110px}
+.cbrow .cbon{display:flex;align-items:center;gap:4px;font-size:13px}
+.cbrow .x{background:transparent;border:0;color:var(--dim);font-size:15px;margin-left:auto}
+.cbbadge{display:none;font-size:12px;font-weight:600;color:#a4161a;background:#fdecec;border:1px solid #f3b8ba;border-radius:999px;padding:3px 9px;align-self:center}
+.cbbadge.on{display:inline-block}
 .btn.go{background:linear-gradient(#1f5bd1,#0033a0);border-color:#00287d;color:#fff;font-weight:600}
 .linkbtn{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;text-decoration:underline;padding:4px}
 details summary{cursor:pointer;color:var(--dim);font-size:14px}
@@ -163,6 +172,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
     <button class="addpl prep" id="atcPrep" type="button" title="Make the MP3 without playing it">Prepare</button>
     <button class="addpl" id="atcAdd" type="button">+ Add to playlist</button>
     <select class="vsel" id="atcVoice" aria-label="ATC voice"></select>
+    <span class="cbbadge" id="cbBadgeL" title="Battle sounds will be mixed under this speaker"></span>
   </div>
 </div>
 <div class="head" id="acPanel">
@@ -192,6 +202,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
     <button class="addpl prep" id="prep" type="button" title="Make the MP3 without playing it">Prepare</button>
     <button class="addpl" id="addpl" type="button">+ Add to playlist</button>
     <select class="vsel" id="voiceSlot" aria-label="Voice"></select>
+    <span class="cbbadge" id="cbBadgeR" title="Battle sounds will be mixed under this speaker"></span>
   </div>
 </div>
 </div>
@@ -257,6 +268,16 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
     <button type="button" class="addpl" id="fxAdd">+ Add to playlist</button>
   </div>
   <div class="hint" id="fxMsg" style="margin-top:8px">Each one is made fresh, so no two are exactly alike.</div>
+
+  <div class="cbx">
+    <label style="margin-top:0">Battle sounds under a speaker</label>
+    <div class="hint" style="margin-bottom:8px">Pick a voice and that speaker's <b>Transmit</b>, <b>Prepare</b> and <b>+ Add to playlist</b> get the effect underneath, heard through their own radio, starting and stopping with their transmission. Tick or untick <b>On</b> to switch it for that speaker.</div>
+    <div class="row" style="gap:8px;align-items:center">
+      <select id="cbVoice" style="width:auto;padding:7px" aria-label="Voice"></select>
+      <button type="button" class="btn" id="cbAdd" style="margin-top:0">+ Add speaker</button>
+    </div>
+    <div id="cbList" style="margin-top:8px"></div>
+  </div>
 </details></div>
 
 <div class="cols">
@@ -425,7 +446,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <p>Open <b>Mixer</b> above the Transmit button to set the balance. ATC, Helicopter, General aviation and Airline each keep their own mixer settings, which stay until you change them; the mixer shows the settings for whoever is selected. It sets the balance of each new message: <b>Voice</b>, <b>Aircraft background</b>, <b>Radio static &amp; crackle</b> and <b>Squelch clicks</b>. 100% is normal, 200% is double, 0% turns that part off. The finished MP3 is always brought up to full loudness, so the mixer changes the balance between the parts, not the overall volume. Messages already made keep their mix; make them again to change it. <b>▶ Test background</b> also follows the mixer.</p>
 
 <h3 id="h-fx">Battlefield effects</h3>
-<p>Tap <b>Battlefield effects</b> to open the panel; tap it again to fold it away. Choose an <b>Effect</b> (machine-gun fire, 30 mm cannon fire, explosions, or a mixed battle), a <b>Distance</b>, a <b>Length</b> and an <b>Intensity</b>. <b>▶ Preview</b> plays one; <b>+ Add to playlist</b> makes one and adds it. Tick <b>Heard over the radio</b> for it to sound like it's coming through a transmission. Effects use no ElevenLabs credits, each one is a fresh variation, and they appear in the playlist's <b>Common</b> and <b>Effects</b> tabs. In a text file, a line like <code>FX: cannon near 6s 70% radio</code> adds an effect; leave out what you don't need.</p>
+<p>Tap <b>Battlefield effects</b> to open the panel; tap it again to fold it away. Choose an <b>Effect</b> (machine-gun fire, 30 mm cannon fire, explosions, or a mixed battle), a <b>Distance</b>, a <b>Length</b> and an <b>Intensity</b>. <b>▶ Preview</b> plays one; <b>+ Add to playlist</b> makes one and adds it. Tick <b>Heard over the radio</b> for it to sound like it's coming through a transmission. Effects use no ElevenLabs credits, each one is a fresh variation, and they appear in the playlist's <b>Common</b> and <b>Effects</b> tabs. <b>Battle sounds under a speaker:</b> choose a voice and tap <b>+ Add speaker</b>; that voice's messages then have the chosen effect, distance, intensity and level mixed underneath, through their radio. Untick <b>On</b> to switch it off for that speaker, or <b>✕</b> to remove them. A red ⚔ badge next to the voice menu shows when it's on. If you change only the effects on a message you've already made this session, the voice isn't fetched again, so no extra credits are used. In a text file, a line like <code>FX: cannon near 6s 70% radio</code> adds an effect; leave out what you don't need.</p>
 
 <h3 id="h-hist">History</h3>
 <p>Every message you make is listed, newest first (up to 50). <b>Use</b> puts it back in the box to edit, <b>Transmit</b> sends it again, <b>+ Playlist</b> adds it, <b>✕</b> removes it. <b>Save as text</b> saves the list; <b>Clear all</b> needs two taps.</p>
@@ -1088,7 +1109,7 @@ if (store.get("opmerge", "") !== "1"){ // the operator's chosen role becomes the
   store.set("vsel_op", String(si >= 0 ? si : 0)); store.set("opmerge", "1");
 }
 store.set("slots_uk", JSON.stringify(slots));
-function saveSlots(){ store.set("slots_uk", JSON.stringify(slots)); renderVoices(); }
+function saveSlots(){ store.set("slots_uk", JSON.stringify(slots)); renderVoices(); if (typeof renderCombat === "function" && $("cbList")) try { renderCombat(); } catch(e){} }
 function renderVoices(){
   var g = $("vgrid"); g.innerHTML = "";
   slots.forEach(function(id, i){
@@ -1380,6 +1401,51 @@ $("fxAdd").addEventListener("click", function(){
   .then(function(){ btn.disabled = false; });
 });
 
+/* ---------- Battle sounds under a speaker (per voice) ---------- */
+var combat; try { combat = JSON.parse(store.get("combat", "{}")) || {}; } catch(e){ combat = {}; }
+function combatFor(vid){ var c = combat[vid]; return c && c.on ? c : null; }
+function saveCombat(){ store.set("combat", JSON.stringify(combat)); renderCombat(); }
+function renderCombat(){
+  var sel = $("cbVoice"), keep = sel.value;
+  sel.innerHTML = slots.map(function(id, i){ return '<option value="' + id + '"></option>'; }).join("");
+  slots.forEach(function(id, i){ sel.options[i].textContent = (i + 1) + " · " + vfull(id) + (combat[id] ? "  (set)" : ""); });
+  if (keep) sel.value = keep;
+  var box = $("cbList"); box.innerHTML = "";
+  var ids = Object.keys(combat);
+  if (!ids.length){ var hh = document.createElement("div"); hh.className = "hint"; hh.textContent = "No speakers yet."; box.appendChild(hh); }
+  ids.forEach(function(id){
+    var c = combat[id], r = document.createElement("div"); r.className = "cbrow";
+    var nm = document.createElement("b"); var si = slots.indexOf(id); nm.textContent = vfull(id) + (si >= 0 ? " (" + (si + 1) + ")" : "");
+    var onl = document.createElement("label"); onl.className = "cbon"; var on = document.createElement("input"); on.type = "checkbox"; on.checked = !!c.on; onl.appendChild(on); onl.appendChild(document.createTextNode("On"));
+    on.addEventListener("change", function(){ c.on = this.checked; saveCombat(); });
+    var ty = document.createElement("select"); [["mg","Machine-gun fire"],["cannon","Cannon fire"],["explosion","Explosions"],["battle","Mixed battle"]].forEach(function(o){ var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; ty.appendChild(op); }); ty.value = c.type;
+    ty.addEventListener("change", function(){ c.type = this.value; saveCombat(); });
+    var di = document.createElement("select"); ["near","medium","far"].forEach(function(o){ var op = document.createElement("option"); op.value = o; op.textContent = o[0].toUpperCase() + o.slice(1); di.appendChild(op); }); di.value = c.dist;
+    di.addEventListener("change", function(){ c.dist = this.value; saveCombat(); });
+    var mk = function(label, key, min, max){ var l = document.createElement("label"); l.className = "cbon"; l.appendChild(document.createTextNode(label + " ")); var rg = document.createElement("input"); rg.type = "range"; rg.min = min; rg.max = max; rg.step = 5; rg.value = c[key]; rg.title = label + " " + c[key] + "%"; rg.addEventListener("change", function(){ c[key] = +this.value; this.title = label + " " + this.value + "%"; saveCombat(); }); l.appendChild(rg); return l; };
+    var x = document.createElement("button"); x.type = "button"; x.className = "x"; x.textContent = "✕"; x.title = "Remove this speaker";
+    x.addEventListener("click", function(){ delete combat[id]; saveCombat(); });
+    [nm, onl, ty, di, mk("Intensity", "int", 10, 100), mk("Level", "level", 0, 150), x].forEach(function(e){ r.appendChild(e); });
+    box.appendChild(r);
+  });
+  updateCombatBadges();
+}
+function updateCombatBadges(){
+  [["cbBadgeL", function(){ return leftVid(); }], ["cbBadgeR", function(){ return curVid(); }]].forEach(function(b){
+    var c = combatFor(b[1]()), el = $(b[0]);
+    el.classList.toggle("on", !!c); el.textContent = c ? "⚔ " + ({ mg: "Machine gun", cannon: "Cannon", explosion: "Explosions", battle: "Battle" })[c.type] + ", " + c.dist : "";
+  });
+}
+$("cbAdd").addEventListener("click", function(){
+  var id = $("cbVoice").value; if (!id) return;
+  if (!combat[id]) combat[id] = { on: true, type: $("fxType").value || "battle", dist: fxDist || "medium", int: +$("fxInt").value || 50, level: 60 };
+  else combat[id].on = true;
+  saveCombat();
+});
+["atcVoice", "voiceSlot"].forEach(function(id){ $(id).addEventListener("change", updateCombatBadges); });
+$("leftSeg").addEventListener("click", updateCombatBadges); $("srcSeg").addEventListener("click", updateCombatBadges);
+renderCombat();
+
 /* ---------- Playlist ---------- */
 function pl(){
   var p; try { p = JSON.parse(store.get("playlist", "[]")); } catch(e){ p = []; }
@@ -1434,7 +1500,7 @@ function addPl(text, vid, bg, btn, errNote){
       var item = { t: text, k: r.key, v: r.vid, b: r.bg, c: r.cost || 0 }; if (errNote) item.e = errNote;
       plAdd(item); ok = true;
       addRecent(text);
-      status("Added to playlist, MP3 ready: " + fileName(text) + (r.fresh ? " · used " + fmtCr(r.cost, r.exact) : " · no extra credits"), "ok");
+      status("Added to playlist, MP3 ready: " + fileName(text) + (r.fresh ? costText(r) : " · no extra credits"), "ok");
     });
   }).catch(function(err){ status(err.message || String(err), "err"); })
   .then(function(){ adding = false; btn.disabled = false; return ok; });
@@ -1671,6 +1737,7 @@ function usageAdd(n, exact){
   var d = new Date().toDateString(); if (usage.day !== d){ usage.day = d; usage.today = 0; }
   usage.today += n; usage.total += n; usage.last = n; usage.exact = exact; store.set("usage", JSON.stringify(usage)); renderUsage();
 }
+function costText(r){ return r.cost ? " · used " + fmtCr(r.cost, r.exact) : " · no extra credits (voice reused)"; }
 function fmtCr(n, exact){ return (exact ? "" : "≈") + Math.round(n).toLocaleString("en-GB") + " credit" + (Math.round(n) === 1 ? "" : "s"); }
 function renderUsage(){
   var d = new Date().toDateString(); if (usage.day !== d){ usage.day = d; usage.today = 0; }
@@ -1735,6 +1802,16 @@ function radioize(voice, opts){
   // --- mic: voice (chopped by the rotor/engine) plus the aircraft background
   var src = ctx.createBufferSource(); src.buffer = voice;
   var mic = ctx.createGain(), bgp = opts.bg ? bgParams(opts.bg.kind, opts.bg.type) : null;
+  if (opts.combat){
+    var cbc = opts.combat, cb0 = Math.floor((pre - 0.06) * sr), cb1 = Math.floor((pre + voice.duration + 0.12) * sr);
+    var cdry = fxDry({ type: cbc.type, len: (cb1 - cb0) / sr + 0.4, int: cbc.int, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0 }, sr, cb1 - cb0);
+    var cbb = ctx.createBuffer(1, len, sr), cbd = cbb.getChannelData(0), fade = Math.floor(0.03 * sr);
+    for (var ci = 0; ci < cdry.length && cb0 + ci < len; ci++){ var fe = Math.min(1, ci / fade, (cdry.length - ci) / fade); cbd[cb0 + ci] = cdry[ci] * fe; }
+    var cbs = ctx.createBufferSource(); cbs.buffer = cbb;
+    var cdist = { near: [9000, 1], medium: [4200, 0.7], far: [1500, 0.45] }[cbc.dist] || [4200, 0.7];
+    var cbg = ctx.createGain(); cbg.gain.value = (cbc.level / 100) * 0.55 * cdist[1];
+    chain([cbs, biquad(ctx, "lowpass", cdist[0], 0.7), cbg, mic]); cbs.start(0);
+  }
   var mk = opts.bg && opts.bg.kind ? opts.bg.kind : "atc", mg = function(k){ return mixG(k, mk); };
   if (bgp && !isOp){
     var cb = ctx.createBuffer(1, len, sr); cb.getChannelData(0).set(chopSamples(len, sr, bgp));
@@ -1853,7 +1930,8 @@ function unlockAudio(){ try { audioCtx = audioCtx || new (window.AudioContext ||
 function settingsKey(t, vid, bg){
   var mm = mixFor(bg && bg.kind ? bg.kind : "atc"), mx = MIX.map(function(m){ return mm[m[0]]; }).join(",");
   var b = bg && bg.kind !== "atc" ? bg.kind + ":" + bg.type + ":" + JSON.stringify(bgParams(bg.kind, bg.type)) : "atc";
-  return [t, abbrSig(), $("niner").checked, signal, $("static").value, $("crackle").value, $("speed").value, vid, $("model").value, b, mx].join("|");
+  var cb = combatFor(vid); cb = cb ? [cb.type, cb.dist, cb.int, cb.level].join(":") : "";
+  return [t, abbrSig(), $("niner").checked, signal, $("static").value, $("crackle").value, $("speed").value, vid, $("model").value, b, mx, cb].join("|");
 }
 function play(blob, text){
   lastBlob = blob; lastName = fileName(text);
@@ -1877,7 +1955,7 @@ function prepare(text, vid, bg, btn){
   return generate(text, vid, bg).then(function(r){
     loadOnly(r.blob, text);
     btn.textContent = "✓ Prepared"; btn.classList.add("ready");
-    status("Prepared " + fileName(text) + (r.fresh ? " · used " + fmtCr(r.cost, r.exact) : " · no credits used") + " — nothing played. Tap ▶ on the player to listen, Save MP3, or + Add to playlist (no extra credits).", "ok");
+    status("Prepared " + fileName(text) + (r.fresh ? costText(r) : " · no credits used") + " — nothing played. Tap ▶ on the player to listen, Save MP3, or + Add to playlist (no extra credits).", "ok");
     return true;
   }).catch(function(err){ btn.textContent = "Prepare"; status(err.message || String(err), "err"); return false; })
   .then(function(ok){ btn.disabled = false; return ok; });
@@ -1940,6 +2018,7 @@ function idbDel(k){ return tx("readwrite", function(s){ s.delete(k); }).catch(fu
 function idbKeys(){ return tx("readonly", function(s){ return s.getAllKeys(); }).then(function(k){ return k || []; }, function(){ return []; }); }
 
 // Make (or reuse) the MP3 for a message. Resolves {key, blob, fresh}; throws on error.
+var ttsCache = {}; // voice audio already fetched this session (so changing effects doesn't cost credits)
 function generate(text, vid, bg){
   vid = vid || curVid(); bg = bg || curBg();
   var key = settingsKey(text, vid, bg);
@@ -1950,15 +2029,18 @@ function generate(text, vid, bg){
     if (!$("apiKey").value.trim()){ $("setup").open = true; throw new Error("Add your ElevenLabs API key in Setup first."); }
     store.set("key", $("apiKey").value.trim());
     status("Getting " + vname(vid) + "'s voice…", "ok");
-    return tts(toSpoken(text, $("niner").checked), vid).then(function(ab){
+    var spoken = toSpoken(text, $("niner").checked), tk = [spoken, vid, $("model").value, $("speed").value].join("|");
+    var getVoice = ttsCache[tk] ? Promise.resolve(ttsCache[tk].slice(0)) : tts(spoken, vid).then(function(ab){ ttsCache[tk] = ab.slice(0); return ab; });
+    var reused = !!ttsCache[tk];
+    return getVoice.then(function(ab){
       status("Adding the radio effect…", "ok");
       return new Promise(function(res, rej){ audioCtx.decodeAudioData(ab, res, function(){ rej(new Error("Couldn't decode the audio from ElevenLabs.")); }); });
     }).then(function(voice){
-      return radioize(voice, { signal: signal, static: +$("static").value, crackle: +$("crackle").value, bg: bg });
+      return radioize(voice, { signal: signal, static: +$("static").value, crackle: +$("crackle").value, bg: bg, combat: combatFor(vid) });
     }).then(function(buf){
       status("Encoding MP3…", "ok");
       var blob = toMp3(buf); cache[key] = blob;
-      var exact = lastTtsCost != null, cost = exact ? lastTtsCost : estimateCredits(text);
+      var exact = reused || lastTtsCost != null, cost = reused ? 0 : exact ? lastTtsCost : estimateCredits(text);
       costByKey[key] = cost; try { store.set("costs", JSON.stringify(costByKey)); } catch(e){}
       usageAdd(cost, exact);
       return { key: key, blob: blob, fresh: true, vid: vid, bg: bg, cost: cost, exact: exact };
