@@ -463,7 +463,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <li><b>Save all</b> saves every MP3 in the tab, numbered in order. <b>Save as text</b> saves the tab as a text file.</li>
 <li><b>Groups</b> collect messages under a heading, for example “Departure” or “Contact”. Tap <b>+ Group</b>, type its name, and use <b>New messages go to</b> to choose which group new messages land in. Each heading has <b>▶ Play group</b>, <b>▾ / ▸</b> to fold it away, buttons to move the whole group, and <b>✕</b> to remove the heading (its messages stay). To move a message to another group, use the <b>Group:</b> menu on that message. To move several at once, tick them, choose the group in <b>Move to</b> and tap <b>Move</b> (<b>Select all</b> ticks every message). On the Common tab, <b>↑ / ↓</b> on a message also moves it across a heading into the next group, and <b>⤒ / ⤓</b> move it to the top or bottom of its group. In a text file, a line starting <code>## </code> starts a new group.</li>
 <li><b>Play in your own order:</b> on the Common tab, tick messages in the order you want them played. Each ticked message shows its place (①, ②, ③…). The tick box on a group heading adds that whole group in one go, so you can tick “Arrival” then “Departure” to play those groups in that order. Then tap <b>▶ Play in this order</b> in the bar above the playlist. Nothing is moved; <b>Clear selection</b> starts again.</li>
-<li><b>Saving MP3s:</b> <b>⬇</b> on a playlist message saves that one; <b>⬇ Save group MP3</b> on a group heading saves the whole group; <b>Save Playlist MP3</b> saves every message in the open tab. In History, <b>⬇ Save MP3</b> saves one message and <b>Save all MP3 files</b> saves the lot. Files saved together are numbered in order, starting <b>P</b> for playlist (e.g. <code>P01_…</code>, or <code>P-Departure-01_…</code> for a group) and <b>H</b> for history (<code>H01_…</code>). Playlist messages are already saved, so they never cost credits; a History message that isn't in the playlist and hasn't been made this session is made again with ElevenLabs, and the app tells you the cost first.</li>
+<li><b>Saving MP3s:</b> <b>⬇</b> on a playlist message saves that one; <b>⬇ Save group MP3</b> on a group heading saves the whole group; <b>Save Playlist MP3</b> saves every message in the open tab. In History, <b>⬇ Save MP3</b> saves one message and <b>Save all MP3 files</b> saves the lot. Files saved together are numbered in order, starting <b>P</b> for playlist (e.g. <code>P01_…</code>, or <code>P-Departure-01_…</code> for a group) and <b>H</b> for history (<code>H01_…</code>). Every file name includes the speaker, e.g. <code>P01_Andrew_army-123-cleared-to-land.mp3</code>. Playlist messages are already saved, so they never cost credits; a History message that isn't in the playlist and hasn't been made this session is made again with ElevenLabs, and the app tells you the cost first.</li>
 <li><b>Load MP3s</b> adds one or more audio files of your own (MP3, WAV, M4A…), and <b>Load folder</b> (on a computer) adds every audio file in a folder, in name order. They all go into a group called <b>Files</b>, created if it isn't there, and also show in the <b>Files</b> tab. They're stored on this device, play like any other message, never use credits, and can be moved, grouped and saved with <b>Save all</b>. They're left out of <b>Save as text</b>, because a text file can't hold audio. On the iPad, use Load MP3s and select several files at once.</li>
 <li>Playlist MP3s are kept on the device, so playing them never uses credits.</li>
 </ul>
@@ -1660,7 +1660,7 @@ function renderPl(){
     if (hid) return;
     var r = row(it.f ? "File: " + it.t + "  ♪" : it.fx ? "Effect: " + it.t + "  ♪" : (it.v ? vname(it.v) + " · " + bgLabel(it.b) + ": " : "") + it.t + (it.k ? "  ♪" : "") + (it.c ? "  · " + Math.round(it.c) + " cr" : "") + (it.e ? "  ⚠ " + it.e : ""), [
       ["Play", "go", plRunning ? null : function(){ playItem(it); }],
-      ["⬇", "", function(){ saveOne(itemBlob(it), it.t, ""); }, "Save MP3"],
+      ["⬇", "", function(){ saveOne(itemBlob(it), it.t, "", it.f || it.fx ? null : it.v); }, "Save MP3"],
       ["⤒", "", (plTab === "all" ? !(i === 0 || isHdr(p[i - 1])) : pos > 0) && !plRunning ? function(){ movePlEnd(i, true); } : null, plTab === "all" ? "Move to top of group" : "Move to top"],
       ["↑", "", (plTab === "all" ? i > 0 : pos > 0) && !plRunning ? function(){ movePl(i, -1); } : null, "Move up"],
       ["↓", "", (plTab === "all" ? i < p.length - 1 : i !== lastMsg) && !plRunning ? function(){ movePl(i, 1); } : null, "Move down"],
@@ -1962,9 +1962,12 @@ function toMp3(buf){
 
 /* ---------- Transmit ---------- */
 var lastBlob = null, lastName = "atc.mp3", audioCtx = null;
-function fileName(text){
+// File names start with the speaker's name, e.g. "Andrew_army-123-cleared-to-land.mp3"
+function fileName(text, vid){
   var slug = text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "message";
-  return "atc_" + slug + ".mp3";
+  if (vid === undefined && typeof recentMeta !== "undefined" && recentMeta[text]) vid = recentMeta[text].v;
+  var who = vid ? vname(vid).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") : "";
+  return (who ? who + "_" : "") + slug + ".mp3";
 }
 
 var cache = {};
@@ -2345,7 +2348,7 @@ $("save").addEventListener("click", function(){
 });
 /* ---------- Saving MP3s (single, group, playlist, history) ---------- */
 function extFor(b){ var t = (b && b.type) || ""; return /wav/.test(t) ? ".wav" : /mp4|m4a|aac/.test(t) ? ".m4a" : /ogg/.test(t) ? ".ogg" : ".mp3"; }
-function baseName(text){ return fileName(text).replace(/\.mp3$/, ""); }
+function baseName(text, vid){ return fileName(text, vid).replace(/\.mp3$/, ""); }
 // Get the audio for a playlist item: saved copy first, otherwise make it again
 function itemBlob(it){
   return (it.k ? (cache[it.k] ? Promise.resolve(cache[it.k]) : idbGet(it.k)) : Promise.resolve(null)).then(function(b){
@@ -2370,24 +2373,24 @@ function saveBatch(items, prefix, btn, what){
   status("Gathering " + items.length + " MP3" + (items.length === 1 ? "" : "s") + "…", "ok");
   var out = [];
   return items.reduce(function(chain, x, i){
-    return chain.then(function(){ return x.get().then(function(b){ out.push({ b: b, n: prefix + String(i + 1).padStart(2, "0") + "_" + baseName(x.t) + extFor(b) }); }); });
+    return chain.then(function(){ return x.get().then(function(b){ out.push({ b: b, n: prefix + String(i + 1).padStart(2, "0") + "_" + baseName(x.t, x.v) + extFor(b) }); }); });
   }, Promise.resolve()).then(function(){ return saveOut(out, out.length + " " + what); })
   .catch(function(err){ status(err.message || String(err), "err"); })
   .then(function(){ if (btn) btn.disabled = false; });
 }
-function saveOne(blobP, text, prefix){
+function saveOne(blobP, text, prefix, vid){
   folderReady();
-  return blobP.then(function(b){ return saveOut([{ b: b, n: prefix + baseName(text) + extFor(b) }], "“" + text.slice(0, 40) + (text.length > 40 ? "…" : "") + "”"); })
+  return blobP.then(function(b){ return saveOut([{ b: b, n: prefix + baseName(text, vid) + extFor(b) }], "“" + text.slice(0, 40) + (text.length > 40 ? "…" : "") + "”"); })
     .catch(function(err){ status(err.message || String(err), "err"); });
 }
 $("plSave").addEventListener("click", function(){
   var all = pl(), items = visibleIdx().map(function(i){ return all[i]; });
-  saveBatch(items.map(function(it){ return { t: it.t, get: function(){ return itemBlob(it); } }; }), "P", this, "playlist MP3s");
+  saveBatch(items.map(function(it){ return { t: it.t, v: it.f || it.fx ? null : it.v, get: function(){ return itemBlob(it); } }; }), "P", this, "playlist MP3s");
 });
 function saveGroup(hi){
   var p = pl(), r = secRange(p, hi), name = p[hi].g.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "Group";
   var items = p.slice(r[0] + 1, r[1]).filter(function(it){ return !isHdr(it); });
-  saveBatch(items.map(function(it){ return { t: it.t, get: function(){ return itemBlob(it); } }; }), "P-" + name + "-", null, "MP3s from “" + p[hi].g + "”");
+  saveBatch(items.map(function(it){ return { t: it.t, v: it.f || it.fx ? null : it.v, get: function(){ return itemBlob(it); } }; }), "P-" + name + "-", null, "MP3s from “" + p[hi].g + "”");
 }
 // History keeps the voice and transmitter each message was last made with
 var recentMeta; try { recentMeta = JSON.parse(store.get("recentMeta", "{}")) || {}; } catch(e){ recentMeta = {}; }
