@@ -398,7 +398,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <p>Your key, history, playlist and settings are kept on that device only. The iPad and the PC each have their own.</p>
 
 <h3 id="h-op">Operator (command post)</h3>
-<p>In the left panel, choose <b>Operator</b> for command post radio traffic. The Operator uses the same voice list as everyone else. Slots 16–20 start as the soldiers: Paisley (Scottish NCO), Frederick (Surrey officer), Germain (deadpan German), Chad (Texas) and Timothy (upper-class officer), and Peter (Geordie) is slot 11. Change any slot in the Voices section. These come from the ElevenLabs Voice Library and may need adding to your account first.</p>
+<p>In the left panel, choose <b>Operator</b> for command post radio traffic. The Operator uses the same voice list as everyone else. Slots 16–20 start as the soldiers: Paisley (Scottish NCO), Frederick (Surrey officer), Germain (deadpan German), Chad (Texas) and Timothy (upper-class officer), and Peter (Geordie) is slot 11. Change any slot in the Voices section. These come from the ElevenLabs Voice Library and may need adding to your account first. Slots 21 onwards hold your own designed voices (marked ★), which are saved in your ElevenLabs account.</p>
 <p>Operator messages use a military radio sound instead of the airband one. Pick a radio: <b>Tactical VHF</b>, <b>HF long range</b> (more hiss and fading) or <b>Secure net</b> (a sync beep on almost every call). <b>Fine-tune this radio</b> sets the static, PTT click and squelch tail volumes, the beep's volume, pitch, position and how often it happens, plus distortion, bandwidth and fading. <b>▶ Test background</b> plays the radio on its own. The Operator has its own mixer and playlist tab. In text files use <b>OP:</b>, for example <code>18 OP: Hello all callsigns, this is Zero, radio check, over</code>.</p>
 
 <h3 id="h-panels">ATC and aircraft panels</h3>
@@ -1091,7 +1091,8 @@ var VOICES = [
   ["lrivmCHEM3HUU4GFbeDS","Catherine (female, South East)","lib"],["o3VmAbShcfeiya1jsTgE","Maria (female, Yorkshire)","lib"],["nVNTDFWUnYkCOXkCfwNc","Ria (female)","lib"],
   ["KpKlC1Ey74H3XPtTv7nv","Evie (female)","lib"],["S4nguEX1VTAu3fNbnGzT","Mel (female)","lib"]
 ];
-var SLOT_COUNT = 20;
+var MY_VOICES = VOICES.filter(function(v){ return v[1].charAt(0) === "★"; }).map(function(v){ return v[0]; });
+var BASE_SLOTS = 20, SLOT_COUNT = BASE_SLOTS + MY_VOICES.length; // your own ★ voices get slots of their own after slot 20
 var DEFAULT_SLOTS = ["jR6tjweqjDI3m7B2nd5t","ADiBuAJLjbCYBDa6dn3u","RKCbSROXui75bk1SVpy8","JBFqnCBsd6RMkjVDRZzb","Xb7hH8MSUJpSbSDYk0k2","pFZP5JQG7iQjIQuC4Bku",
   "FsY3t3YA9ltjMFWmaPL5","7uDxvtPDB7zMehaRUyXh","OnQdvQKEr4UNRtg1mSrF","TPUi6gooK5NpdW7dzjMJ","xg0VZEBjTXUQKKWLnC3h","EvfUC5EzfWjmoPWebkXG",
   "m3ERpbBFjTAqD5PJozID","ZPscCHzkUPfwf2Lb8iTN","qAtYOmlVJr5GOmbSSoQ7",
@@ -1132,16 +1133,18 @@ function randomSlots(){
 var slots; try { slots = JSON.parse(store.get("slots_uk", "null")); } catch(e){ slots = null; }
 if (!slots || slots.length < 8) slots = DEFAULT_SLOTS.slice();
 if (slots[7] === "CHsGFh1S1CR2UcoErJDe") slots[7] = "FsY3t3YA9ltjMFWmaPL5";
-if (slots.length < SLOT_COUNT){
+if (slots.length < BASE_SLOTS){
   // Was 8 slots: the untouched old set becomes the new 15; otherwise keep the user's choices and add the new regional voices
   var OLD8 = ["jR6tjweqjDI3m7B2nd5t","ADiBuAJLjbCYBDa6dn3u","RKCbSROXui75bk1SVpy8","JBFqnCBsd6RMkjVDRZzb","onwK4e9ZLuTAKqWW03F9","Xb7hH8MSUJpSbSDYk0k2","pFZP5JQG7iQjIQuC4Bku","FsY3t3YA9ltjMFWmaPL5"];
   if (slots.join() === OLD8.join()) slots = DEFAULT_SLOTS.slice(0, 15);
   if (slots.length < 15) DEFAULT_SLOTS.slice(0, 15).forEach(function(id){ if (slots.length < 15 && slots.indexOf(id) < 0) slots.push(id); });
-  opSlots.forEach(function(id){ if (slots.length < SLOT_COUNT && slots.indexOf(id) < 0) slots.push(id); }); // the operator's own voices join the list
-  DEFAULT_SLOTS.forEach(function(id){ if (slots.length < SLOT_COUNT && slots.indexOf(id) < 0) slots.push(id); });
+  opSlots.forEach(function(id){ if (slots.length < BASE_SLOTS && slots.indexOf(id) < 0) slots.push(id); }); // the operator's own voices join the list
+  DEFAULT_SLOTS.forEach(function(id){ if (slots.length < BASE_SLOTS && slots.indexOf(id) < 0) slots.push(id); });
 }
 slots = slots.map(function(id){ if (DANIELS.indexOf(id) < 0) return id; var r = DEFAULT_SLOTS.filter(function(d){ return slots.indexOf(d) < 0; })[0] || "7uDxvtPDB7zMehaRUyXh"; return r; });
 // One voice list for everyone: the operator's own voices join the list (slots 16–20)
+while (slots.length < BASE_SLOTS) slots.push(VOICES[slots.length % VOICES.length][0]);
+MY_VOICES.forEach(function(id){ if (slots.indexOf(id) < 0) slots.push(id); }); // add any new ★ voice of yours to the end of the list
 while (slots.length < SLOT_COUNT) slots.push(VOICES[slots.length % VOICES.length][0]);
 if (store.get("opmerge", "") !== "1"){ // the operator's chosen role becomes the matching slot
   var oi = +store.get("vsel_op", store.get("opSel", "0")), ov = opSlots[oi] || opSlots[0], si = slots.indexOf(ov);
