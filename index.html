@@ -171,6 +171,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
     <button class="ptt" id="atcPtt" type="button">TRANSMIT</button>
     <button class="addpl prep" id="atcPrep" type="button" title="Make the MP3 without playing it">Prepare</button>
     <button class="addpl" id="atcAdd" type="button">+ Add to playlist</button>
+    <button class="addpl" id="atcSave" type="button" title="Save this message as an MP3">⬇ Save MP3</button>
     <select class="vsel" id="atcVoice" aria-label="ATC voice"></select>
     <span class="cbbadge" id="cbBadgeL" title="Battle sounds will be mixed under this speaker"></span>
   </div>
@@ -201,6 +202,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
     <button class="ptt" id="ptt" type="button">TRANSMIT</button>
     <button class="addpl prep" id="prep" type="button" title="Make the MP3 without playing it">Prepare</button>
     <button class="addpl" id="addpl" type="button">+ Add to playlist</button>
+    <button class="addpl" id="acSave" type="button" title="Save this message as an MP3">⬇ Save MP3</button>
     <select class="vsel" id="voiceSlot" aria-label="Voice"></select>
     <span class="cbbadge" id="cbBadgeR" title="Battle sounds will be mixed under this speaker"></span>
   </div>
@@ -411,6 +413,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <h3 id="h-msg">Making a message</h3>
 <ol>
 <li><b>Who is transmitting:</b> ATC, Helicopter, General aviation or Airline. For aircraft, pick the type in the menu below it.</li>
+<li><b>⬇ Save MP3</b> (on the Transmit row of each panel) saves the message in that box straight to a file. If you've already prepared, transmitted or added it, the same audio is saved with no extra credits; otherwise it's made first.</li>
 <li><b>Prepare</b> (next to Transmit) makes the message — voice and radio effect — without playing anything. It then sits in the player, ready to listen to, save, or add to the playlist with no extra credits. The button shows <b>✓ Prepared</b> until you change the message.</li>
 <li>Type the message as you'd write it (<b>✕ Clear message</b> empties the box), for example <code>Army 123, descend 2000 ft, QNH 1013</code>. The line underneath shows exactly what will be said.</li>
 <li>Choose the <b>voice</b> in the menu next to the buttons. Operator, ATC, Helicopter, General aviation and Airline each remember their own voice until you change it.</li>
@@ -2108,6 +2111,18 @@ function transmit(text, vid, bg){
   }).then(function(ok){ btn.disabled = false; return ok; });
 }
 $("addpl").addEventListener("click", function(){ setActive("ac"); addPl($("msg").value); });
+// Save MP3 from a panel: uses the prepared / already-made version if there is one, otherwise makes it first
+function panelSave(text, vid, bg, btn){
+  text = (text || "").trim(); if (!text){ status("Type a message first.", "err"); return; }
+  folderReady(); btn.disabled = true;
+  generate(text, vid, bg).then(function(r){
+    var note = r.fresh ? costText(r) : " · no credits used";
+    return saveOut([{ b: r.blob, n: baseName(text, vid) + ".mp3" }], "“" + fileName(text, vid) + "”").then(function(){ status($("status").textContent + note, "ok"); });
+  }).catch(function(err){ status(err.message || String(err), "err"); })
+  .then(function(){ btn.disabled = false; });
+}
+$("acSave").addEventListener("click", function(e){ e.stopPropagation(); setActive("ac"); panelSave($("msg").value, curVid(), curBg(), this); });
+$("atcSave").addEventListener("click", function(e){ e.stopPropagation(); setActive("atc"); panelSave($("atcMsg").value, leftVid(), leftBg(), this); });
 $("prep").addEventListener("click", function(e){ e.stopPropagation(); setActive("ac"); prepare($("msg").value, curVid(), curBg(), this); });
 $("atcPrep").addEventListener("click", function(e){ e.stopPropagation(); setActive("atc"); prepare($("atcMsg").value, leftVid(), leftBg(), this); });
 // Typing a new message, or changing who/voice, means the prepared MP3 no longer matches
