@@ -119,8 +119,14 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 
 <div class="pair">
 <div class="head" id="atcPanel">
-  <div class="hist-head"><label style="margin:0;font-weight:700;color:var(--amber)">ATC</label>
+  <div class="hist-head"><label style="margin:0;font-weight:700;color:var(--amber)">ATC &amp; operator</label>
     <label class="tog" style="margin:0;font-size:13px"><input type="checkbox" class="mirrorTog"> ⇄ Mirror both boxes</label></div>
+  <label>Who is transmitting</label>
+  <div class="seg" id="leftSeg">
+    <button type="button" data-v="atc" class="on">ATC</button>
+    <button type="button" data-v="op">Operator</button>
+  </div>
+  <div id="opWrap" style="display:none;margin-top:10px"></div>
   <div class="hist-head" style="margin-top:14px"><label for="atcMsg" style="margin:0">Message</label>
     <span><button type="button" class="linkbtn" id="copyToAc">Copy to aircraft →</button> <button type="button" class="linkbtn" id="atcClear">✕ Clear</button></span></div>
   <textarea id="atcMsg" placeholder="Army 123, Middle Wallop Tower, runway 26, cleared to land, wind 240 degrees 10 knots."></textarea>
@@ -130,7 +136,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
     <div class="vgrid" id="mixGridAtc" style="margin-top:6px"></div>
     <div class="row" style="gap:10px;margin-top:8px;align-items:center">
       <button type="button" class="linkbtn" id="mixResetAtc">Reset mixer</button>
-      <span class="hint">Applies to new ATC messages; 100% is normal.</span>
+      <span class="hint">ATC and Operator each keep their own. Applies to new messages; 100% is normal.</span>
     </div>
   </details>
   <div class="pttrow">
@@ -140,31 +146,16 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
   </div>
 </div>
 <div class="head" id="acPanel">
-  <div class="hist-head"><label style="margin:0;font-weight:700;color:var(--amber)">Aircraft &amp; operator</label>
+  <div class="hist-head"><label style="margin:0;font-weight:700;color:var(--amber)">Aircraft</label>
     <label class="tog" style="margin:0;font-size:13px"><input type="checkbox" class="mirrorTog"> ⇄ Mirror both boxes</label></div>
   <label>Who is transmitting</label>
   <div class="seg" id="srcSeg">
-    <button type="button" data-v="op">Operator</button>
     <button type="button" data-v="heli">Helicopter</button>
     <button type="button" data-v="ga">General aviation</button>
     <button type="button" data-v="airline">Airline</button>
   </div>
-  <div id="acWrap" style="display:none;margin-top:10px">
-    <select id="acType" aria-label="Aircraft type"></select>
-    <details id="tune" style="margin-top:8px"><summary id="tuneSum">Fine-tune this aircraft's background</summary>
-      <div class="vgrid" id="tuneGrid" style="margin-top:6px"></div>
-      <div class="row" style="margin-top:10px;gap:10px;align-items:center">
-        <button type="button" class="btn go" id="tuneTest" style="margin-top:0">▶ Test background</button>
-        <label class="tog" style="margin:0"><input type="checkbox" id="tuneStatic"> include radio static</label>
-        <button type="button" class="btn" id="tuneLoad" style="margin-top:0">Load settings</button>
-        <button type="button" class="btn" id="tuneSave" style="margin-top:0">Save settings</button>
-        <input type="file" id="tuneFile" accept=".txt,text/plain" style="display:none">
-        <button type="button" class="linkbtn" id="tuneReset">Reset to the preset</button>
-      </div>
-      <div class="hint" id="tuneMsg" style="margin-top:6px">Plays 5 seconds of this background through the radio, with no voice and no ElevenLabs credits. Move a slider and tap Test again to compare.</div>
-    </details>
-  </div>
-  <div class="hist-head" style="margin-top:14px"><label for="msg" style="margin:0">Message</label><span><button type="button" class="linkbtn" id="copyToAtc">← Copy to ATC</button> <button type="button" class="linkbtn" id="msgClear">✕ Clear</button></span></div>
+  <div id="acWrap" style="margin-top:10px"></div>
+  <div class="hist-head" style="margin-top:14px"><label for="msg" style="margin:0">Message</label><span><button type="button" class="linkbtn" id="copyToAtc">← Copy to ATC / operator</button> <button type="button" class="linkbtn" id="msgClear">✕ Clear</button></span></div>
   <textarea id="msg" placeholder="Cleared to land runway 26, Army 123."></textarea>
   <div class="spoken" id="spoken"></div>
 
@@ -173,7 +164,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
     <div class="vgrid" id="mixGrid" style="margin-top:6px"></div>
     <div class="row" style="gap:10px;margin-top:8px;align-items:center">
       <button type="button" class="linkbtn" id="mixReset">Reset mixer</button>
-      <span class="hint">Remembered separately for Operator, Helicopter, GA and Airline. Applies to new messages; 100% is normal.</span>
+      <span class="hint">Remembered separately for Helicopter, GA and Airline. Applies to new messages; 100% is normal.</span>
     </div>
   </details>
   <div class="pttrow">
@@ -340,11 +331,11 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <p>Your key, history, playlist and settings are kept on that device only. The iPad and the PC each have their own.</p>
 
 <h3 id="h-op">Operator (command post)</h3>
-<p>Choose <b>Operator</b> for command post radio traffic. The voice menu then lists five soldiers: <b>NCO 1</b> (Scottish), <b>NCO 2</b> (Geordie), <b>Officer</b> (Surrey), <b>Foreign</b> (dry, deadpan German accent) and <b>American</b> (Texas drawl). Change who plays each role under <b>Operator voices</b> in the Voices section. These come from the ElevenLabs Voice Library and may need adding to your account first.</p>
+<p>In the left panel, choose <b>Operator</b> for command post radio traffic. The voice menu then lists five soldiers: <b>NCO 1</b> (Scottish), <b>NCO 2</b> (Geordie), <b>Officer</b> (Surrey), <b>Foreign</b> (dry, deadpan German accent) and <b>American</b> (Texas drawl). Change who plays each role under <b>Operator voices</b> in the Voices section. These come from the ElevenLabs Voice Library and may need adding to your account first.</p>
 <p>Operator messages use a military radio sound instead of the airband one. Pick a radio: <b>Tactical VHF</b>, <b>HF long range</b> (more hiss and fading) or <b>Secure net</b> (a sync beep on almost every call). <b>Fine-tune this radio</b> sets the static, PTT click and squelch tail volumes, the beep's volume, pitch, position and how often it happens, plus distortion, bandwidth and fading. <b>▶ Test background</b> plays the radio on its own. The Operator has its own mixer and playlist tab. In text files use <b>OP:</b>, for example <code>3 OP: Hello all callsigns, this is Zero, radio check, over</code>.</p>
 
 <h3 id="h-panels">ATC and aircraft panels</h3>
-<p>The top of the app has two panels side by side: <b>ATC</b> on the left and <b>Aircraft &amp; operator</b> on the right (stacked on a narrow screen). Each has its own message box, voice, <b>Transmit</b> and <b>+ Add to playlist</b>, and its own mixer. Signal, static, crackle, speed and “niner” in <b>Radio settings</b> apply to both. <b>Copy to aircraft →</b> and <b>← Copy to ATC</b> copy a message across, ready to turn into a readback. Tick <b>⇄ Mirror both boxes</b> to keep the two boxes identical as you type. History's <b>Use</b> and <b>Transmit</b> go to whichever panel you last used (it has a blue outline).</p>
+<p>The top of the app has two panels side by side: <b>ATC &amp; operator</b> on the left (choose ATC or Operator) and <b>Aircraft</b> on the right (Helicopter, General aviation or Airline), stacked on a narrow screen. Each has its own message box, voice, <b>Transmit</b> and <b>+ Add to playlist</b>, and its own mixer. Signal, static, crackle, speed and “niner” in <b>Radio settings</b> apply to both. <b>Copy to aircraft →</b> and <b>← Copy to ATC / operator</b> copy a message across, ready to turn into a readback. Tick <b>⇄ Mirror both boxes</b> to keep the two boxes identical as you type. History's <b>Use</b> and <b>Transmit</b> go to whichever panel you last used (it has a blue outline).</p>
 
 <h3 id="h-msg">Making a message</h3>
 <ol>
@@ -426,6 +417,22 @@ Plain lines use the defaults you chose</pre>
 </div></div>
 <script>
 "use strict";
+/* ---------- Fine-tune panels (one per side; L = ATC & operator side) ---------- */
+function tunerHtml(x){
+  return '<select id="acType' + x + '" aria-label="Type"></select>' +
+  '<details id="tune' + x + '" style="margin-top:8px"><summary id="tuneSum' + x + '">Fine-tune</summary>' +
+  '<div class="vgrid" id="tuneGrid' + x + '" style="margin-top:6px"></div>' +
+  '<div class="row" style="margin-top:10px;gap:10px;align-items:center">' +
+  '<button type="button" class="btn go" id="tuneTest' + x + '" style="margin-top:0">▶ Test background</button>' +
+  '<label class="tog" style="margin:0"><input type="checkbox" id="tuneStatic' + x + '"> include radio static</label>' +
+  '<button type="button" class="btn" id="tuneLoad' + x + '" style="margin-top:0">Load settings</button>' +
+  '<button type="button" class="btn" id="tuneSave' + x + '" style="margin-top:0">Save settings</button>' +
+  '<input type="file" id="tuneFile' + x + '" accept=".txt,text/plain" style="display:none">' +
+  '<button type="button" class="linkbtn" id="tuneReset' + x + '">Reset to the preset</button></div>' +
+  '<div class="hint" id="tuneMsg' + x + '" style="margin-top:6px">Plays 5 seconds of this sound through the radio, with no voice and no ElevenLabs credits. Move a slider and tap Test again to compare.</div></details>';
+}
+document.getElementById("acWrap").innerHTML = tunerHtml("");
+document.getElementById("opWrap").innerHTML = tunerHtml("L");
 var $ = function(id){ return document.getElementById(id); };
 var store = {
   get: function(k, d){ try { var v = localStorage.getItem("atc_" + k); return v === null ? d : v; } catch(e){ return d; } },
@@ -443,11 +450,12 @@ var mixes = {};
   try { old = JSON.parse(store.get("mix", "null")); } catch(e){}
   Object.keys(MIX_KINDS).forEach(function(k){ mixes[k] = Object.assign({}, MIX_DEF, old || {}, (saved && saved[k]) || {}); });
 })();
-function mixKind(){ return (typeof srcKind !== "undefined" && srcKind) || store.get("src", "atc"); }
+function mixKind(){ var k = (typeof srcKind !== "undefined" && srcKind) || store.get("src", "heli"); return k === "atc" || k === "op" ? "heli" : k; }
 function mixFor(kind){ return mixes[kind] || mixes.atc; }
 function mixG(k, kind){ var m = mixFor(kind || "atc"); return (m[k] == null ? 100 : m[k]) / 100; }
 function saveMixes(){ store.set("mixes", JSON.stringify(mixes)); }
-function renderMix(){ renderMixUI(mixKind(), "mixGrid", "mixTitle"); renderMixUI("atc", "mixGridAtc", "mixTitleAtc"); }
+function leftK(){ return (typeof leftKind !== "undefined" && leftKind) || (store.get("leftSrc", "atc") === "op" ? "op" : "atc"); }
+function renderMix(){ renderMixUI(mixKind(), "mixGrid", "mixTitle"); renderMixUI(leftK(), "mixGridAtc", "mixTitleAtc"); }
 function renderMixUI(kind, gid, tid){
   var g = $(gid), m = mixFor(kind); g.innerHTML = "";
   $(tid).textContent = "Mixer · " + MIX_KINDS[kind];
@@ -464,7 +472,7 @@ function renderMixUI(kind, gid, tid){
 }
 renderMix();
 $("mixReset").addEventListener("click", function(){ mixes[mixKind()] = Object.assign({}, MIX_DEF); saveMixes(); renderMix(); });
-$("mixResetAtc").addEventListener("click", function(){ mixes.atc = Object.assign({}, MIX_DEF); saveMixes(); renderMix(); });
+$("mixResetAtc").addEventListener("click", function(){ mixes[leftK()] = Object.assign({}, MIX_DEF); saveMixes(); renderMix(); });
 
 /* ---------- Clear message ---------- */
 $("msgClear").addEventListener("click", function(){
@@ -615,33 +623,56 @@ function fillTypes(sel, kind, cur){
   Object.keys(BG[kind]).forEach(function(n){ var o = document.createElement("option"); o.value = n; o.textContent = n; sel.appendChild(o); });
   sel.value = BG[kind][cur] ? cur : firstType(kind);
 }
-var srcKind = store.get("src", "op"), acTypes;
-if (srcKind === "atc"){ srcKind = "op"; store.set("src", "op"); } try { acTypes = JSON.parse(store.get("acTypes", "{}")) || {}; } catch(e){ acTypes = {}; }
-function curBg(){ return { kind: srcKind, type: srcKind === "atc" ? "" : (acTypes[srcKind] || firstType(srcKind)) }; }
+var srcKind = store.get("src", "heli"), acTypes;
+if (srcKind === "atc" || srcKind === "op" || !BG[srcKind]){ srcKind = "heli"; store.set("src", "heli"); }
+var leftKind = store.get("leftSrc", "atc"); if (leftKind !== "op") leftKind = "atc";
+try { acTypes = JSON.parse(store.get("acTypes", "{}")) || {}; } catch(e){ acTypes = {}; }
+function curBg(){ return { kind: srcKind, type: acTypes[srcKind] || firstType(srcKind) }; }
+function leftBg(){ return leftKind === "op" ? { kind: "op", type: acTypes.op || firstType("op") } : { kind: "atc", type: "" }; }
 function bgLabel(b){ if (!b || b.kind === "atc") return "ATC"; return SRC_LABEL[b.kind] + " (" + b.type.replace(/ ?\(.*\)/, "").replace(/-style$/, "") + ")"; }
+var tuners = {};
+function makeTuner(x, getKind){
+  var el = function(id){ return $(id + x); }, T = {};
+  T.kind = getKind;
+  T.render = function(){ var k = getKind(); if (!BG[k]) return; fillTypes(el("acType"), k, acTypes[k]); T.grid(); };
+  T.grid = function(){
+    var g = el("tuneGrid"), k = getKind(); g.innerHTML = ""; if (!BG[k]) return;
+    var type = el("acType").value, key = k + "|" + type, p = bgParams(k, type);
+    el("tuneSum").textContent = k === "op" ? "Fine-tune this radio" : "Fine-tune this aircraft's background";
+    (k === "op" ? TUNE_OP : TUNE).forEach(function(s){
+      var d = document.createElement("div"), l = document.createElement("label"), v = document.createElement("span"), r = document.createElement("input");
+      l.textContent = s[1] + " "; l.appendChild(v); r.type = "range"; r.min = s[2]; r.max = s[3]; r.step = s[4]; r.value = p[s[0]] || 0;
+      var show = function(){ v.textContent = s[6] ? s[6][+r.value] : r.value + " " + s[5]; };
+      r.addEventListener("input", function(){ tuned[key] = tuned[key] || {}; tuned[key][s[0]] = +r.value; store.set("tuned", JSON.stringify(tuned)); show(); });
+      show(); d.appendChild(l); d.appendChild(r); g.appendChild(d);
+    });
+  };
+  T.type = function(){ return el("acType").value; };
+  T.msg = function(t){ el("tuneMsg").textContent = t; };
+  T.el = el;
+  el("acType").addEventListener("change", function(){ acTypes[getKind()] = this.value; store.set("acTypes", JSON.stringify(acTypes)); T.grid(); });
+  el("tuneReset").addEventListener("click", function(){ delete tuned[getKind() + "|" + el("acType").value]; store.set("tuned", JSON.stringify(tuned)); T.grid(); });
+  return T;
+}
 function renderSrc(){
   Array.prototype.forEach.call($("srcSeg").children, function(b){ b.classList.toggle("on", b.dataset.v === srcKind); });
-  $("acWrap").style.display = srcKind === "atc" ? "none" : "";
-  fillTypes($("acType"), srcKind, acTypes[srcKind]);
-  renderTune();
+  tuners.R.render();
 }
-function renderTune(){
-  var g = $("tuneGrid"); g.innerHTML = "";
-  if (srcKind === "atc") return;
-  var type = $("acType").value, key = srcKind + "|" + type, p = bgParams(srcKind, type);
-  $("tuneSum").textContent = srcKind === "op" ? "Fine-tune this radio" : "Fine-tune this aircraft's background";
-  (srcKind === "op" ? TUNE_OP : TUNE).forEach(function(s){
-    var d = document.createElement("div"), l = document.createElement("label"), v = document.createElement("span"), r = document.createElement("input");
-    l.textContent = s[1] + " "; l.appendChild(v); r.type = "range"; r.min = s[2]; r.max = s[3]; r.step = s[4]; r.value = p[s[0]] || 0;
-    var show = function(){ v.textContent = s[6] ? s[6][+r.value] : r.value + " " + s[5]; };
-    r.addEventListener("input", function(){ tuned[key] = tuned[key] || {}; tuned[key][s[0]] = +r.value; store.set("tuned", JSON.stringify(tuned)); show(); });
-    show(); d.appendChild(l); d.appendChild(r); g.appendChild(d);
-  });
+function renderLeft(){
+  Array.prototype.forEach.call($("leftSeg").children, function(b){ b.classList.toggle("on", b.dataset.v === leftKind); });
+  $("opWrap").style.display = leftKind === "op" ? "" : "none";
+  if (leftKind === "op") tuners.L.render();
+}
+tuners.R = makeTuner("", function(){ return srcKind; });
+tuners.L = makeTuner("L", function(){ return "op"; });
+// Switch a side to a kind/type (used by Load settings)
+function applyKindType(kind, type){
+  if (kind === "op"){ leftKind = "op"; store.set("leftSrc", "op"); if (type){ acTypes.op = type; store.set("acTypes", JSON.stringify(acTypes)); } renderLeft(); renderMix(); fillVoiceMenu(); return tuners.L; }
+  srcKind = kind; store.set("src", kind); if (type){ acTypes[kind] = type; store.set("acTypes", JSON.stringify(acTypes)); } renderSrc(); renderMix(); fillVoiceMenu(); return tuners.R;
 }
 $("srcSeg").addEventListener("click", function(e){ if (!e.target.dataset.v) return; srcKind = e.target.dataset.v; store.set("src", srcKind); renderSrc(); renderMix(); fillVoiceMenu(); });
-$("acType").addEventListener("change", function(){ acTypes[srcKind] = this.value; store.set("acTypes", JSON.stringify(acTypes)); renderTune(); });
-$("tuneReset").addEventListener("click", function(){ delete tuned[srcKind + "|" + $("acType").value]; store.set("tuned", JSON.stringify(tuned)); renderTune(); });
-renderSrc();
+$("leftSeg").addEventListener("click", function(e){ if (!e.target.dataset.v) return; leftKind = e.target.dataset.v; store.set("leftSrc", leftKind); renderLeft(); renderMix(); fillVoiceMenu(); });
+renderSrc(); renderLeft();
 
 /* ---------- Background settings files ---------- */
 var PARAM_HELP = { rate: "main pulse, Hz (rotor blade-pass, or prop/engine rate)", slap: "blade slap thump, 0-100", tandem: "second rotor thump (Chinook), 0-100",
@@ -678,47 +709,47 @@ function parseSettings(txt){
   });
   return r;
 }
-$("tuneSave").addEventListener("click", function(){
-  var type = $("acType").value, name = "background-" + KIND_WORD[srcKind].toLowerCase() + "-" + type.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".txt";
-  saveText(settingsText(srcKind, type).replace(/\r\n$/, "").split("\r\n"), name);
+["R", "L"].forEach(function(side){
+  var T = tuners[side], el = T.el;
+  el("tuneSave").addEventListener("click", function(){
+    var k = T.kind(), type = T.type(), name = "background-" + KIND_WORD[k].toLowerCase() + "-" + type.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".txt";
+    saveText(settingsText(k, type).replace(/\r\n$/, "").split("\r\n"), name);
+  });
+  el("tuneLoad").addEventListener("click", function(){ el("tuneFile").value = ""; el("tuneFile").click(); });
+  el("tuneFile").addEventListener("change", function(){
+    var f = this.files && this.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function(){
+      var s = parseSettings(rd.result), n = Object.keys(s.vals).length;
+      if (!n){ T.msg(f.name + " has no settings in it (lines like rate = 22)."); return; }
+      var tgt = s.kind && s.type ? applyKindType(s.kind, s.type) : T;
+      var key = tgt.kind() + "|" + tgt.type();
+      tuned[key] = Object.assign({}, tuned[key] || {}, s.vals); store.set("tuned", JSON.stringify(tuned));
+      tgt.el("tune").open = true; tgt.grid();
+      tgt.msg("Loaded " + n + " settings from " + f.name + " into " + bgLabel({ kind: tgt.kind(), type: tgt.type() }) + ". Tap Test to hear it.");
+    };
+    rd.readAsText(f);
+  });
+  el("tuneTest").addEventListener("click", function(){
+    if (testSrc){ stopTest(); T.msg("Stopped."); return; }
+    unlockAudio();
+    var btn = this, type = T.type(), k = T.kind();
+    btn.disabled = true; T.msg("Rendering " + type + "…");
+    var silent = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 5), audioCtx.sampleRate);
+    var withStatic = el("tuneStatic").checked;
+    radioize(silent, { signal: signal, static: withStatic ? +$("static").value : 0, crackle: withStatic ? +$("crackle").value : 0,
+                       bg: { kind: k, type: type }, silentOk: true, forceBeep: true }).then(function(buf){
+      stopTest();
+      testSrc = audioCtx.createBufferSource(); testSrc.buffer = buf; testSrc.connect(audioCtx.destination);
+      testSrc.onended = function(){ if (testSrc){ testSrc = null; btn.textContent = "▶ Test background"; T.msg("Done. Adjust and test again."); } };
+      testSrc.start(); btn.textContent = "■ Stop";
+      T.msg("Playing " + type + " (" + buf.duration.toFixed(1) + " s)");
+    }).catch(function(e){ T.msg("Couldn't play: " + (e.message || e)); })
+    .then(function(){ btn.disabled = false; });
+  });
 });
-$("tuneLoad").addEventListener("click", function(){ $("tuneFile").value = ""; $("tuneFile").click(); });
-$("tuneFile").addEventListener("change", function(){
-  var f = this.files && this.files[0]; if (!f) return;
-  var rd = new FileReader();
-  rd.onload = function(){
-    var s = parseSettings(rd.result), n = Object.keys(s.vals).length;
-    if (!n){ $("tuneMsg").textContent = f.name + " has no settings in it (lines like rate = 22)."; return; }
-    if (s.kind && s.type && (s.kind !== srcKind || s.type !== $("acType").value)){
-      srcKind = s.kind; store.set("src", srcKind); acTypes[srcKind] = s.type; store.set("acTypes", JSON.stringify(acTypes)); renderSrc(); renderMix();
-    }
-    var key = srcKind + "|" + $("acType").value;
-    tuned[key] = Object.assign({}, tuned[key] || {}, s.vals); store.set("tuned", JSON.stringify(tuned));
-    $("tune").open = true; renderTune();
-    $("tuneMsg").textContent = "Loaded " + n + " settings from " + f.name + " into " + bgLabel({ kind: srcKind, type: $("acType").value }) + ". Tap Test to hear it.";
-  };
-  rd.readAsText(f);
-});
-
 var testSrc = null;
-function stopTest(){ try { if (testSrc) testSrc.stop(); } catch(e){} testSrc = null; $("tuneTest").textContent = "▶ Test background"; }
-$("tuneTest").addEventListener("click", function(){
-  if (testSrc){ stopTest(); $("tuneMsg").textContent = "Stopped."; return; }
-  unlockAudio();
-  var btn = this, type = $("acType").value;
-  btn.disabled = true; $("tuneMsg").textContent = "Rendering " + type + "…";
-  var silent = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 5), audioCtx.sampleRate);
-  var withStatic = $("tuneStatic").checked;
-  radioize(silent, { signal: signal, static: withStatic ? +$("static").value : 0, crackle: withStatic ? +$("crackle").value : 0,
-                     bg: { kind: srcKind, type: type }, silentOk: true, forceBeep: true }).then(function(buf){
-    stopTest();
-    testSrc = audioCtx.createBufferSource(); testSrc.buffer = buf; testSrc.connect(audioCtx.destination);
-    testSrc.onended = function(){ if (testSrc){ testSrc = null; btn.textContent = "▶ Test background"; $("tuneMsg").textContent = "Done. Adjust and test again."; } };
-    testSrc.start(); btn.textContent = "■ Stop";
-    $("tuneMsg").textContent = "Playing " + type + " (" + buf.duration.toFixed(1) + " s)";
-  }).catch(function(e){ $("tuneMsg").textContent = "Couldn't play: " + (e.message || e); })
-  .then(function(){ btn.disabled = false; });
-});
+function stopTest(){ try { if (testSrc) testSrc.stop(); } catch(e){} testSrc = null; $("tuneTest").textContent = "▶ Test background"; $("tuneTestL").textContent = "▶ Test background"; }
 
 function bgSamples(len, sr, p, rand){
   var out = new Float32Array(len);
@@ -837,20 +868,20 @@ function opMenuHtml(){ return opSlots.map(function(id, i){ return '<option value
 function slotMenuHtml(){ return slots.map(function(id, i){ return '<option value="' + i + '">' + (i + 1) + " · " + vname(id) + "</option>"; }).join(""); }
 function fillVoiceMenu(){
   if (typeof slots === "undefined" || !slots || !opSlots) return;
-  var m = $("voiceSlot"), op = srcKind === "op";
-  m.innerHTML = op ? opMenuHtml() : slotMenuHtml();
-  m.value = store.get("vsel_" + srcKind, store.get(op ? "opSel" : "slot", "0"));
-  if (m.selectedIndex < 0) m.value = "0";
-  var a = $("atcVoice"); a.innerHTML = slotMenuHtml(); a.value = store.get("vsel_atc", store.get("slot", "0")); if (a.selectedIndex < 0) a.value = "0";
+  var m = $("voiceSlot");
+  m.innerHTML = slotMenuHtml();
+  m.value = store.get("vsel_" + srcKind, store.get("slot", "0")); if (m.selectedIndex < 0) m.value = "0";
+  var a = $("atcVoice"), op = leftKind === "op";
+  a.innerHTML = op ? opMenuHtml() : slotMenuHtml();
+  a.value = store.get("vsel_" + leftKind, store.get(op ? "opSel" : "slot", "0")); if (a.selectedIndex < 0) a.value = "0";
 }
 renderVoices();
 // The chosen voice is remembered separately for Operator, ATC, Helicopter, GA and Airline
 $("voiceSlot").addEventListener("change", function(){ store.set("vsel_" + srcKind, this.value); });
-$("atcVoice").addEventListener("change", function(){ store.set("vsel_atc", this.value); });
-function atcVid(){ return slots[+$("atcVoice").value] || VOICES[0][0]; }
-var ATC_BG = { kind: "atc", type: "" };
+$("atcVoice").addEventListener("change", function(){ store.set("vsel_" + leftKind, this.value); });
+function leftVid(){ return leftKind === "op" ? (opSlots[+$("atcVoice").value] || opSlots[0]) : (slots[+$("atcVoice").value] || VOICES[0][0]); }
 $("shuffleV").addEventListener("click", function(){ slots = randomSlots(); saveSlots(); });
-function curVid(){ return srcKind === "op" ? (opSlots[+$("voiceSlot").value] || opSlots[0]) : (slots[+$("voiceSlot").value] || VOICES[0][0]); }
+function curVid(){ return slots[+$("voiceSlot").value] || VOICES[0][0]; }
 
 /* ---------- UI state ---------- */
 var signal = store.get("signal", "normal");
@@ -925,7 +956,7 @@ function renderRecent(){
     box.appendChild(row(t, [
       ["Use", "", function(){ useMsg(t); toTop(); (activePanel === "atc" ? $("atcMsg") : $("msg")).focus(); }],
       ["Transmit", "go", function(){ useMsg(t); toTop(); (activePanel === "atc" ? $("atcPtt") : $("ptt")).click(); }],
-      ["+ Playlist", "", function(){ activePanel === "atc" ? addPl(t, atcVid(), ATC_BG, $("atcAdd")) : addPl(t); }],
+      ["+ Playlist", "", function(){ activePanel === "atc" ? addPl(t, leftVid(), leftBg(), $("atcAdd")) : addPl(t); }],
       ["✕", "x", function(){ saveRecent(recent().filter(function(x){ return x !== t; })); }, "Remove"]
     ]));
   });
@@ -1641,10 +1672,10 @@ function transmit(text, vid, bg){
 }
 $("addpl").addEventListener("click", function(){ setActive("ac"); addPl($("msg").value); });
 $("ptt").addEventListener("click", function(){ setActive("ac"); transmit($("msg").value); });
-$("atcAdd").addEventListener("click", function(){ setActive("atc"); addPl($("atcMsg").value, atcVid(), ATC_BG, $("atcAdd")); });
+$("atcAdd").addEventListener("click", function(){ setActive("atc"); addPl($("atcMsg").value, leftVid(), leftBg(), $("atcAdd")); });
 $("atcPtt").addEventListener("click", function(){
   setActive("atc"); var b = $("atcPtt"); b.disabled = true;
-  transmit($("atcMsg").value, atcVid(), ATC_BG).then(function(){ b.disabled = false; });
+  transmit($("atcMsg").value, leftVid(), leftBg()).then(function(){ b.disabled = false; });
 });
 
 /* ---------- Load playlist from a text file ---------- */
@@ -1664,8 +1695,9 @@ $("plFile").addEventListener("change", function(){
       " (" + chars + " characters once numbers are spelled out). ElevenLabs charges about 1 credit per character, less for any already made.";
     $("plReplace").style.display = pl().length ? "" : "none";
     $("plAppend").textContent = pl().length ? "Add to end" : "Make playlist";
-    var fv = $("fVoice"); fv.innerHTML = $("voiceSlot").innerHTML; fv.value = $("voiceSlot").value; fv.dataset.kind = srcKind === "op" ? "op" : "std";
-    $("fSrc").value = srcKind; fillTypes($("fAc"), srcKind, acTypes[srcKind]); $("fAcWrap").style.display = srcKind === "atc" ? "none" : "";
+    var dk = activePanel === "atc" ? leftKind : srcKind, vs = activePanel === "atc" ? $("atcVoice") : $("voiceSlot");
+    var fv = $("fVoice"); fv.innerHTML = vs.innerHTML; fv.value = vs.value; fv.dataset.kind = dk === "op" ? "op" : "std";
+    $("fSrc").value = dk; fillTypes($("fAc"), dk, acTypes[dk]); $("fAcWrap").style.display = dk === "atc" ? "none" : "";
     $("plConfirm").style.display = "";
   };
   r.onerror = function(){ status("Couldn't read that file.", "err"); };
