@@ -101,6 +101,11 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 .head.panel-on{box-shadow:0 0 0 2px #0033a0 !important}
 .rbbox{margin-top:12px;padding:10px;border:1px dashed var(--edge);border-radius:10px}
 .rberr{color:#a4161a;font-weight:600}
+.abbr{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.abbr input{padding:7px 9px}
+.abbr input.a{width:110px;flex:0 0 110px;font-weight:700}
+.abbr input.s{flex:1}
+.abbr button{background:transparent;border:0;color:var(--dim);font-size:16px;padding:4px 8px}
 .btn.go{background:linear-gradient(#1f5bd1,#0033a0);border-color:#00287d;color:#fff;font-weight:600}
 .linkbtn{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;text-decoration:underline;padding:4px}
 details summary{cursor:pointer;color:var(--dim);font-size:14px}
@@ -302,6 +307,21 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 </div>
 
 <div class="head">
+  <details id="abbrBox">
+    <summary class="fxsum"><span class="fxtitle">Abbreviations</span><span class="hint">FL · ft · kts · hdg · rwy…</span></summary>
+    <div class="hint" style="margin:8px 0">Type the short form in any message and the voice says it in full, for example <b>FL3-4-0</b> → “flight level three four zero”. Whole words only; capitals don't matter. The message text itself isn't changed.</div>
+    <div id="abbrList"></div>
+    <div class="row" style="gap:10px;margin-top:8px;align-items:center">
+      <button type="button" class="btn" id="abbrAdd" style="margin-top:0">+ Add abbreviation</button>
+      <button type="button" class="linkbtn" id="abbrReset">Reset to the standard list</button>
+    </div>
+    <label for="abbrTry">Try it</label>
+    <input type="text" id="abbrTry" placeholder="e.g. Army 123, climb FL3-4-0, rwy 26, hdg 270, 15 kts" style="margin-bottom:4px">
+    <div class="spoken" id="abbrSays"></div>
+  </details>
+</div>
+
+<div class="head">
   <details id="setup">
     <summary>Setup</summary>
     <label for="apiKey">ElevenLabs API key</label>
@@ -331,7 +351,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <div class="hhead"><h2>Help</h2><button type="button" class="helpbtn" id="helpClose">✕ Close</button></div>
 <div class="toc">
 <a href="#" data-to="h-start">Getting started</a><a href="#" data-to="h-op">Operator</a><a href="#" data-to="h-panels">Panels</a><a href="#" data-to="h-rb">Readbacks</a><a href="#" data-to="h-msg">Making a message</a><a href="#" data-to="h-words">How numbers are read</a>
-<a href="#" data-to="h-voices">Voices</a><a href="#" data-to="h-bg">Aircraft backgrounds</a><a href="#" data-to="h-mix">Mixer</a><a href="#" data-to="h-fx">Effects</a><a href="#" data-to="h-hist">History</a>
+<a href="#" data-to="h-voices">Voices</a><a href="#" data-to="h-abbr">Abbreviations</a><a href="#" data-to="h-bg">Aircraft backgrounds</a><a href="#" data-to="h-mix">Mixer</a><a href="#" data-to="h-fx">Effects</a><a href="#" data-to="h-hist">History</a>
 <a href="#" data-to="h-pl">Playlist</a><a href="#" data-to="h-txt">Text files</a><a href="#" data-to="h-save">Saving files</a>
 <a href="#" data-to="h-cost">Credits</a><a href="#" data-to="h-fix">Troubleshooting</a></div>
 
@@ -375,6 +395,9 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <li><code>runway 27L</code> → “runway two seven left”</li>
 <li>Other numbers digit by digit: <code>214</code> → “two one four”. Tick <b>Say niner</b> for “niner”.</li>
 </ul>
+
+<h3 id="h-abbr">Abbreviations</h3>
+<p>Open <b>Abbreviations</b> (below Voices) to list short forms the voice should say in full: <b>FL</b> → flight level, <b>ft</b> → feet, <b>kts</b> → knots, <b>hdg</b> → heading, <b>rwy</b> → runway and more. Change any of them, tap <b>+ Add abbreviation</b> for your own, or <b>✕</b> to remove one. They match whole words, ignore capitals and work with numbers straight after, so <b>FL3-4-0</b> is said “flight level three four zero”. Use <b>Try it</b> to hear how a line will be read. Only the speech changes; the message text stays as typed.</p>
 
 <h3 id="h-voices">Voices</h3>
 <p>The <b>Voices</b> section has eight slots, all British voices. Change any slot, or tap <b>Shuffle</b> to fill slots 2–8 at random. The first seven in each list are already in your ElevenLabs account; “Voice Library” ones may need adding in ElevenLabs first (Voice Library › search the name › Add). The app tells you if one isn't available.</p>
@@ -678,10 +701,26 @@ function freqWords(f, niner){
   if (!dec) dec = "0";
   return digits(p[0], niner) + " decimal " + digits(dec, niner);
 }
+/* ---------- Abbreviations (said in full) ---------- */
+var ABBR_DEF = [["FL","flight level"],["ft","feet"],["kts","knots"],["kt","knots"],["hdg","heading"],["rwy","runway"],["twy","taxiway"],
+  ["freq","frequency"],["alt","altitude"],["hPa","hectopascals"],["nm","nautical miles"],["POB","persons on board"],["RTB","return to base"],
+  ["approx","approximately"],["vis","visibility"],["wx","weather"],["hldg","holding"],["hp","holding point"]];
+var abbrs; try { abbrs = JSON.parse(store.get("abbrs", "null")); } catch(e){ abbrs = null; }
+if (!Array.isArray(abbrs)) abbrs = ABBR_DEF.map(function(x){ return x.slice(); });
+function abbrSig(){ return abbrs.map(function(x){ return x[0] + "=" + x[1]; }).join(";"); }
+function escRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+function expandAbbr(t){
+  // longest first, so "kts" wins over "kt"
+  abbrs.filter(function(x){ return x[0] && x[1]; }).sort(function(a, b){ return b[0].length - a[0].length; }).forEach(function(x){
+    var re = new RegExp("(^|[^A-Za-z])" + escRe(x[0].trim()) + "(?=[^A-Za-z]|$)", "gi");
+    t = t.replace(re, function(m, pre, off, all){ var next = all.charAt(off + m.length); return pre + x[1] + (/[\d-]/.test(next) ? " " : ""); });
+  });
+  return t;
+}
 function toSpoken(text, niner){
-  var t = " " + text.replace(/\b(tousand|towsand|thousnd|thosand|thousan)\b/gi, "thousand") + " ";
-  // Flight levels: FL120, FL 120
-  t = t.replace(/\bFL\s?(\d{2,3})\b/gi, function(_, d){ return "flight level " + digits(d, niner); });
+  var t = " " + expandAbbr(text.replace(/\b(tousand|towsand|thousnd|thosand|thousan)\b/gi, "thousand")) + " ";
+  // Flight levels: FL120, FL 120, FL3-4-0, flight level 3-4-0
+  t = t.replace(/\b(?:FL|flight level)\s?(\d(?:-?\d){1,2})\b/gi, function(_, d){ return "flight level " + digits(d.replace(/-/g, ""), niner); });
   // Frequencies: 126.700, 118.025
   t = t.replace(/\b(1[1-3]\d)\.(\d{1,3})\b/g, function(m){ return freqWords(m, niner); });
   // Altitudes with unit, or after "altitude": 2500 ft, 3,000 feet
@@ -932,6 +971,30 @@ function chopSamples(len, sr, p, pre){
   for (var i = 0; i < len; i++){ ph += p.rate / sr; var f = ph - Math.floor(ph); c[i] = 1 - d * Math.pow(Math.sin(Math.PI * f), p.rate > 40 ? 2 : 6); }
   return c;
 }
+
+/* ---------- Abbreviations window ---------- */
+function saveAbbr(){ store.set("abbrs", JSON.stringify(abbrs)); renderSpoken(); abbrTry(); }
+function renderAbbr(){
+  var box = $("abbrList"); box.innerHTML = "";
+  abbrs.forEach(function(x, i){
+    var r = document.createElement("div"); r.className = "abbr";
+    var a = document.createElement("input"); a.className = "a"; a.value = x[0]; a.placeholder = "e.g. FL"; a.setAttribute("aria-label", "Abbreviation");
+    var arrow = document.createElement("span"); arrow.textContent = "→"; arrow.className = "hint";
+    var s = document.createElement("input"); s.className = "s"; s.value = x[1]; s.placeholder = "said as, e.g. flight level"; s.setAttribute("aria-label", "Said as");
+    var del = document.createElement("button"); del.type = "button"; del.textContent = "✕"; del.title = "Remove";
+    a.addEventListener("input", function(){ abbrs[i][0] = this.value.trim(); saveAbbr(); });
+    s.addEventListener("input", function(){ abbrs[i][1] = this.value; saveAbbr(); });
+    del.addEventListener("click", function(){ abbrs.splice(i, 1); saveAbbr(); renderAbbr(); });
+    r.appendChild(a); r.appendChild(arrow); r.appendChild(s); r.appendChild(del); box.appendChild(r);
+  });
+}
+function abbrTry(){ var v = $("abbrTry").value.trim(); $("abbrSays").textContent = v ? "Says: " + toSpoken(v, $("niner").checked) : ""; }
+$("abbrAdd").addEventListener("click", function(){ abbrs.push(["", ""]); renderAbbr(); var ins = $("abbrList").querySelectorAll("input.a"); ins[ins.length - 1].focus(); });
+$("abbrReset").addEventListener("click", function(){ abbrs = ABBR_DEF.map(function(x){ return x.slice(); }); saveAbbr(); renderAbbr(); });
+$("abbrTry").addEventListener("input", abbrTry);
+$("abbrBox").open = store.get("abbrOpen", "0") === "1";
+$("abbrBox").addEventListener("toggle", function(){ store.set("abbrOpen", this.open ? "1" : "0"); });
+renderAbbr();
 
 /* ---------- Voices ---------- */
 // British voices. "lib" ones come from the ElevenLabs Voice Library and may need adding to your account first.
@@ -1735,7 +1798,7 @@ function unlockAudio(){ try { audioCtx = audioCtx || new (window.AudioContext ||
 function settingsKey(t, vid, bg){
   var mm = mixFor(bg && bg.kind ? bg.kind : "atc"), mx = MIX.map(function(m){ return mm[m[0]]; }).join(",");
   var b = bg && bg.kind !== "atc" ? bg.kind + ":" + bg.type + ":" + JSON.stringify(bgParams(bg.kind, bg.type)) : "atc";
-  return [t, $("niner").checked, signal, $("static").value, $("crackle").value, $("speed").value, vid, $("model").value, b, mx].join("|");
+  return [t, abbrSig(), $("niner").checked, signal, $("static").value, $("crackle").value, $("speed").value, vid, $("model").value, b, mx].join("|");
 }
 function play(blob, text){
   lastBlob = blob; lastName = fileName(text);
