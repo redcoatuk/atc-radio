@@ -299,7 +299,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 
 <div class="head">
   <div class="hist-head"><label>Voices</label><button type="button" class="linkbtn" id="shuffleV">Shuffle</button></div>
-  <div class="hint" style="margin:4px 0 10px">All British. The top seven are already in your ElevenLabs account; Voice Library ones may need adding there first (Voice Library › search the name › Add). Pick who speaks with the menu next to Transmit. In a text file you can start a line with a voice number and/or who is speaking, e.g. <b>2: …</b>, <b>1 ATC: …</b>, <b>4 HELI: …</b>.</div>
+  <div class="hint" style="margin:4px 0 10px">All British, with regional accents (Northern Irish, Scottish, Welsh, Geordie, Yorkshire, Scouse, London, West Country…). The top six are already in your ElevenLabs account; Voice Library ones may need adding there first (Voice Library › search the name › Add). Pick who speaks with the menu next to Transmit. In a text file you can start a line with a voice number and/or who is speaking, e.g. <b>2: …</b>, <b>1 ATC: …</b>, <b>4 HELI: …</b>.</div>
   <div class="vgrid" id="vgrid"></div>
   <label style="margin-top:18px">Operator voices (command post)</label>
   <div class="hint" style="margin-bottom:8px">Used when Operator is selected. In a text file, <b>1 OP:</b> to <b>5 OP:</b> picks these.</div>
@@ -401,7 +401,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <p>Open <b>Abbreviations</b> (below Voices) to list short forms the voice should say in full: <b>FL</b> → flight level, <b>ft</b> → feet, <b>kts</b> → knots, <b>hdg</b> → heading, <b>rwy</b> → runway and more. Change any of them, tap <b>+ Add abbreviation</b> for your own, or <b>✕</b> to remove one. They match whole words, ignore capitals and work with numbers straight after, so <b>FL3-4-0</b> is said “flight level three four zero”. Use <b>Try it</b> to hear how a line will be read. Only the speech changes; the message text stays as typed.</p>
 
 <h3 id="h-voices">Voices</h3>
-<p>The <b>Voices</b> section has eight slots, all British voices. Change any slot, or tap <b>Shuffle</b> to fill slots 2–8 at random. The first seven in each list are already in your ElevenLabs account; “Voice Library” ones may need adding in ElevenLabs first (Voice Library › search the name › Add). The app tells you if one isn't available.</p>
+<p>The <b>Voices</b> section has fifteen slots of British voices, including Northern Irish (John), Scottish (Graeme), Welsh (Craig), Geordie (Peter), Yorkshire (Ryan), Scouse (Matthew Paul), London (Simon) and North West (Andrew). Change any slot, or tap <b>Shuffle</b> to fill slots 2–15 at random. In text files, <b>1:</b> to <b>15:</b> picks a slot. The first seven in each list are already in your ElevenLabs account; “Voice Library” ones may need adding in ElevenLabs first (Voice Library › search the name › Add). The app tells you if one isn't available.</p>
 
 <h3 id="h-bg">Aircraft backgrounds</h3>
 <p>Pilot messages get the sound of their aircraft under the voice, only while the mic is keyed. ATC messages have no background.</p>
@@ -1008,17 +1008,25 @@ renderAbbr();
 /* ---------- Voices ---------- */
 // British voices. "lib" ones come from the ElevenLabs Voice Library and may need adding to your account first.
 var VOICES = [
-  ["jR6tjweqjDI3m7B2nd5t","Andrew"],["ADiBuAJLjbCYBDa6dn3u","Bob Velvet"],["RKCbSROXui75bk1SVpy8","Shaun (hint of West Country)"],
-  ["JBFqnCBsd6RMkjVDRZzb","George"],["onwK4e9ZLuTAKqWW03F9","Daniel (broadcaster)"],["Xb7hH8MSUJpSbSDYk0k2","Alice (female)"],
-  ["pFZP5JQG7iQjIQuC4Bku","Lily (female)"],
-  ["FsY3t3YA9ltjMFWmaPL5","Emily (female, Surrey)","lib"],["CHsGFh1S1CR2UcoErJDe","Jamie","lib"],["KTGs4eAh7Cq96ke9BQfP","Hayden (RP)","lib"],["J9gbaR3XWZq9razzBxca","Grant (deep)","lib"],
-  ["BrWYb3gAm0zrex67Ybdq","Michael","lib"],["d1m8Ymi40kmfxA6QQi8F","Daniel (Southern)","lib"],["qAtYOmlVJr5GOmbSSoQ7","Andrew (North West)","lib"],
-  ["tWZ6sbznORyzWaRkNJTg","Phil (Northern)","lib"],["3xvsNwlUUSmlqGmhsse8","Ashley (Welsh)","lib"],["n7YPePSJZyvV6ibSLhSP","Chris Smith","lib"],
-  ["zVk4jvvE4Ep0gRSaV4mk","Zak","lib"],["TlcJFYcD0bh3fX9nU3oX","Sarge (young)","lib"],["sp7QaEHmiNEd5HgrXuOo","Jack Anthony","lib"],
-  ["lrivmCHEM3HUU4GFbeDS","Catherine (female, South East)","lib"],["nVNTDFWUnYkCOXkCfwNc","Ria (female)","lib"],
+  ["jR6tjweqjDI3m7B2nd5t","Andrew"],["ADiBuAJLjbCYBDa6dn3u","Bob Velvet"],["RKCbSROXui75bk1SVpy8","Shaun (West Country)"],
+  ["JBFqnCBsd6RMkjVDRZzb","George"],["Xb7hH8MSUJpSbSDYk0k2","Alice (female)"],["pFZP5JQG7iQjIQuC4Bku","Lily (female)"],
+  ["FsY3t3YA9ltjMFWmaPL5","Emily (female, Surrey)","lib"],
+  ["7uDxvtPDB7zMehaRUyXh","John (Northern Irish, Belfast)","lib"],
+  ["OnQdvQKEr4UNRtg1mSrF","Graeme (Scottish)","lib"],["s4PhRwAGIyeEpXr8rZJf","Sinclair (Scottish)","lib"],["sK9x6ZfVqNFVgOBO3gjv","Hamish (Scottish, Edinburgh)","lib"],
+  ["TPUi6gooK5NpdW7dzjMJ","Craig (Welsh)","lib"],["3xvsNwlUUSmlqGmhsse8","Ashley (Welsh)","lib"],["wUkGqD7qevNIshEdEC5s","Matthew (Welsh)","lib"],
+  ["xg0VZEBjTXUQKKWLnC3h","Peter (Geordie)","lib"],["EvfUC5EzfWjmoPWebkXG","Ryan (Yorkshire)","lib"],["G9CHCYoBnKw0HOtpgKf9","Craig (Sheffield)","lib"],
+  ["m3ERpbBFjTAqD5PJozID","Matthew Paul (Scouse, Liverpool)","lib"],["qAtYOmlVJr5GOmbSSoQ7","Andrew (North West)","lib"],["tWZ6sbznORyzWaRkNJTg","Phil (Northern)","lib"],
+  ["ZPscCHzkUPfwf2Lb8iTN","Simon (London)","lib"],["sQGQZsvZ9uPuxtTy1uNh","Jim (Cockney)","lib"],["KLON7Nwan8mJxpF2R8Yw","Frederick (Surrey)","lib"],
+  ["CHsGFh1S1CR2UcoErJDe","Jamie","lib"],["KTGs4eAh7Cq96ke9BQfP","Hayden (RP)","lib"],["J9gbaR3XWZq9razzBxca","Grant (deep)","lib"],["BrWYb3gAm0zrex67Ybdq","Michael","lib"],
+  ["n7YPePSJZyvV6ibSLhSP","Chris Smith","lib"],["zVk4jvvE4Ep0gRSaV4mk","Zak","lib"],["TlcJFYcD0bh3fX9nU3oX","Sarge (young)","lib"],["sp7QaEHmiNEd5HgrXuOo","Jack Anthony","lib"],
+  ["lrivmCHEM3HUU4GFbeDS","Catherine (female, South East)","lib"],["o3VmAbShcfeiya1jsTgE","Maria (female, Yorkshire)","lib"],["nVNTDFWUnYkCOXkCfwNc","Ria (female)","lib"],
   ["KpKlC1Ey74H3XPtTv7nv","Evie (female)","lib"],["S4nguEX1VTAu3fNbnGzT","Mel (female)","lib"]
 ];
-var DEFAULT_SLOTS = ["jR6tjweqjDI3m7B2nd5t","ADiBuAJLjbCYBDa6dn3u","RKCbSROXui75bk1SVpy8","JBFqnCBsd6RMkjVDRZzb","onwK4e9ZLuTAKqWW03F9","Xb7hH8MSUJpSbSDYk0k2","pFZP5JQG7iQjIQuC4Bku","FsY3t3YA9ltjMFWmaPL5"];
+var SLOT_COUNT = 15;
+var DEFAULT_SLOTS = ["jR6tjweqjDI3m7B2nd5t","ADiBuAJLjbCYBDa6dn3u","RKCbSROXui75bk1SVpy8","JBFqnCBsd6RMkjVDRZzb","Xb7hH8MSUJpSbSDYk0k2","pFZP5JQG7iQjIQuC4Bku",
+  "FsY3t3YA9ltjMFWmaPL5","7uDxvtPDB7zMehaRUyXh","OnQdvQKEr4UNRtg1mSrF","TPUi6gooK5NpdW7dzjMJ","xg0VZEBjTXUQKKWLnC3h","EvfUC5EzfWjmoPWebkXG",
+  "m3ERpbBFjTAqD5PJozID","ZPscCHzkUPfwf2Lb8iTN","qAtYOmlVJr5GOmbSSoQ7"];
+var DANIELS = ["onwK4e9ZLuTAKqWW03F9", "d1m8Ymi40kmfxA6QQi8F"];
 var OP_VOICES = [
   ["YIn3yKpQSeXNJMF5CIuj","Paisley (Scottish, gruff)"],["OnQdvQKEr4UNRtg1mSrF","Graeme (Scottish)"],["s4PhRwAGIyeEpXr8rZJf","Sinclair (Scottish)"],["sK9x6ZfVqNFVgOBO3gjv","Hamish (Edinburgh)"],
   ["xg0VZEBjTXUQKKWLnC3h","Peter (Geordie, Newcastle)"],["CFQyen27YTJ7sl4D7RlC","Paul (Geordie)"],["sKfrYM0MdnXqCnlbjC6f","David (North East, South Shields)"],["QMTUFSCSJ3j0mUEqU3BQ","Oz (Geordie, County Durham)"],
@@ -1048,11 +1056,19 @@ function vname(id){ var v = vinfo(id); return v ? v[1].replace(/ \(.*\)$/, "") :
 function randomSlots(){
   var pool = VOICES.slice(1).map(function(v){ return v[0]; });
   for (var i = pool.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), x = pool[i]; pool[i] = pool[j]; pool[j] = x; }
-  return [VOICES[0][0]].concat(pool.slice(0, 7));
+  return [VOICES[0][0]].concat(pool.slice(0, SLOT_COUNT - 1));
 }
 var slots; try { slots = JSON.parse(store.get("slots_uk", "null")); } catch(e){ slots = null; }
-if (!slots || slots.length !== 8) slots = DEFAULT_SLOTS.slice();
-if (slots[7] === "CHsGFh1S1CR2UcoErJDe"){ slots[7] = "FsY3t3YA9ltjMFWmaPL5"; store.set("slots_uk", JSON.stringify(slots)); }
+if (!slots || slots.length < 8) slots = DEFAULT_SLOTS.slice();
+if (slots[7] === "CHsGFh1S1CR2UcoErJDe") slots[7] = "FsY3t3YA9ltjMFWmaPL5";
+if (slots.length < SLOT_COUNT){
+  // Was 8 slots: the untouched old set becomes the new 15; otherwise keep the user's choices and add the new regional voices
+  var OLD8 = ["jR6tjweqjDI3m7B2nd5t","ADiBuAJLjbCYBDa6dn3u","RKCbSROXui75bk1SVpy8","JBFqnCBsd6RMkjVDRZzb","onwK4e9ZLuTAKqWW03F9","Xb7hH8MSUJpSbSDYk0k2","pFZP5JQG7iQjIQuC4Bku","FsY3t3YA9ltjMFWmaPL5"];
+  if (slots.join() === OLD8.join()) slots = DEFAULT_SLOTS.slice();
+  else DEFAULT_SLOTS.forEach(function(id){ if (slots.length < SLOT_COUNT && slots.indexOf(id) < 0) slots.push(id); });
+}
+slots = slots.map(function(id){ if (DANIELS.indexOf(id) < 0) return id; var r = DEFAULT_SLOTS.filter(function(d){ return slots.indexOf(d) < 0; })[0] || "7uDxvtPDB7zMehaRUyXh"; return r; });
+store.set("slots_uk", JSON.stringify(slots));
 function saveSlots(){ store.set("slots_uk", JSON.stringify(slots)); renderVoices(); }
 function renderVoices(){
   var g = $("vgrid"); g.innerHTML = "";
@@ -1081,7 +1097,8 @@ function renderVoices(){
   fillVoiceMenu();
 }
 function opMenuHtml(){ return opSlots.map(function(id, i){ return '<option value="' + i + '">' + (i + 1) + " · " + OP_ROLES[i] + " (" + vname(id) + ")</option>"; }).join(""); }
-function slotMenuHtml(){ return slots.map(function(id, i){ return '<option value="' + i + '">' + (i + 1) + " · " + vname(id) + "</option>"; }).join(""); }
+function vfull(id){ var v = vinfo(id); return v ? v[1] : "Custom voice"; }
+function slotMenuHtml(){ return slots.map(function(id, i){ return '<option value="' + i + '">' + (i + 1) + " · " + vfull(id) + "</option>"; }).join(""); }
 function fillVoiceMenu(){
   if (typeof slots === "undefined" || !slots || !opSlots) return;
   var m = $("voiceSlot");
@@ -1940,7 +1957,7 @@ $("fSrc").addEventListener("change", function(){
   var fv = $("fVoice"), want = this.value === "op" ? "op" : "std";
   if (fv.dataset.kind !== want){ fv.innerHTML = want === "op" ? opMenuHtml() : slotMenuHtml(); fv.value = "0"; fv.dataset.kind = want; }
 });
-var LINE_RE = /^\s*(?:v?([1-8]))?\s*(OPERATOR|OP|ATC|HELI|HELICOPTER|GA|AIRLINE)?\s*(?:\[([^\]]+)\])?\s*:\s*(.+)$/i;
+var LINE_RE = /^\s*(?:v?(1[0-5]|[1-9]))?\s*(OPERATOR|OP|ATC|HELI|HELICOPTER|GA|AIRLINE)?\s*(?:\[([^\]]+)\])?\s*:\s*(.+)$/i;
 function findType(kind, name){
   if (!BG[kind] || !name) return null;
   if (kind === "heli" && OLD_HELI[name.trim()]) return OLD_HELI[name.trim()];
@@ -1996,7 +2013,7 @@ function buildFromLines(replace){
       });
       return;
     }
-    var rbTag = /^(\s*(?:v?[1-8])?\s*(?:ATC|OP|OPERATOR)(?:\s*\[[^\]]+\])?)\s+RB\s*:/i.exec(lines[i]);
+    var rbTag = /^(\s*(?:v?(?:1[0-5]|[1-9]))?\s*(?:ATC|OP|OPERATOR)(?:\s*\[[^\]]+\])?)\s+RB\s*:/i.exec(lines[i]);
     var line = rbTag ? lines[i].replace(/\s+RB\s*:/i, ":") : lines[i];
     var L = parseLine(line, defs), t = L.t, vid = L.vid, lbg = L.bg;
     status("Making " + (i + 1) + " of " + lines.length + " (" + vname(vid) + ", " + bgLabel(lbg) + "): " + t, "ok");
