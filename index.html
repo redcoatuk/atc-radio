@@ -1467,7 +1467,7 @@ var VOICES = [
   ["OnQdvQKEr4UNRtg1mSrF","Graeme (Scottish)","lib"],["s4PhRwAGIyeEpXr8rZJf","Sinclair (Scottish)","lib"],["sK9x6ZfVqNFVgOBO3gjv","Hamish (Scottish, Edinburgh)","lib"],
   ["TPUi6gooK5NpdW7dzjMJ","Craig (Welsh)","lib"],["3xvsNwlUUSmlqGmhsse8","Ashley (Welsh)","lib"],["wUkGqD7qevNIshEdEC5s","Matthew (Welsh)","lib"],
   ["xg0VZEBjTXUQKKWLnC3h","Peter (Geordie)","lib"],["EvfUC5EzfWjmoPWebkXG","Ryan (Yorkshire)","lib"],["G9CHCYoBnKw0HOtpgKf9","Craig (Sheffield)","lib"],
-  ["m3ERpbBFjTAqD5PJozID","Matthew Paul (Scouse, Liverpool)","lib"],["qAtYOmlVJr5GOmbSSoQ7","Andrew (North West)","lib"],["tWZ6sbznORyzWaRkNJTg","Phil (Northern)","lib"],
+  ["m3ERpbBFjTAqD5PJozID","Matthew Paul (Scouse, Liverpool)","lib"],["tWZ6sbznORyzWaRkNJTg","Phil (Northern)","lib"],
   ["ZPscCHzkUPfwf2Lb8iTN","Simon (London)","lib"],["sQGQZsvZ9uPuxtTy1uNh","Jim (Cockney)","lib"],["KLON7Nwan8mJxpF2R8Yw","Frederick (Surrey)","lib"],
   ["CHsGFh1S1CR2UcoErJDe","Jamie","lib"],["KTGs4eAh7Cq96ke9BQfP","Hayden (RP)","lib"],["J9gbaR3XWZq9razzBxca","Grant (deep)","lib"],["BrWYb3gAm0zrex67Ybdq","Michael","lib"],
   ["n7YPePSJZyvV6ibSLhSP","Chris Smith","lib"],["zVk4jvvE4Ep0gRSaV4mk","Zak","lib"],["TlcJFYcD0bh3fX9nU3oX","Sarge (young)","lib"],["sp7QaEHmiNEd5HgrXuOo","Jack Anthony","lib"],
@@ -1478,13 +1478,13 @@ var MY_VOICES = VOICES.filter(function(v){ return v[1].charAt(0) === "★"; }).m
 var BASE_SLOTS = 20, SLOT_COUNT = BASE_SLOTS + MY_VOICES.length; // your own ★ voices get slots of their own after slot 20
 var DEFAULT_SLOTS = ["jR6tjweqjDI3m7B2nd5t","ADiBuAJLjbCYBDa6dn3u","RKCbSROXui75bk1SVpy8","JBFqnCBsd6RMkjVDRZzb","Xb7hH8MSUJpSbSDYk0k2","pFZP5JQG7iQjIQuC4Bku",
   "FsY3t3YA9ltjMFWmaPL5","7uDxvtPDB7zMehaRUyXh","OnQdvQKEr4UNRtg1mSrF","TPUi6gooK5NpdW7dzjMJ","xg0VZEBjTXUQKKWLnC3h","EvfUC5EzfWjmoPWebkXG",
-  "m3ERpbBFjTAqD5PJozID","ZPscCHzkUPfwf2Lb8iTN","qAtYOmlVJr5GOmbSSoQ7",
+  "m3ERpbBFjTAqD5PJozID","ZPscCHzkUPfwf2Lb8iTN","tWZ6sbznORyzWaRkNJTg",
   "YIn3yKpQSeXNJMF5CIuj","KLON7Nwan8mJxpF2R8Yw","XJeDCVLci9KGsGtVpFLM","onqf43PsjwUHJ9emp0vA","qkG6pQFWpZTnYnoQZGFs"];
 var DANIELS = ["onwK4e9ZLuTAKqWW03F9", "d1m8Ymi40kmfxA6QQi8F"];
 var OP_VOICES = [
   ["YIn3yKpQSeXNJMF5CIuj","Paisley (Scottish, gruff)"],["OnQdvQKEr4UNRtg1mSrF","Graeme (Scottish)"],["s4PhRwAGIyeEpXr8rZJf","Sinclair (Scottish)"],["sK9x6ZfVqNFVgOBO3gjv","Hamish (Edinburgh)"],
   ["xg0VZEBjTXUQKKWLnC3h","Peter (Geordie, Newcastle)"],["CFQyen27YTJ7sl4D7RlC","Paul (Geordie)"],["sKfrYM0MdnXqCnlbjC6f","David (North East, South Shields)"],["QMTUFSCSJ3j0mUEqU3BQ","Oz (Geordie, County Durham)"],
-  ["tWZ6sbznORyzWaRkNJTg","Phil (Northern)"],["qAtYOmlVJr5GOmbSSoQ7","Andrew (North West)"],["3xvsNwlUUSmlqGmhsse8","Ashley (Welsh)"],["RKCbSROXui75bk1SVpy8","Shaun (West Country)"],
+  ["tWZ6sbznORyzWaRkNJTg","Phil (Northern)"],["3xvsNwlUUSmlqGmhsse8","Ashley (Welsh)"],["RKCbSROXui75bk1SVpy8","Shaun (West Country)"],
   ["KLON7Nwan8mJxpF2R8Yw","Frederick (Surrey, conversational)"],["j9jfwdrw7BRfcR43Qohk","Frederick (Surrey, narrator)"],["tw43HEeA0n5kOjSqCFT9","Alex Bennett (Surrey)"],
   ["qkG6pQFWpZTnYnoQZGFs","Timothy (upper class)"],["NXaTw4ifg0LAguvKuIwZ","Posh Josh (RP)"],["KTGs4eAh7Cq96ke9BQfP","Hayden (RP)"],["erjfZbWOeOlXoejyglLN","Lord Alistair (aristocrat)"],
   ["XJeDCVLci9KGsGtVpFLM","Germain (German, deadpan)"],["ETg78gm5zdJNsGAMeu97","Joe (German, dry wit)"],["IsC5x9dr2Ii3Qcxbkusu","Michael (German, strong accent)"],
@@ -1524,6 +1524,8 @@ if (slots.length < BASE_SLOTS){
   opSlots.forEach(function(id){ if (slots.length < BASE_SLOTS && slots.indexOf(id) < 0) slots.push(id); }); // the operator's own voices join the list
   DEFAULT_SLOTS.forEach(function(id){ if (slots.length < BASE_SLOTS && slots.indexOf(id) < 0) slots.push(id); });
 }
+var REMOVED_V = ["qAtYOmlVJr5GOmbSSoQ7"]; // Andrew (North West): no longer available
+slots = slots.map(function(id){ if (REMOVED_V.indexOf(id) < 0) return id; var r = ["tWZ6sbznORyzWaRkNJTg","EvfUC5EzfWjmoPWebkXG","G9CHCYoBnKw0HOtpgKf9","sQGQZsvZ9uPuxtTy1uNh"].filter(function(d){ return slots.indexOf(d) < 0; })[0] || "jR6tjweqjDI3m7B2nd5t"; return r; });
 slots = slots.map(function(id){ if (DANIELS.indexOf(id) < 0) return id; var r = DEFAULT_SLOTS.filter(function(d){ return slots.indexOf(d) < 0; })[0] || "7uDxvtPDB7zMehaRUyXh"; return r; });
 // One voice list for everyone: the operator's own voices join the list (slots 16–20)
 while (slots.length < BASE_SLOTS) slots.push(VOICES[slots.length % VOICES.length][0]);
