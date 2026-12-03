@@ -125,6 +125,9 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 .csedit textarea{min-height:110px;font-size:14px}
 .csedit .cols{display:grid;grid-template-columns:1fr 1fr 0.6fr;gap:8px}
 @media (max-width:560px){.csedit .cols{grid-template-columns:1fr}}
+.micbtn{background:none;border:1px solid var(--edge);border-radius:14px;color:#0033a0;font:inherit;font-size:13px;padding:3px 10px;margin-right:4px}
+.micbtn.on{background:#c62828;border-color:#c62828;color:#fff;animation:micp 1.2s infinite}
+@keyframes micp{50%{opacity:.6}}
 .linkbtn{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;text-decoration:underline;padding:4px}
 details summary{cursor:pointer;color:var(--dim);font-size:14px}
 .hint{font-size:13px;color:var(--dim)}
@@ -449,6 +452,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <li><b>Who is transmitting:</b> ATC, Helicopter, General aviation or Airline. For aircraft, pick the type in the menu below it.</li>
 <li><b>⬇ Save MP3</b> (on the Transmit row of each panel) saves the message in that box straight to a file. If you've already prepared, transmitted or added it, the same audio is saved with no extra credits; otherwise it's made first.</li>
 <li><b>Prepare</b> (next to Transmit) makes the message — voice and radio effect — without playing anything. It then sits in the player, ready to listen to, save, or add to the playlist with no extra credits. The button shows <b>✓ Prepared</b> until you change the message.</li>
+<li><b>🎤 Dictate:</b> tap it next to ✕ Clear and speak. Your words appear in the message box at the cursor as you talk. Tap again to stop, edit if needed, then Prepare or Transmit. It uses the browser's speech service (Microsoft in Edge, Google in Chrome, Apple on the iPad), so don't dictate anything sensitive. If the button doesn't work on the iPad, use the 🎤 on the on-screen keyboard instead.</li>
 <li><b>Callsigns:</b> above each message box, pick a callsign and type its number (for example Panther + 8-2), then tap <b>⇤ Start</b>, <b>⌶ Cursor</b> or <b>End ⇥</b> to put it in the message. Stations such as Middle Wallop Tower never get a number. Pick <b>+ New…</b> in the number menu to add a number. Whatever you last chose or used moves to the top of its list. Tap <b>✎</b> to edit the callsigns, stations and numbers, or use <b>Callsigns &amp; numbers</b> near the bottom of the page to set them up for a mission and <b>Save list</b> / <b>Load list</b> as a text file. ATC, Operator, Helicopter, General aviation and Airline each keep their own list and number.</li>
 <li>Type the message as you'd write it (<b>✕ Clear message</b> empties the box), for example <code>Army 123, descend 2000 ft, QNH 1013</code>. The line underneath shows exactly what will be said.</li>
 <li>Choose the <b>voice</b> in the menu next to the buttons. Operator, ATC, Helicopter, General aviation and Airline each remember their own voice until you change it.</li>
@@ -1048,6 +1052,47 @@ function csBar(barId, taId, kindFn){
 }
 var csRenderL = csBar("csL", "atcMsg", function(){ return leftKind; });
 var csRenderR = csBar("csR", "msg", function(){ return srcKind; });
+/* ---------- Dictation: speak into the device, the words go into the message box at the cursor ---------- */
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition, micActive = null;
+function micSetup(clearId, taId){
+  var clr = $(clearId), ta = $(taId), b = document.createElement("button");
+  b.type = "button"; b.className = "micbtn"; b.textContent = "🎤 Dictate"; b.title = "Speak your message (tap again to stop)";
+  clr.parentNode.insertBefore(b, clr);
+  if (!SR){ b.addEventListener("click", function(){ status("This browser can't dictate from the page. On the iPad or iPhone, tap in the message box and use the 🎤 on the keyboard instead.", "err"); }); return; }
+  var rec = null, before = "", after = "";
+  function stop(){ if (rec){ try { rec.stop(); } catch(e){} } }
+  function reset(){ b.classList.remove("on"); b.textContent = "🎤 Dictate"; rec = null; if (micActive === stop) micActive = null; }
+  b.addEventListener("mousedown", function(e){ e.preventDefault(); });
+  b.addEventListener("click", function(){
+    if (rec){ stop(); return; }
+    if (micActive) micActive();
+    var v = ta.value, p = typeof ta.selectionStart === "number" && document.activeElement === ta ? ta.selectionStart : v.length;
+    before = v.slice(0, p); after = v.slice(p);
+    rec = new SR(); rec.lang = "en-GB"; rec.continuous = true; rec.interimResults = true;
+    rec.onresult = function(e){
+      var txt = "";
+      for (var i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
+      txt = txt.replace(/\s+/g, " ").trim();
+      if (!txt) return;
+      if (!before.trim()) txt = txt.charAt(0).toUpperCase() + txt.slice(1);
+      var pre = before && !/\s$/.test(before) ? " " : "", post = after && !/^[\s,.;]/.test(after) ? " " : "";
+      ta.value = before + pre + txt + post + after; ta.dispatchEvent(new Event("input"));
+      var cp = (before + pre + txt).length; try { ta.setSelectionRange(cp, cp); } catch(x){}
+    };
+    rec.onerror = function(e){
+      var m = { "not-allowed": "Microphone blocked. Allow the microphone for this site in the browser's settings (the padlock in the address bar).",
+                "service-not-allowed": "Dictation isn't allowed in this browser (it may be turned off by your IT). On the iPad, use the 🎤 on the keyboard instead.",
+                "network": "Dictation needs an internet connection.", "no-speech": "Didn't hear anything. Tap 🎤 and try again.", "audio-capture": "No microphone found." }[e.error];
+      status(m || ("Dictation stopped: " + e.error), "err");
+    };
+    rec.onend = reset;
+    try { rec.start(); b.classList.add("on"); b.textContent = "● Listening… tap to stop"; micActive = stop; ta.focus(); }
+    catch(x){ reset(); status("Couldn't start dictation: " + (x.message || x), "err"); }
+  });
+}
+micSetup("atcClear", "atcMsg");
+micSetup("msgClear", "msg");
+
 /* ---------- Callsigns & numbers: mission list editor, save / load ---------- */
 var csKindM = "atc", CS_NAMES = { atc: "ATC", op: "Operator", heli: "Helicopter", ga: "GA", airline: "Airline" };
 $("csMission").value = store.get("csMission", "");
