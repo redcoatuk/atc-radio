@@ -366,6 +366,30 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 </div>
 
 <div class="head">
+  <details id="csBox">
+    <summary class="fxsum"><span class="fxtitle">Callsigns &amp; numbers</span><span class="hint">mission list · save / load</span></summary>
+    <div class="hint" style="margin:8px 0">The lists used by the callsign bar above each message box. Set them up for each mission, then <b>Save list</b> to keep a file you can <b>Load</b> next time. One per line, most recently used at the top. Callsigns get the number added; stations never do.</div>
+    <label for="csMission">Mission name</label>
+    <input type="text" id="csMission" placeholder="e.g. Exercise Wessex Storm">
+    <div class="seg" id="csSeg" style="margin-top:10px">
+      <button type="button" data-v="atc" class="on">ATC</button><button type="button" data-v="op">Operator</button><button type="button" data-v="heli">Helicopter</button><button type="button" data-v="ga">GA</button><button type="button" data-v="airline">Airline</button>
+    </div>
+    <div class="csedit" style="margin-top:10px"><div class="cols">
+      <div><label style="margin:0 0 4px" for="csmA">Callsigns (with number)</label><textarea id="csmA"></textarea></div>
+      <div><label style="margin:0 0 4px" for="csmB">Stations (no number)</label><textarea id="csmB"></textarea></div>
+      <div><label style="margin:0 0 4px" for="csmN">Numbers</label><textarea id="csmN"></textarea></div>
+    </div></div>
+    <div class="row" style="gap:10px;align-items:center">
+      <button type="button" class="btn" id="csSaveFile" style="margin-top:0">⬇ Save list</button>
+      <button type="button" class="btn" id="csLoadFile" style="margin-top:0">⬆ Load list</button>
+      <input type="file" id="csFile" accept=".txt,text/plain" style="display:none">
+      <button type="button" class="linkbtn" id="csResetAll">Reset all to defaults</button>
+    </div>
+    <div class="hint" id="csMsg" style="margin-top:6px"></div>
+  </details>
+</div>
+
+<div class="head">
   <details id="setup">
     <summary>Setup</summary>
     <label for="apiKey">ElevenLabs API key</label>
@@ -425,7 +449,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <li><b>Who is transmitting:</b> ATC, Helicopter, General aviation or Airline. For aircraft, pick the type in the menu below it.</li>
 <li><b>⬇ Save MP3</b> (on the Transmit row of each panel) saves the message in that box straight to a file. If you've already prepared, transmitted or added it, the same audio is saved with no extra credits; otherwise it's made first.</li>
 <li><b>Prepare</b> (next to Transmit) makes the message — voice and radio effect — without playing anything. It then sits in the player, ready to listen to, save, or add to the playlist with no extra credits. The button shows <b>✓ Prepared</b> until you change the message.</li>
-<li><b>Callsigns:</b> above each message box, pick a callsign and type its number (for example Panther + 8-2), then tap <b>⇤ Start</b>, <b>⌶ Cursor</b> or <b>End ⇥</b> to put it in the message. Stations such as Middle Wallop Tower never get a number. Pick <b>+ New…</b> in the number menu to add a number. Whatever you last chose or used moves to the top of its list. Tap <b>✎</b> to edit the callsigns, stations and numbers. ATC, Operator, Helicopter, General aviation and Airline each keep their own list and number.</li>
+<li><b>Callsigns:</b> above each message box, pick a callsign and type its number (for example Panther + 8-2), then tap <b>⇤ Start</b>, <b>⌶ Cursor</b> or <b>End ⇥</b> to put it in the message. Stations such as Middle Wallop Tower never get a number. Pick <b>+ New…</b> in the number menu to add a number. Whatever you last chose or used moves to the top of its list. Tap <b>✎</b> to edit the callsigns, stations and numbers, or use <b>Callsigns &amp; numbers</b> near the bottom of the page to set them up for a mission and <b>Save list</b> / <b>Load list</b> as a text file. ATC, Operator, Helicopter, General aviation and Airline each keep their own list and number.</li>
 <li>Type the message as you'd write it (<b>✕ Clear message</b> empties the box), for example <code>Army 123, descend 2000 ft, QNH 1013</code>. The line underneath shows exactly what will be said.</li>
 <li>Choose the <b>voice</b> in the menu next to the buttons. Operator, ATC, Helicopter, General aviation and Airline each remember their own voice until you change it.</li>
 <li>Set <b>Signal</b> (Strong, Normal, Weak), <b>Static</b>, <b>Crackle</b> and <b>Speech speed</b> if you like.</li>
@@ -935,7 +959,7 @@ function csFor(k){
   return c;
 }
 function csTop(list, v){ var i = list.indexOf(v); if (i > 0){ list.splice(i, 1); list.unshift(v); } else if (i < 0) list.unshift(v); } // last used goes to the top
-function csSave(){ store.set("callsigns", JSON.stringify(csData)); }
+function csSave(){ store.set("callsigns", JSON.stringify(csData)); if (typeof csMissionShow === "function") csMissionShow(); }
 function csBar(barId, taId, kindFn){
   var bar = $(barId), ta = $(taId), caret = null, ed = null;
   ["keyup","click","select","input","blur"].forEach(function(ev){ ta.addEventListener(ev, function(){ caret = ta.selectionStart; }); });
@@ -1024,6 +1048,65 @@ function csBar(barId, taId, kindFn){
 }
 var csRenderL = csBar("csL", "atcMsg", function(){ return leftKind; });
 var csRenderR = csBar("csR", "msg", function(){ return srcKind; });
+/* ---------- Callsigns & numbers: mission list editor, save / load ---------- */
+var csKindM = "atc", CS_NAMES = { atc: "ATC", op: "Operator", heli: "Helicopter", ga: "GA", airline: "Airline" };
+$("csMission").value = store.get("csMission", "");
+$("csMission").addEventListener("input", function(){ store.set("csMission", this.value); });
+function csLines(t){ return String(t).split(/\r?\n/).map(function(s){ return s.trim(); }).filter(Boolean); }
+function csMissionShow(){
+  if (!csKindM) return;
+  var c = csFor(csKindM);
+  [["csmA", c.num], ["csmB", c.fixed], ["csmN", c.nums]].forEach(function(x){ var t = $(x[0]); if (document.activeElement !== t) t.value = x[1].join("\n"); });
+  Array.prototype.forEach.call($("csSeg").children, function(b){ b.classList.toggle("on", b.dataset.v === csKindM); });
+}
+function csRefreshBars(){ try { csRenderL(); csRenderR(); } catch(e){} }
+["csmA", "csmB", "csmN"].forEach(function(id){
+  $(id).addEventListener("input", function(){
+    var c = csFor(csKindM); c[{ csmA: "num", csmB: "fixed", csmN: "nums" }[id]] = csLines(this.value);
+    store.set("callsigns", JSON.stringify(csData)); csRefreshBars();
+  });
+});
+$("csSeg").addEventListener("click", function(e){ if (!e.target.dataset.v) return; csKindM = e.target.dataset.v; csMissionShow(); });
+$("csSaveFile").addEventListener("click", function(){
+  var m = $("csMission").value.trim(), out = ["# Simulator ATC Radio - callsign list", "# One section per transmitter. Separate items with commas; the first is at the top.", "mission = " + m, ""];
+  Object.keys(CS_NAMES).forEach(function(k){
+    var c = csFor(k);
+    out.push("[" + CS_NAMES[k] + "]", "callsigns = " + c.num.join(", "), "stations = " + c.fixed.join(", "), "numbers = " + c.nums.join(", "), "");
+  });
+  saveText(out, "callsigns-" + (m ? m.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") : today()) + ".txt");
+  $("csMsg").textContent = "Saved the callsign list" + (m ? " for " + m : "") + ".";
+});
+$("csLoadFile").addEventListener("click", function(){ $("csFile").value = ""; $("csFile").click(); });
+$("csFile").addEventListener("change", function(){
+  var f = this.files && this.files[0]; if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    var k = null, n = 0, mission = null, names = { atc: "atc", operator: "op", op: "op", helicopter: "heli", heli: "heli", ga: "ga", "general aviation": "ga", airline: "airline", airlines: "airline" };
+    String(rd.result).replace(/^﻿/, "").split(/\r?\n/).forEach(function(line){
+      line = line.replace(/#.*$/, "").trim(); if (!line) return;
+      var s = /^\[(.+)\]$/.exec(line);
+      if (s){ k = names[s[1].trim().toLowerCase()] || null; if (k) n++; return; }
+      var m = /^([A-Za-z ]+?)\s*[=:]\s*(.*)$/.exec(line); if (!m) return;
+      var key = m[1].toLowerCase(), list = m[2].split(",").map(function(x){ return x.trim(); }).filter(Boolean);
+      if (key === "mission"){ mission = m[2].trim(); return; }
+      if (!k) return;
+      var c = csFor(k);
+      if (/^call/.test(key)) c.num = list; else if (/^station/.test(key)) c.fixed = list; else if (/^num/.test(key)){ c.nums = list; c.n = list[0] || ""; }
+      c.sel = null;
+    });
+    if (!n){ $("csMsg").textContent = "No callsign sections found in " + f.name + ". Sections look like [ATC], [Operator], [Helicopter], [GA], [Airline]."; return; }
+    if (mission != null){ $("csMission").value = mission; store.set("csMission", mission); }
+    store.set("callsigns", JSON.stringify(csData)); csMissionShow(); csRefreshBars();
+    $("csMsg").textContent = "Loaded " + n + " list" + (n > 1 ? "s" : "") + " from " + f.name + (mission ? " (" + mission + ")" : "") + ".";
+  };
+  rd.readAsText(f);
+});
+$("csResetAll").addEventListener("click", function(){
+  if (!confirm("Put every callsign, station and number list back to the defaults?")) return;
+  csData = {}; store.set("callsigns", "{}"); csMissionShow(); csRefreshBars(); $("csMsg").textContent = "All lists reset to the defaults.";
+});
+csMissionShow();
+
 $("leftSeg").addEventListener("click", function(e){ if (e.target.dataset.v) csRenderL(); });
 $("srcSeg").addEventListener("click", function(e){ if (e.target.dataset.v) csRenderR(); });
 
