@@ -99,6 +99,8 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 .pair>.head{margin-bottom:0}
 @media (min-width:760px){.pair{grid-template-columns:1fr 1fr}}
 .head.panel-on{box-shadow:0 0 0 2px #0033a0 !important}
+.rbbox{margin-top:12px;padding:10px;border:1px dashed var(--edge);border-radius:10px}
+.rberr{color:#a4161a;font-weight:600}
 .btn.go{background:linear-gradient(#1f5bd1,#0033a0);border-color:#00287d;color:#fff;font-weight:600}
 .linkbtn{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;text-decoration:underline;padding:4px}
 details summary{cursor:pointer;color:var(--dim);font-size:14px}
@@ -131,6 +133,17 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
     <span><button type="button" class="linkbtn" id="copyToAc">Copy to aircraft →</button> <button type="button" class="linkbtn" id="atcClear">✕ Clear</button></span></div>
   <textarea id="atcMsg" placeholder="Army 123, Middle Wallop Tower, runway 26, cleared to land, wind 240 degrees 10 knots."></textarea>
   <div class="spoken" id="atcSpoken"></div>
+  <div class="rbbox">
+    <div class="row" style="gap:10px;align-items:center">
+      <button type="button" class="btn" id="rbMake" style="margin-top:0">↩ Make readback →</button>
+      <label class="tog" style="margin:0"><input type="checkbox" id="rbAuto"> Auto readback</label>
+    </div>
+    <div class="row" style="gap:10px;align-items:center;margin-top:8px">
+      <label class="tog" style="margin:0"><input type="checkbox" id="rbErr"> Deliberate errors</label>
+      <select id="rbErrPct" style="width:auto;padding:5px" aria-label="How often"><option value="25">1 in 4</option><option value="50">1 in 2</option><option value="100">Every time</option></select>
+    </div>
+    <div class="hint" id="rbMsg" style="margin-top:6px">Writes the pilot's readback (CAP 413) into the Aircraft box, using the aircraft panel's voice.</div>
+  </div>
   <details id="mixerAtc" style="margin-top:14px">
     <summary style="cursor:pointer;color:var(--dim);font-size:14px" id="mixTitleAtc">Mixer · ATC</summary>
     <div class="vgrid" id="mixGridAtc" style="margin-top:6px"></div>
@@ -317,7 +330,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 <div id="help" role="dialog" aria-label="Help"><div class="in">
 <div class="hhead"><h2>Help</h2><button type="button" class="helpbtn" id="helpClose">✕ Close</button></div>
 <div class="toc">
-<a href="#" data-to="h-start">Getting started</a><a href="#" data-to="h-op">Operator</a><a href="#" data-to="h-panels">Panels</a><a href="#" data-to="h-msg">Making a message</a><a href="#" data-to="h-words">How numbers are read</a>
+<a href="#" data-to="h-start">Getting started</a><a href="#" data-to="h-op">Operator</a><a href="#" data-to="h-panels">Panels</a><a href="#" data-to="h-rb">Readbacks</a><a href="#" data-to="h-msg">Making a message</a><a href="#" data-to="h-words">How numbers are read</a>
 <a href="#" data-to="h-voices">Voices</a><a href="#" data-to="h-bg">Aircraft backgrounds</a><a href="#" data-to="h-mix">Mixer</a><a href="#" data-to="h-fx">Effects</a><a href="#" data-to="h-hist">History</a>
 <a href="#" data-to="h-pl">Playlist</a><a href="#" data-to="h-txt">Text files</a><a href="#" data-to="h-save">Saving files</a>
 <a href="#" data-to="h-cost">Credits</a><a href="#" data-to="h-fix">Troubleshooting</a></div>
@@ -336,6 +349,11 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 
 <h3 id="h-panels">ATC and aircraft panels</h3>
 <p>The top of the app has two panels side by side: <b>ATC &amp; operator</b> on the left (choose ATC or Operator) and <b>Aircraft</b> on the right (Helicopter, General aviation or Airline), stacked on a narrow screen. Each has its own message box, voice, <b>Transmit</b> and <b>+ Add to playlist</b>, and its own mixer. Signal, static, crackle, speed and “niner” in <b>Radio settings</b> apply to both. <b>Copy to aircraft →</b> and <b>← Copy to ATC / operator</b> copy a message across, ready to turn into a readback. Tick <b>⇄ Mirror both boxes</b> to keep the two boxes identical as you type. History's <b>Use</b> and <b>Transmit</b> go to whichever panel you last used (it has a blue outline).</p>
+
+<h3 id="h-rb">Readbacks (CAP 413)</h3>
+<p><b>↩ Make readback →</b> in the left panel turns the ATC (or operator) message into the pilot's readback and puts it in the Aircraft box, ready to edit and send with the aircraft's voice and sound. It reads back what CAP 413 requires: levels, headings, speeds, squawks, pressure settings, frequencies, runway and taxi clearances, route and conditional clearances, and the type of service. Wind, traffic and weather information are left out, “report …” requests become “wilco”, and the callsign goes at the end. If there's nothing to read back it says “Roger”.</p>
+<p>Tick <b>Auto readback</b> to have it happen by itself: <b>Transmit</b> plays the ATC call and then the readback a moment later, and <b>+ Add to playlist</b> adds both. Leave it unticked to choose which transmissions get one. In a text file, tag a line <b>RB</b> to add its readback, for example <code>1 ATC RB: Army 123, descend altitude 2000 feet, QNH 1013</code>. The readback uses the file's aircraft choice, or the Aircraft panel if the file default is ATC or Operator.</p>
+<p><b>Deliberate errors</b> (1 in 4, 1 in 2 or every time) changes one item in the readback, such as a level, heading, QNH, squawk, frequency or runway, for students to spot. The app shows the error in red under the button and marks it with ⚠ in the playlist; the audio gives nothing away. The readback is built from rules, so check unusual wording before sending.</p>
 
 <h3 id="h-msg">Making a message</h3>
 <ol>
@@ -488,7 +506,9 @@ function anyPlaying(){
   return (p && !p.paused && !p.ended && p.currentTime > 0) || (typeof plRunning !== "undefined" && plRunning) || (typeof fxSrc !== "undefined" && !!fxSrc) || (typeof testSrc !== "undefined" && !!testSrc);
 }
 function updateStop(){ $("stopAll").classList.toggle("on", anyPlaying()); }
+var stopTick = 0;
 function stopAll(){
+  stopTick++;
   var was = typeof plRunning !== "undefined" && plRunning;
   if (was){ plRunning = false; plNow = -1; }
   try { var p = $("player"); p.pause(); p.currentTime = 0; } catch(e){}
@@ -501,6 +521,111 @@ $("stopAll").addEventListener("click", stopAll);
 ["play", "playing", "pause", "ended", "emptied"].forEach(function(ev){ $("player").addEventListener(ev, updateStop); });
 setInterval(updateStop, 400);
 document.addEventListener("keydown", function(e){ if (e.key === "Escape" && anyPlaying() && !$("help").classList.contains("open")) stopAll(); });
+
+/* ---------- CAP 413 readback engine ---------- */
+var RB_UNIT = /\b(tower|approach|radar|ground|control|director|centre|center|delivery|radio|zone|departure|clearance|information|apron|ops|operations|info)\s*$/i;
+var RB_INFO = /^(surface\s+)?wind\b|^traffic\b|^caution\b|^visibility\b|^weather\b|^cloud\b|^temperature\b|^dew\s?point\b|^radar contact\b|^identified\b|^good\s*(day|bye|morning|afternoon|evening)\b|^roger\b|^information\s+[a-z]+$|^expect\b|^you are (number|now)\b|^number\s+\d|^runway (is )?(dry|wet|damp)\b|^(the )?runway surface\b|^gusting\b|^variable\b|^(no )?reported\b|^ATIS\b/i;
+var RB_START = /^(please\s+)?(climb|descend|maintain|turn|left|right|heading|fly|squawk|QNH|QFE|regional|contact|monitor|freecall|runway|cleared|clear|line up|hold|cross|taxi|backtrack|vacate|enter|leave|join|speed|reduce|increase|proceed|direct|route|after|behind|basic|traffic service|deconfliction|procedural|continue|orbit|go around|FL|flight level|altitude|not above|not below|you are cleared)\b/i;
+var RB_REPORT = /^(report|call)\b/i;
+var RB_ITEM = /\b(FL|flight level|altitude|height|feet|ft|climb|descend|maintain|heading|turn|speed|knots|kt|mach|squawk|QNH|QFE|regional pressure|altimeter|millibars|hectopascals|contact|monitor|frequency|freecall|runway|cleared|clear|line up|lineup|hold|holding|cross|taxi|backtrack|vacate|enter|leave|join|route|via|direct|proceed|fly|after departure|behind|conditional|basic service|traffic service|deconfliction service|procedural service|service|orbit|continue|go around|land|take[- ]?off|depart|not above|not below|standard|SID|STAR|approach|ILS|visual)\b|\b1[1-3]\d\.\d{1,3}\b/i;
+function rbSplit(text){
+  var t = String(text).replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
+  var parts = t.split(/\s*[,;]\s*|\.\s+|\s+and then\s+|\s+then\s+|\s+and\s+(?=(?:climb|descend|turn|maintain|contact|monitor|squawk|report|cross|hold|line up|taxi|backtrack|reduce|increase|proceed|join|enter|leave|fly|cleared|vacate|continue|orbit)\b)/i);
+  return parts.map(function(s){ return s.trim(); }).filter(Boolean);
+}
+function rbIsInstruction(c){ return RB_REPORT.test(c) || (RB_ITEM.test(c) && !RB_INFO.test(c)); }
+function rbTransform(c){
+  var s = c;
+  s = s.replace(/^(please\s+)/i, "").replace(/\s+please$/i, "");
+  s = s.replace(/^you are\s+(?=cleared)/i, "");
+  // "contact London Control 126.700" -> "London Control 126.700"
+  s = s.replace(/^(contact|monitor)\s+(.+?\s+)?(1[1-3]\d\.\d{1,3})$/i, function(_, v, unit, f){ return (unit ? unit : "") + f; });
+  s = s.replace(/^(contact|monitor)\s+(.+)$/i, "$2");
+  // "turn left heading 270" -> "left heading 270"
+  s = s.replace(/^turn\s+(left|right)\s+(heading\s+\d{3})/i, "$1 $2");
+  s = s.replace(/\byour\b/gi, "my");
+  return s;
+}
+// Returns { text, callsign, items, error: "description" or "" }
+function makeReadback(atc, opts){
+  opts = opts || {};
+  var parts = rbSplit(atc), call = "", out = [], wilco = false, info = 0;
+  if (parts.length && !rbIsInstruction(parts[0]) && !RB_INFO.test(parts[0])) call = parts.shift();
+  if (parts.length && RB_UNIT.test(parts[0]) && !/\d/.test(parts[0]) && !rbIsInstruction(parts[0].replace(RB_UNIT, ""))) parts.shift();
+  var infoMode = false;
+  parts.forEach(function(c){
+    if (RB_REPORT.test(c)){ wilco = true; infoMode = false; return; }
+    if (RB_INFO.test(c)){ info++; infoMode = true; return; }
+    if (infoMode && !RB_START.test(c)){ return; } // still describing the traffic / weather
+    infoMode = false;
+    if (!RB_ITEM.test(c)){ info++; return; }
+    out.push(rbTransform(c));
+  });
+  var err = "";
+  if (opts.error && out.length){ var r = rbInjectError(out); if (r){ out = r.items; err = r.desc; } }
+  var body;
+  if (out.length) body = out.join(", ") + (wilco ? ", wilco" : "");
+  else body = wilco ? "Wilco" : "Roger";
+  body = body.charAt(0).toUpperCase() + body.slice(1);
+  return { text: body + (call ? ", " + call : ""), callsign: call, items: out.length, error: err };
+}
+function rbRand(n){ return Math.floor(Math.random() * n); }
+function rbInjectError(items){
+  var cands = [];
+  function add(i, kind, from, to){ cands.push({ i: i, kind: kind, from: from, to: to }); }
+  items.forEach(function(s, i){
+    var a = /\b(FL|flight level)\s*(\d{2,3})\b/i.exec(s);
+    if (a){ var v = +a[2], d = rbRand(2) ? 10 : -10; if (v + d < 10) d = 10; add(i, "level", a[0], a[1] + (a[1].length > 2 ? " " : "") + String(v + d).padStart(a[2].length, "0")); }
+    var b = /\bheading\s+(\d{3})\b/i.exec(s);
+    if (b){ var hv = (+b[1] + (rbRand(2) ? 10 : -10) + 360) % 360 || 360; add(i, "heading", b[0], "heading " + String(hv).padStart(3, "0")); }
+    var c = /\b(QNH|QFE|regional pressure)\s+(\d{3,4})\b/i.exec(s);
+    if (c) add(i, "pressure setting", c[0], c[1] + " " + (+c[2] + (rbRand(2) ? 1 : -1)));
+    var q = /\bsquawk\s+([0-7]{4})\b/i.exec(s);
+    if (q){ var sq, k, nd, tries = 0; do { sq = q[1].split(""); k = rbRand(4); do { nd = String(rbRand(8)); } while (nd === sq[k]); sq[k] = nd; tries++; } while (/^7[567]00$/.test(sq.join("")) && tries < 20); /* never an emergency code */ add(i, "squawk", q[0], "squawk " + sq.join("")); }
+    var f = /\b(1[1-3]\d)\.(\d{1,3})\b/.exec(s);
+    if (f){ var dg = f[2].split(""), kk = dg.length > 1 ? 1 : 0; dg[kk] = String((+dg[kk] + 1 + rbRand(3)) % 10); add(i, "frequency", f[0], f[1] + "." + dg.join("")); }
+    var al = /\b(altitude|height)\s+(\d{3,5})(\s*(feet|ft))?\b/i.exec(s);
+    if (al){ var av = +al[2] + (rbRand(2) ? 500 : -500); if (av < 500) av = +al[2] + 500; add(i, "altitude", al[0], al[1] + " " + av + (al[3] || "")); }
+    var rw = /\brunway\s+(\d{2})([LRC])?\b/i.exec(s);
+    if (rw){ var side = rw[2] ? ({ L: "R", R: "L", C: "L" })[rw[2].toUpperCase()] : ""; var rn = side ? rw[1] : String(((+rw[1] + 17) % 36) + 1).padStart(2, "0"); add(i, "runway", rw[0], "runway " + rn + side); }
+  });
+  if (!cands.length) return null;
+  var c2 = cands[rbRand(cands.length)], out = items.slice();
+  out[c2.i] = out[c2.i].replace(c2.from, c2.to);
+  return { items: out, desc: c2.kind + ": “" + c2.from + "” read back as “" + c2.to + "”" };
+}
+
+var lastRb = null; // { text, error } of the latest readback, so a deliberate error stays marked in the playlist
+function rbErrOn(){ return $("rbErr").checked && Math.random() * 100 < +$("rbErrPct").value; }
+function rbShow(r){
+  if (r.error){ $("rbMsg").innerHTML = ""; var sp = document.createElement("span"); sp.className = "rberr"; sp.textContent = "⚠ Deliberate error — " + r.error; $("rbMsg").appendChild(sp); }
+  else $("rbMsg").textContent = r.items || /^(Roger|Wilco)/.test(r.text) ? "Readback ready in the Aircraft box." + (r.callsign ? "" : " (No callsign found at the start of the ATC message.)") : "";
+}
+function buildReadback(atc){
+  var r = makeReadback(atc, { error: rbErrOn() });
+  lastRb = { text: r.text, error: r.error };
+  $("msg").value = r.text; store.set("draft", r.text); renderSpoken(); rbShow(r);
+  return r;
+}
+(function(){
+  $("rbAuto").checked = store.get("rbAuto", "0") === "1"; $("rbErr").checked = store.get("rbErr", "0") === "1"; $("rbErrPct").value = store.get("rbErrPct", "25");
+  $("rbAuto").addEventListener("change", function(){ store.set("rbAuto", this.checked ? "1" : "0"); });
+  $("rbErr").addEventListener("change", function(){ store.set("rbErr", this.checked ? "1" : "0"); });
+  $("rbErrPct").addEventListener("change", function(){ store.set("rbErrPct", this.value); });
+})();
+$("rbMake").addEventListener("click", function(e){
+  e.stopPropagation();
+  var atc = $("atcMsg").value.trim(); if (!atc){ status("Type an ATC message first.", "err"); return; }
+  if (mirrorOn()){ Array.prototype.forEach.call(document.querySelectorAll(".mirrorTog"), function(o){ o.checked = false; }); store.set("mirror", "0"); }
+  buildReadback(atc); setActive("ac");
+});
+function waitPlayerEnd(){
+  return new Promise(function(res){
+    var p = $("player"); if (p.paused || p.ended) return res();
+    var done = function(){ p.removeEventListener("ended", done); p.removeEventListener("pause", done); res(); };
+    p.addEventListener("ended", done); p.addEventListener("pause", done);
+  });
+}
 
 /* ---------- Help ---------- */
 function openHelp(){ $("help").classList.add("open"); document.body.style.overflow = "hidden"; $("help").scrollTop = 0; }
@@ -1180,19 +1305,22 @@ function prunePl(){
   idbKeys().then(function(ks){ ks.forEach(function(k){ if (!keep[k] && String(k).indexOf("__") !== 0) idbDel(k); }); });
 }
 var adding = false;
-function addPl(text, vid, bg, btn){
+function addPl(text, vid, bg, btn, errNote){
   text = (text || "").trim(); btn = btn || $("addpl");
-  if (!text){ status("Type a message first.", "err"); return; }
-  if (adding) return;
+  if (!text){ status("Type a message first.", "err"); return Promise.resolve(false); }
+  if (adding) return Promise.resolve(false);
+  if (errNote == null && lastRb && lastRb.text === text) errNote = lastRb.error;
   adding = true; btn.disabled = true;
-  generate(text, vid, bg).then(function(r){
+  var ok = false;
+  return generate(text, vid, bg).then(function(r){
     return idbPut(r.key, r.blob).then(function(){
-      plAdd({ t: text, k: r.key, v: r.vid, b: r.bg });
+      var item = { t: text, k: r.key, v: r.vid, b: r.bg }; if (errNote) item.e = errNote;
+      plAdd(item); ok = true;
       addRecent(text);
       status("Added to playlist, MP3 ready: " + fileName(text), "ok");
     });
   }).catch(function(err){ status(err.message || String(err), "err"); })
-  .then(function(){ adding = false; btn.disabled = false; });
+  .then(function(){ adding = false; btn.disabled = false; return ok; });
 }
 function playItem(it){
   unlockAudio();
@@ -1306,7 +1434,7 @@ function renderPl(){
     if (isHdr(it)){ hid = !!it.c; inSec = true; box.appendChild(secRow(p, i)); return; }
     pos++;
     if (hid) return;
-    var r = row(it.fx ? "Effect: " + it.t + "  ♪" : (it.v ? vname(it.v) + " · " + bgLabel(it.b) + ": " : "") + it.t + (it.k ? "  ♪" : ""), [
+    var r = row(it.fx ? "Effect: " + it.t + "  ♪" : (it.v ? vname(it.v) + " · " + bgLabel(it.b) + ": " : "") + it.t + (it.k ? "  ♪" : "") + (it.e ? "  ⚠ " + it.e : ""), [
       ["Play", "go", plRunning ? null : function(){ playItem(it); }],
       ["⤒", "", (plTab === "all" ? !(i === 0 || isHdr(p[i - 1])) : pos > 0) && !plRunning ? function(){ movePlEnd(i, true); } : null, plTab === "all" ? "Move to top of section" : "Move to top"],
       ["↑", "", (plTab === "all" ? i > 0 : pos > 0) && !plRunning ? function(){ movePl(i, -1); } : null, "Move up"],
@@ -1672,10 +1800,23 @@ function transmit(text, vid, bg){
 }
 $("addpl").addEventListener("click", function(){ setActive("ac"); addPl($("msg").value); });
 $("ptt").addEventListener("click", function(){ setActive("ac"); transmit($("msg").value); });
-$("atcAdd").addEventListener("click", function(){ setActive("atc"); addPl($("atcMsg").value, leftVid(), leftBg(), $("atcAdd")); });
+$("atcAdd").addEventListener("click", function(){
+  setActive("atc"); var atc = $("atcMsg").value;
+  Promise.resolve(addPl(atc, leftVid(), leftBg(), $("atcAdd"))).then(function(ok){
+    if (!ok || !$("rbAuto").checked) return;
+    var r = buildReadback(atc);
+    return addPl(r.text, curVid(), curBg(), $("addpl"), r.error);
+  });
+});
 $("atcPtt").addEventListener("click", function(){
-  setActive("atc"); var b = $("atcPtt"); b.disabled = true;
-  transmit($("atcMsg").value, leftVid(), leftBg()).then(function(){ b.disabled = false; });
+  setActive("atc"); var b = $("atcPtt"); b.disabled = true; var atc = $("atcMsg").value;
+  transmit(atc, leftVid(), leftBg()).then(function(ok){
+    b.disabled = false;
+    if (!ok || !$("rbAuto").checked) return;
+    var r = buildReadback(atc), tick = stopTick;
+    return waitPlayerEnd().then(function(){ return new Promise(function(res){ setTimeout(res, 900 + Math.random() * 900); }); })
+      .then(function(){ if (tick !== stopTick) return; return transmit(r.text, curVid(), curBg()); });
+  });
 });
 
 /* ---------- Load playlist from a text file ---------- */
@@ -1764,11 +1905,21 @@ function buildFromLines(replace){
       });
       return;
     }
-    var L = parseLine(lines[i], defs), t = L.t, vid = L.vid, lbg = L.bg;
+    var rbTag = /^(\s*(?:v?[1-8])?\s*(?:ATC|OP|OPERATOR)(?:\s*\[[^\]]+\])?)\s+RB\s*:/i.exec(lines[i]);
+    var line = rbTag ? lines[i].replace(/\s+RB\s*:/i, ":") : lines[i];
+    var L = parseLine(line, defs), t = L.t, vid = L.vid, lbg = L.bg;
     status("Making " + (i + 1) + " of " + lines.length + " (" + vname(vid) + ", " + bgLabel(lbg) + "): " + t, "ok");
     generate(t, vid, lbg).then(function(r){
       return idbPut(r.key, r.blob).then(function(){
         plAdd({ t: t, k: r.key, v: vid, b: lbg }); addRecent(t); made++;
+      });
+    }).then(function(){
+      if (!rbTag) return;
+      var air = /^(heli|ga|airline)$/.test(defs.bg.kind), rb = makeReadback(t, { error: rbErrOn() });
+      var rv = air ? defs.vid : curVid(), rbg = air ? defs.bg : curBg();
+      status("Making readback for line " + (i + 1) + ": " + rb.text, "ok");
+      return generate(rb.text, rv, rbg).then(function(r2){
+        return idbPut(r2.key, r2.blob).then(function(){ var it2 = { t: rb.text, k: r2.key, v: rv, b: rbg }; if (rb.error) it2.e = rb.error; plAdd(it2); made++; });
       });
     }).then(function(){ i++; next(); }, function(err){
       building = false; $("plLoad").textContent = "Load text file"; $("addpl").disabled = false;
