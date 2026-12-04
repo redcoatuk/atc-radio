@@ -168,6 +168,8 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 .head{box-shadow:0 1px 3px rgba(0,51,160,.08)}
 .acts button.x,.linkbtn{color:var(--dim)}
 .item.now{background:#e8effc}
+details.older{margin-top:10px;border-top:1px solid var(--edge);padding-top:8px}
+details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#0033a0;font-weight:700;padding:4px 0}
 </style>
 </head>
 <body>
@@ -1647,15 +1649,22 @@ function renderRecent(){
   var r = recent();
   $("clearHist").style.display = r.length ? "" : "none";
   if (!r.length){ var p = document.createElement("div"); p.className = "hint"; p.textContent = "Messages you transmit are listed here."; box.appendChild(p); return; }
-  r.forEach(function(t){
-    box.appendChild(row(t, [
+  var older = null;
+  if (r.length > 10){
+    older = document.createElement("details"); older.className = "older";
+    older.open = store.get("histOlderOpen", "0") === "1";
+    older.addEventListener("toggle", function(){ store.set("histOlderOpen", older.open ? "1" : "0"); });
+    var sm = document.createElement("summary"); sm.textContent = "Older (" + (r.length - 10) + ")"; older.appendChild(sm);
+  }
+  r.forEach(function(t, i){
+    (i < 10 ? box : older).appendChild(row(t, [
       ["Use", "", function(){ useMsg(t); toTop(); (activePanel === "atc" ? $("atcMsg") : $("msg")).focus(); }],
       ["Transmit", "go", function(){ useMsg(t); toTop(); (activePanel === "atc" ? $("atcPtt") : $("ptt")).click(); }],
       ["+ Playlist", "", function(){ activePanel === "atc" ? addPl(t, leftVid(), leftBg(), $("atcAdd")) : addPl(t); }],
       ["⬇ Save MP3", "", function(){ var c = historyNeedsCredits(t); if (c) status("Making it again with ElevenLabs (≈" + c + " credits)…", "ok"); saveOne(historyBlob(t), t, ""); }],
       ["✕", "x", function(){ saveRecent(recent().filter(function(x){ return x !== t; })); }, "Remove"]
     ]));
-  });
+  });  if (older) box.appendChild(older);
 }
 function toTop(){ try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch(e){ window.scrollTo(0, 0); } }
 function row(text, acts, num){
