@@ -1,0 +1,11 @@
+# Publishes the app with GitLab Pages (Deploy > Pages shows the address).
+pages:
+  stage: deploy
+  script:
+    - mkdir -p public
+    - cp -r index.html backgrounds samples vendor public/
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
