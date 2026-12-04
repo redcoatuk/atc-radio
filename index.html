@@ -433,6 +433,44 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
 <div class="head">
   <details id="setup">
     <summary>Setup</summary>
+    <label for="prov">Voice provider</label>
+    <select id="prov">
+      <option value="el">ElevenLabs</option>
+      <option value="g">Google text-to-speech via UDAL</option>
+    </select>
+    <div id="gBox" style="display:none;border:1px solid var(--edge);border-radius:10px;padding:10px 12px;margin-top:10px;background:#f7f9fd">
+      <div class="hint">Your 90-day personal access token (PAT) is swapped automatically for a short-lived token (JWT), which is sent with each voice request and renewed before it expires. Get the addresses from the UDAL documentation.</div>
+      <label for="gTok">Token address (swaps the PAT for a JWT)</label>
+      <input id="gTok" type="text" autocomplete="off" placeholder="https://…/token  (leave empty to send the PAT itself)">
+      <label for="gTts">Text-to-speech address</label>
+      <input id="gTts" type="text" autocomplete="off" placeholder="https://…/text:synthesize">
+      <label for="gPat">Personal access token (PAT)</label>
+      <input id="gPat" type="password" autocomplete="off" placeholder="Paste your UDAL PAT">
+      <div class="tog" style="margin-top:8px"><input type="checkbox" id="gForget"><label for="gForget" style="margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:var(--txt)">Don't remember the PAT on this computer (forgotten when the browser closes)</label></div>
+      <div class="row" style="gap:10px">
+        <div><label for="gPatExp">PAT expires on</label><input id="gPatExp" type="date" style="width:100%;padding:10px"></div>
+        <div><label for="gModel">Google voices</label>
+          <select id="gModel">
+            <option value="gemini-2.5-flash-tts">Gemini TTS (accents on request)</option>
+            <option value="chirp3">Chirp 3 HD (British, very natural)</option>
+            <option value="neural2">Neural2 (British, standard)</option>
+          </select></div>
+      </div>
+      <details style="margin-top:10px"><summary style="font-size:13px;cursor:pointer;color:#0033a0">Advanced: headers and voice matching</summary>
+        <div class="row" style="gap:10px">
+          <div><label for="gPatHdr">Send the PAT as</label><input id="gPatHdr" type="text" value="Authorization: Bearer"></div>
+          <div><label for="gJwtHdr">Send the JWT as</label><input id="gJwtHdr" type="text" value="Authorization: Bearer"></div>
+        </div>
+        <label for="gMap">Voice matching (optional) — one per line: <i>voice name = Google voice | how to speak</i></label>
+        <textarea id="gMap" placeholder="Graeme = Charon | Scottish accent, calm radio delivery&#10;Alice = Kore | Southern English accent"></textarea>
+        <div class="hint">Every app voice gets a Google voice automatically (male or female, with its accent asked for when using Gemini TTS). Use these lines to choose differently.</div>
+      </details>
+      <div class="row" style="gap:10px;align-items:center;margin-top:10px">
+        <button type="button" class="btn" id="gTest" style="margin-top:0">Test connection</button>
+        <span class="hint" id="gMsg"></span>
+      </div>
+    </div>
+    <div id="elBox">
     <label for="apiKey">ElevenLabs API key</label>
     <input id="apiKey" type="password" autocomplete="off" placeholder="sk_…">
     <div class="hint">Stored only in this browser on this device.</div>
@@ -443,6 +481,7 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
       <option value="eleven_flash_v2_5">Flash v2.5 (fastest, cheapest)</option>
       <option value="eleven_v3">v3</option>
     </select>
+    </div>
     <label>Save location</label>
     <div class="row" style="gap:10px;align-items:center">
       <span id="saveWhere" style="font-size:15px">Downloads folder</span>
@@ -502,6 +541,7 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
 <li><b>⬇ Save MP3</b> (on the Transmit row of each panel) saves the message in that box straight to a file. If you've already prepared, transmitted or added it, the same audio is saved with no extra credits; otherwise it's made first.</li>
 <li><b>Prepare</b> (next to Transmit) makes the message — voice and radio effect — without playing anything. It then sits in the player, ready to listen to, save, or add to the playlist with no extra credits. The button shows <b>✓ Prepared</b> until you change the message.</li>
 <li><b>🎤 Dictate:</b> tap it next to ✕ Clear and speak. Your words appear in the message box at the cursor as you talk. Tap again to stop, edit if needed, then Prepare or Transmit. It uses the browser's speech service (Microsoft in Edge, Google in Chrome, Apple on the iPad), so don't dictate anything sensitive. If the button doesn't work on the iPad, use the 🎤 on the on-screen keyboard instead.</li>
+<li><b>Voice provider:</b> in Setup, choose ElevenLabs or <b>Google text-to-speech via UDAL</b>. For UDAL, enter the token address and text-to-speech address from the UDAL documentation and paste your 90-day personal access token (PAT). The app swaps it for a short-lived token by itself and renews it before it expires. Enter the PAT's expiry date and the app reminds you 10 days before. Tick <i>Don't remember the PAT</i> on shared computers. <b>Test connection</b> plays a radio check. Each app voice is matched to a Google voice automatically (Gemini TTS is also asked for the voice's accent); change matches under Advanced. Voice samples on ▶ are ElevenLabs recordings, so with Google the app makes a fresh sample when you tap ▶.</li>
 <li><b>Hearing the voices:</b> in the Voices section, ▶ next to each slot plays that voice saying “Panther 2-0, descend to two thousand feet”. Samples come with the app, so listening is free. If a voice has no sample yet, the app offers to make one (about 40 credits, once). <b>Make samples for every voice</b> makes all the missing ones in one go, and <b>⬇ Save samples (zip)</b> saves them as one file.</li>
 <li><b>▦ Cue board</b> (next to Play all in the playlist) shows every playlist message as a big button, grouped by your playlist groups. Tap a button to play it at once; tap it again to stop. The playing button turns red with a countdown, so you know when to release the mic. Played buttons get a ✓, and the blue-edged one is next: <b>▶ Next</b> (or the Space bar on a keyboard) plays it. Use the menu to show only one transmitter, <b>↺ Reset ticks</b> to start again, and <b>✕ Close</b> (or Esc) to go back. Prepare messages first: ones marked “not prepared” are made when tapped, which takes a few seconds and uses credits.</li>
 <li><b>Callsigns:</b> above each message box, pick a callsign and type its number (for example Panther + 8-2), then tap <b>⇤ Start</b>, <b>⌶ Cursor</b> or <b>End ⇥</b> to put it in the message. Stations such as Middle Wallop Tower never get a number. Pick <b>+ New…</b> in the number menu to add a number. Whatever you last chose or used moves to the top of its list. Tap <b>✎</b> to edit the callsigns, stations and numbers, or use <b>Callsigns &amp; numbers</b> near the bottom of the page to set them up for a mission and <b>Save list</b> / <b>Load list</b> as a text file. ATC, Operator, Helicopter, General aviation and Airline each keep their own list and number.</li>
@@ -1106,18 +1146,21 @@ var csRenderR = csBar("csR", "msg", function(){ return srcKind; });
 (function(){ var vb = $("voicesBox"); vb.open = store.get("voicesOpen", "0") === "1"; vb.addEventListener("toggle", function(){ store.set("voicesOpen", vb.open ? "1" : "0"); }); })();
 /* ---------- Voice samples: one standard phrase per voice. Looked for in this order: this device, the app's samples/ folder on GitHub, then made once with your key ---------- */
 var VS_TEXT = "Panther 2-0, descend to two thousand feet.", vsMem = {}, vsBtn = null;
-function vsKey(vid){ return "__vs_" + vid; }
+function vsKey(vid){ return prov() === "g" ? "__vsg_" + vid + "_" + hashStr(provSig(vid)) : "__vs_" + vid; }
 function vsFind(vid){
-  if (vsMem[vid]) return Promise.resolve(vsMem[vid]);
-  return idbGet(vsKey(vid)).then(function(b){
-    if (b) return (vsMem[vid] = b);
+  var mk = vsKey(vid);
+  if (vsMem[mk]) return Promise.resolve(vsMem[mk]);
+  return idbGet(mk).then(function(b){
+    if (b) return (vsMem[mk] = b);
+    if (prov() === "g") return null; // the samples on GitHub are ElevenLabs voices
     return fetch("samples/" + vid + ".mp3", { cache: "force-cache" }).then(function(r){ return r.ok ? r.blob() : null; }).catch(function(){ return null; })
-      .then(function(b2){ if (b2 && b2.size > 2000){ b2 = new Blob([b2], { type: "audio/mpeg" }); vsMem[vid] = b2; idbPut(vsKey(vid), b2); return b2; } return null; });
+      .then(function(b2){ if (b2 && b2.size > 2000){ b2 = new Blob([b2], { type: "audio/mpeg" }); vsMem[mk] = b2; idbPut(mk, b2); return b2; } return null; });
   });
 }
 function vsMake(vid){
-  if (!$("apiKey").value.trim()) return Promise.reject(new Error("Add your ElevenLabs API key in Setup to make voice samples."));
-  return tts(toSpoken(VS_TEXT), vid).then(function(ab){ var b = new Blob([ab], { type: "audio/mpeg" }); vsMem[vid] = b; return idbPut(vsKey(vid), b).then(function(){ return b; }); });
+  var nr = provReady(); if (nr) return Promise.reject(new Error(nr));
+  var mk = vsKey(vid);
+  return tts(toSpoken(VS_TEXT), vid).then(function(ab){ var b = new Blob([ab], { type: "audio/mpeg" }); vsMem[mk] = b; return idbPut(mk, b).then(function(){ return b; }); });
 }
 function vsPlay(vid, btn){
   unlockAudio();
@@ -1127,7 +1170,7 @@ function vsPlay(vid, btn){
   vsBtn = btn; btn.textContent = "…";
   vsFind(vid).then(function(b){
     if (b) return b;
-    if (!confirm("There's no sample of " + vfull(vid) + " yet. Make one now? It uses about " + VS_TEXT.length + " ElevenLabs credits, once.")) return null;
+    if (!confirm("There's no sample of " + vfull(vid) + " yet. Make one now? " + (prov() === "g" ? "It uses Google via UDAL, once." : "It uses about " + VS_TEXT.length + " ElevenLabs credits, once."))) return null;
     return vsMake(vid);
   }).then(function(b){
     if (!b){ btn.textContent = "▶"; vsBtn = null; return; }
@@ -1156,7 +1199,7 @@ $("vsMakeAll").addEventListener("click", function(){
         return;
       }
       var vid = missing[j++]; $("vsMsg").textContent = "Making " + j + " of " + missing.length + ": " + vfull(vid) + "…";
-      vsMake(vid).then(function(){ made++; }, function(e){ if (/API key/.test(e.message)){ j = missing.length; status(e.message, "err"); } else failed.push(vid); }).then(next);
+      vsMake(vid).then(function(){ made++; }, function(e){ if (/API key|access token|address in Setup/.test(e.message)){ j = missing.length; status(e.message, "err"); } else failed.push(vid); }).then(next);
     })();
   }
 });
@@ -1619,7 +1662,23 @@ $("niner").checked = store.get("niner", "1") === "1";
 $("apiKey").value = store.get("key", "");
 $("model").value = store.get("model", $("model").value);
 $("msg").value = store.get("draft", "");
-if (!$("apiKey").value) $("setup").open = true;
+$("prov").value = store.get("prov", "el");
+["gTok", "gTts", "gPatExp", "gModel", "gPatHdr", "gJwtHdr", "gMap"].forEach(function(id){ var v = store.get(id, null); if (v != null) $(id).value = v; $(id).addEventListener("change", function(){ store.set(id, this.value); gJwt = null; }); });
+$("gForget").checked = store.get("gForget", "0") === "1";
+$("gPat").value = gPatGet();
+$("gPat").addEventListener("change", function(){ gPatSave(this.value.trim()); gJwt = null; });
+$("gForget").addEventListener("change", function(){ store.set("gForget", this.checked ? "1" : "0"); gPatSave($("gPat").value.trim()); });
+function provShow(){ var g = prov() === "g"; $("gBox").style.display = g ? "" : "none"; $("elBox").style.display = g ? "none" : ""; }
+$("prov").addEventListener("change", function(){ store.set("prov", this.value); provShow(); });
+provShow();
+(function(){ var d = $("gPatExp").value; if (prov() === "g" && d){ var days = Math.ceil((new Date(d) - new Date()) / 86400000); if (days <= 10) setTimeout(function(){ status(days < 0 ? "Your UDAL access token expired on " + d + ". Make a new one in UDAL and paste it in Setup." : "Your UDAL access token expires in " + days + " day" + (days === 1 ? "" : "s") + " (" + d + "). Make a new one in UDAL soon.", "err"); }, 1500); } })();
+$("gTest").addEventListener("click", function(){
+  var m = $("gMsg"); m.textContent = "Getting a token…"; gJwt = null; unlockAudio();
+  gToken(true).then(function(){ m.textContent = "Token OK. Asking Google for a test call…"; return ttsGoogle(toSpoken("Radio check, readability five."), slots[0]); })
+  .then(function(ab){ m.textContent = "Working: you should hear a radio check."; play(new Blob([ab], { type: "audio/mpeg" }), "test"); })
+  .catch(function(e){ m.textContent = e.message || String(e); });
+});
+if (prov() === "g" ? !$("gPat").value : !$("apiKey").value) $("setup").open = true;
 
 $("apiKey").addEventListener("change", function(){ store.set("key", this.value.trim()); });
 $("model").addEventListener("change", function(){ store.set("model", this.value); });
@@ -2312,7 +2371,96 @@ function renderUsage(){
   var d = new Date().toDateString(); if (usage.day !== d){ usage.day = d; usage.today = 0; }
   $("usageLine").textContent = "Last message: " + (usage.last ? fmtCr(usage.last, usage.exact) : "–") + " · Today: " + fmtCr(usage.today, usage.exact) + " · Since reset: " + fmtCr(usage.total, usage.exact);
 }
+
+/* ---------- Voice provider: ElevenLabs, or Google text-to-speech through UDAL (PAT -> short-lived JWT) ---------- */
+function prov(){ return $("prov").value; }
+var G_FIELDS = ["gTok", "gTts", "gPatExp", "gModel", "gPatHdr", "gJwtHdr", "gMap"];
+function gPatGet(){ try { return sessionStorage.getItem("atc_gPat") || store.get("gPat", ""); } catch(e){ return store.get("gPat", ""); } }
+function gPatSave(v){
+  var forget = $("gForget").checked;
+  try { if (forget){ sessionStorage.setItem("atc_gPat", v); localStorage.removeItem("atc_gPat"); } else { store.set("gPat", v); sessionStorage.removeItem("atc_gPat"); } } catch(e){}
+}
+var gJwt = null, gJwtExp = 0;
+function hdrPair(spec, val){ spec = String(spec || "Authorization: Bearer"); var i = spec.indexOf(":"), name = (i < 0 ? spec : spec.slice(0, i)).trim() || "Authorization", pre = i < 0 ? "" : spec.slice(i + 1).trim(); return [name, (pre ? pre + " " : "") + val]; }
+function jwtExp(t){ try { var p = JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); return p.exp ? p.exp * 1000 : 0; } catch(e){ return 0; } }
+function gReach(what, url){ return new Error("Couldn't reach UDAL (" + what + "). Check the address, that you're on the work network, and that UDAL allows requests from this page (" + location.origin + "). If it doesn't, the app needs hosting inside the network. Address tried: " + url); }
+function gToken(force){
+  var pat = $("gPat").value.trim(), url = $("gTok").value.trim();
+  if (!pat) return Promise.reject(new Error("Add your UDAL personal access token (PAT) in Setup."));
+  if (!url) return Promise.resolve(pat);
+  if (!force && gJwt && Date.now() < gJwtExp - 30000) return Promise.resolve(gJwt);
+  var hp = hdrPair($("gPatHdr").value, pat), hd = { "Accept": "application/json, text/plain" }; hd[hp[0]] = hp[1];
+  return fetch(url, { method: "POST", headers: hd }).catch(function(){ throw gReach("token", url); }).then(function(r){
+    return r.text().then(function(body){
+      if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "UDAL refused the PAT (" + r.status + "). It may have expired, or be pasted wrongly. Make a new one in UDAL and paste it in Setup." : "UDAL token request failed (" + r.status + "): " + body.slice(0, 200));
+      var t = null, j = null;
+      try { j = JSON.parse(body); } catch(e){}
+      if (j){ t = j.token || j.access_token || j.accessToken || j.jwt || j.id_token || (j.data && (j.data.token || j.data.access_token || j.data.jwt)); }
+      if (!t && /^[\w-]+\.[\w-]+\.[\w-]*$/.test(body.trim().replace(/^"|"$/g, ""))) t = body.trim().replace(/^"|"$/g, "");
+      if (!t) throw new Error("UDAL answered, but I couldn't find a token in the reply: " + body.slice(0, 160));
+      gJwt = t; gJwtExp = jwtExp(t) || (Date.now() + 270000); // 4½ minutes if the token doesn't say
+      if (gJwtExp - Date.now() > 3600000) gJwtExp = Date.now() + 270000;
+      return t;
+    });
+  });
+}
+var G_MALE = ["Charon","Orus","Fenrir","Puck","Enceladus","Iapetus","Algenib","Alnilam","Rasalgethi","Sadaltager","Schedar","Umbriel","Zubenelgenubi","Achird"];
+var G_FEMALE = ["Kore","Aoede","Leda","Zephyr","Despina","Erinome","Callirrhoe","Autonoe","Gacrux","Laomedeia","Pulcherrima","Sulafat","Vindemiatrix","Achernar"];
+function hashStr(s){ var x = 0; for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) >>> 0; return x; }
+function gVoiceFor(vid){
+  var label = vfull(vid), nm = vname(vid).replace(/^★\s*/, "");
+  var fem = /female|\bfem\b/i.test(label), acc = (/\(([^)]*)\)/.exec(label) || [])[1] || "";
+  acc = acc.replace(/\b(female|fem|gruff|deadpan|upper class|calm|gravelly)\b/gi, "").replace(/^[,\s]+|[,\s]+$/g, "").replace(/\s*,\s*/g, ", ");
+  var us = /texas|american|\bus\b|southern us/i.test(label);
+  var name = (fem ? G_FEMALE : G_MALE)[hashStr(vid) % 14];
+  var how = "Read this as a short, clear radio transmission" + (acc ? ", with a " + (/german/i.test(acc) ? "German accent speaking English" : acc + " accent") : us ? ", with an American accent" : ", with a British accent") + (/upper class/i.test(label) ? ", upper-class English" : "") + ".";
+  String($("gMap").value || "").split(/\r?\n/).forEach(function(line){
+    var m = /^\s*([^=]+?)\s*=\s*([^|]+?)\s*(?:\|\s*(.+))?$/.exec(line); if (!m) return;
+    var k = m[1].toLowerCase();
+    if (k === nm.toLowerCase() || k === label.toLowerCase() || k === vid.toLowerCase()){ name = m[2].trim(); if (m[3]) how = m[3].trim(); }
+  });
+  return { name: name, prompt: how, us: us, fem: fem };
+}
+function ttsGoogle(text, vid){
+  var url = $("gTts").value.trim(), model = $("gModel").value, v = gVoiceFor(vid);
+  if (!url) return Promise.reject(new Error("Add the UDAL text-to-speech address in Setup."));
+  var lang = v.us ? "en-US" : "en-GB", body;
+  if (model === "neural2"){
+    var nl = v.fem ? ["A","C","F"] : ["B","D"], full = /^[a-z]{2}-[A-Z]{2}-/.test(v.name) ? v.name : "en-GB-Neural2-" + nl[hashStr(vid) % nl.length];
+    body = { input: { text: text }, voice: { languageCode: full.slice(0, 5), name: full }, audioConfig: { audioEncoding: "MP3" } };
+  } else if (model === "chirp3"){
+    var cn = /^[a-z]{2}-[A-Z]{2}-/.test(v.name) ? v.name : lang + "-Chirp3-HD-" + v.name;
+    body = { input: { text: text }, voice: { languageCode: cn.slice(0, 5), name: cn }, audioConfig: { audioEncoding: "MP3" } };
+  } else {
+    body = { input: { text: text, prompt: v.prompt }, voice: { languageCode: lang, name: v.name, modelName: model }, audioConfig: { audioEncoding: "MP3" } };
+  }
+  function send(retry){
+    return gToken(retry).then(function(jwt){
+      var hp = hdrPair($("gJwtHdr").value, jwt), hd = { "Content-Type": "application/json", "Accept": "application/json, audio/mpeg" }; hd[hp[0]] = hp[1];
+      return fetch(url, { method: "POST", headers: hd, body: JSON.stringify(body) }).catch(function(){ throw gReach("text-to-speech", url); });
+    }).then(function(r){
+      if ((r.status === 401 || r.status === 403) && !retry && $("gTok").value.trim()){ gJwt = null; return send(true); }
+      var ct = r.headers.get("content-type") || "";
+      if (r.ok && /audio\//.test(ct)) return r.arrayBuffer();
+      return r.text().then(function(t){
+        if (!r.ok){ var msg = t.slice(0, 240); try { var j = JSON.parse(t); msg = (j.error && (j.error.message || j.error)) || j.message || msg; } catch(e){} throw new Error("Google via UDAL returned " + r.status + ": " + msg); }
+        var j2; try { j2 = JSON.parse(t); } catch(e){ throw new Error("Google via UDAL sent something that isn't audio."); }
+        var b64 = j2.audioContent || (j2.data && j2.data.audioContent); if (!b64) throw new Error("Google via UDAL answered without audio: " + t.slice(0, 160));
+        var bin = atob(b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        return u8.buffer;
+      });
+    });
+  }
+  lastTtsCost = 0;
+  return send(false);
+}
+function provReady(){
+  if (prov() === "g"){ if (!$("gPat").value.trim()) return "Add your UDAL personal access token in Setup first."; if (!$("gTts").value.trim()) return "Add the UDAL text-to-speech address in Setup first."; return ""; }
+  return $("apiKey").value.trim() ? "" : "Add your ElevenLabs API key in Setup first.";
+}
+function provSig(vid){ if (prov() !== "g") return $("model").value; var v = gVoiceFor(vid); return "g:" + $("gModel").value + ":" + v.name + ":" + v.prompt; }
 function tts(text, vid){
+  if (prov() === "g") return ttsGoogle(text, vid);
   var key = $("apiKey").value.trim();
   var voice = vid || VOICES[0][0];
   var model = $("model").value;
@@ -2503,7 +2651,7 @@ function settingsKey(t, vid, bg){
   var mm = mixFor(bg && bg.kind ? bg.kind : "atc"), mx = MIX.map(function(m){ return mm[m[0]]; }).join(",");
   var b = bg && bg.kind !== "atc" ? bg.kind + ":" + bg.type + ":" + JSON.stringify(bgParams(bg.kind, bg.type)) : "atc";
   var cb = combatFor(vid); cb = cb ? [cb.type, cb.dist, cb.int, cb.level].join(":") : "";
-  return [t, abbrSig(), $("niner").checked, signal, $("static").value, $("crackle").value, $("speed").value, vid, $("model").value, b, mx, cb].join("|");
+  return [t, abbrSig(), $("niner").checked, signal, $("static").value, $("crackle").value, $("speed").value, vid, provSig(vid), b, mx, cb].join("|");
 }
 function play(blob, text){
   lastBlob = blob; lastName = fileName(text);
@@ -2599,15 +2747,15 @@ function generate(text, vid, bg){
   if (cache[key]) return Promise.resolve({ key: key, blob: cache[key], fresh: false, vid: vid, bg: bg, cost: costByKey[key] || 0 });
   return idbGet(key).then(function(saved){
     if (saved){ cache[key] = saved; return { key: key, blob: saved, fresh: false, vid: vid, bg: bg, cost: costByKey[key] || 0 }; }
-    if (!$("apiKey").value.trim()){ $("setup").open = true; throw new Error("Add your ElevenLabs API key in Setup first."); }
-    store.set("key", $("apiKey").value.trim());
+    var nr = provReady(); if (nr){ $("setup").open = true; throw new Error(nr); }
+    if (prov() !== "g") store.set("key", $("apiKey").value.trim());
     status("Getting " + vname(vid) + "'s voice…", "ok");
-    var spoken = toSpoken(text, $("niner").checked), tk = [spoken, vid, $("model").value, $("speed").value].join("|");
+    var spoken = toSpoken(text, $("niner").checked), tk = [spoken, vid, provSig(vid), $("speed").value].join("|");
     var getVoice = ttsCache[tk] ? Promise.resolve(ttsCache[tk].slice(0)) : tts(spoken, vid).then(function(ab){ ttsCache[tk] = ab.slice(0); return ab; });
     var reused = !!ttsCache[tk];
     return getVoice.then(function(ab){
       status("Adding the radio effect…", "ok");
-      return new Promise(function(res, rej){ audioCtx.decodeAudioData(ab, res, function(){ rej(new Error("Couldn't decode the audio from ElevenLabs.")); }); });
+      return new Promise(function(res, rej){ audioCtx.decodeAudioData(ab, res, function(){ rej(new Error("Couldn't decode the voice audio.")); }); });
     }).then(function(voice){
       return radioize(voice, { signal: signal, static: +$("static").value, crackle: +$("crackle").value, bg: bg, combat: combatFor(vid) });
     }).then(function(buf){
