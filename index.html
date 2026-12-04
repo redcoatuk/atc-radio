@@ -16,6 +16,8 @@ body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,
 .wrap{max-width:1100px;margin:0 auto}
 .cols{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:14px}
 .cols>.head{margin-bottom:0}
+@media (min-width:760px){.wrap>.cols{grid-template-columns:1fr 1fr;align-items:start}}
+@media (min-width:1000px){.wrap>.cols{grid-template-columns:3fr 2fr}}
 
 h1{font-size:15px;letter-spacing:.2em;color:var(--dim);margin:0 0 12px;font-weight:600}
 .head{background:#ffffff;border:1px solid var(--edge);border-radius:14px;padding:16px;margin-bottom:14px}
