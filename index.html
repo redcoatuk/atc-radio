@@ -378,33 +378,6 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
 </div>
 
 <div class="head">
-  <div class="hist-head"><label>Voices</label><button type="button" class="linkbtn" id="shuffleV">Shuffle</button></div>
-  <div class="hint" style="margin:4px 0 10px">One list of 20 voices for ATC, Operator and aircraft: British regional accents (Northern Irish, Scottish, Welsh, Geordie, Yorkshire, Scouse, London, West Country…), plus the soldiers in 16–20 (Scottish NCO, Surrey officer, upper-class officer, German and Texan). Every voice is in every dropdown. The top six are already in your ElevenLabs account; Voice Library ones may need adding there first (Voice Library › search the name › Add). Pick who speaks with the menu next to Transmit. In a text file you can start a line with a voice number and/or who is speaking, e.g. <b>2: …</b>, <b>1 ATC: …</b>, <b>4 HELI: …</b>.</div>
-  <div class="vgrid" id="vgrid"></div>
-  <div class="row" style="gap:10px;align-items:center;margin-top:12px">
-    <button type="button" class="btn" id="vsMakeAll" style="margin-top:0">Make samples for every voice</button>
-    <button type="button" class="btn" id="vsZip" style="margin-top:0">⬇ Save samples (zip)</button>
-  </div>
-  <div class="hint" id="vsMsg" style="margin-top:6px">▶ plays each voice saying “Panther 2-0, descend to two thousand feet”. Samples are stored with the app, so listening costs nothing.</div>
-
-</div>
-
-<div class="head">
-  <details id="abbrBox">
-    <summary class="fxsum"><span class="fxtitle">Abbreviations</span><span class="hint">FL · ft · kts · hdg · rwy…</span></summary>
-    <div class="hint" style="margin:8px 0">Type the short form in any message and the voice says it in full, for example <b>FL3-4-0</b> → “flight level three four zero”. Whole words only; capitals don't matter. The message text itself isn't changed.</div>
-    <div id="abbrList"></div>
-    <div class="row" style="gap:10px;margin-top:8px;align-items:center">
-      <button type="button" class="btn" id="abbrAdd" style="margin-top:0">+ Add abbreviation</button>
-      <button type="button" class="linkbtn" id="abbrReset">Reset to the standard list</button>
-    </div>
-    <label for="abbrTry">Try it</label>
-    <input type="text" id="abbrTry" placeholder="e.g. Army 123, climb FL3-4-0, rwy 26, hdg 270, 15 kts" style="margin-bottom:4px">
-    <div class="spoken" id="abbrSays"></div>
-  </details>
-</div>
-
-<div class="head">
   <details id="csBox">
     <summary class="fxsum"><span class="fxtitle">Callsigns &amp; numbers</span><span class="hint">mission list · save / load</span></summary>
     <div class="hint" style="margin:8px 0">The lists used by the callsign bar above each message box. Set them up for each mission, then <b>Save list</b> to keep a file you can <b>Load</b> next time. One per line, most recently used at the top. Callsigns get the number added; stations never do.</div>
@@ -426,6 +399,33 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
     </div>
     <div class="hint" id="csMsg" style="margin-top:6px"></div>
   </details>
+</div>
+
+<div class="head">
+  <details id="abbrBox">
+    <summary class="fxsum"><span class="fxtitle">Abbreviations</span><span class="hint">FL · ft · kts · hdg · rwy…</span></summary>
+    <div class="hint" style="margin:8px 0">Type the short form in any message and the voice says it in full, for example <b>FL3-4-0</b> → “flight level three four zero”. Whole words only; capitals don't matter. The message text itself isn't changed.</div>
+    <div id="abbrList"></div>
+    <div class="row" style="gap:10px;margin-top:8px;align-items:center">
+      <button type="button" class="btn" id="abbrAdd" style="margin-top:0">+ Add abbreviation</button>
+      <button type="button" class="linkbtn" id="abbrReset">Reset to the standard list</button>
+    </div>
+    <label for="abbrTry">Try it</label>
+    <input type="text" id="abbrTry" placeholder="e.g. Army 123, climb FL3-4-0, rwy 26, hdg 270, 15 kts" style="margin-bottom:4px">
+    <div class="spoken" id="abbrSays"></div>
+  </details>
+</div>
+
+<div class="head">
+  <div class="hist-head"><label>Voices</label><button type="button" class="linkbtn" id="shuffleV">Shuffle</button></div>
+  <div class="hint" style="margin:4px 0 10px">One list of 20 voices for ATC, Operator and aircraft: British regional accents (Northern Irish, Scottish, Welsh, Geordie, Yorkshire, Scouse, London, West Country…), plus the soldiers in 16–20 (Scottish NCO, Surrey officer, upper-class officer, German and Texan). Every voice is in every dropdown. The top six are already in your ElevenLabs account; Voice Library ones may need adding there first (Voice Library › search the name › Add). Pick who speaks with the menu next to Transmit. In a text file you can start a line with a voice number and/or who is speaking, e.g. <b>2: …</b>, <b>1 ATC: …</b>, <b>4 HELI: …</b>.</div>
+  <div class="vgrid" id="vgrid"></div>
+  <div class="row" style="gap:10px;align-items:center;margin-top:12px">
+    <button type="button" class="btn" id="vsMakeAll" style="margin-top:0">Make samples for every voice</button>
+    <button type="button" class="btn" id="vsZip" style="margin-top:0">⬇ Save samples (zip)</button>
+  </div>
+  <div class="hint" id="vsMsg" style="margin-top:6px">▶ plays each voice saying “Panther 2-0, descend to two thousand feet”. Samples are stored with the app, so listening costs nothing.</div>
+
 </div>
 
 <div class="head">
