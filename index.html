@@ -1194,6 +1194,22 @@ $("vsZip").addEventListener("click", function(){
 
 /* ---------- Dictation: speak into the device, the words go into the message box at the cursor ---------- */
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition, micActive = null;
+// Work out whether the microphone itself is blocked, or only the browser's speech recognition (often switched off by IT)
+function micDiagnose(){
+  var edge = /Edg\//.test(navigator.userAgent);
+  var md = navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+  if (!md){ status("Dictation was refused by the browser.", "err"); return; }
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function(st){
+    st.getTracks().forEach(function(t){ t.stop(); });
+    status(edge
+      ? "The microphone works, but Edge's speech recognition is switched off on this computer — usually by IT policy (SpeechRecognitionEnabled). To check, open a new tab and go to edge://policy, then search for “Speech”. Ask IT to allow it, or dictate on the iPad instead."
+      : "The microphone works, but this browser's speech recognition is switched off (often by IT policy). Try another browser, or dictate on the iPad.", "err");
+  }, function(err){
+    status((err && err.name === "NotAllowedError")
+      ? "The microphone is blocked. In the address bar, click the icon to the left of the web address (site information) › Permissions › Microphone › Allow, then reload. Also check Windows Settings › Privacy & security › Microphone: “Microphone access” and “Let desktop apps access your microphone” must be On."
+      : "No working microphone found (" + (err && err.name || "error") + "). Check that a microphone is plugged in and selected in Windows sound settings.", "err");
+  });
+}
 function micSetup(clearId, taId){
   var clr = $(clearId), ta = $(taId), b = document.createElement("button");
   b.type = "button"; b.className = "micbtn"; b.textContent = "🎤 Dictate"; b.title = "Speak your message (tap again to stop)";
@@ -1220,7 +1236,8 @@ function micSetup(clearId, taId){
       var cp = (before + pre + txt).length; try { ta.setSelectionRange(cp, cp); } catch(x){}
     };
     rec.onerror = function(e){
-      var m = { "not-allowed": "Microphone blocked. Allow the microphone for this site in the browser's settings (the padlock in the address bar).",
+      if (e.error === "not-allowed" || e.error === "service-not-allowed"){ micDiagnose(); return; }
+      var m = { "not-allowed": "Microphone blocked.",
                 "service-not-allowed": "Dictation isn't allowed in this browser (it may be turned off by your IT). On the iPad, use the 🎤 on the keyboard instead.",
                 "network": "Dictation needs an internet connection.", "no-speech": "Didn't hear anything. Tap 🎤 and try again.", "audio-capture": "No microphone found." }[e.error];
       status(m || ("Dictation stopped: " + e.error), "err");
