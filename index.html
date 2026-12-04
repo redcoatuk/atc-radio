@@ -123,7 +123,8 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 #stopAll.on{display:block}
 .pair{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:14px}
 .pair>.head{margin-bottom:0}
-@media (min-width:760px){.pair{grid-template-columns:1fr 1fr}}
+@media (min-width:760px){.pair{grid-template-columns:1fr 1fr}#radioCard{grid-column:1/-1;order:3}}
+@media (min-width:1000px){.wrap{max-width:1500px}.pair{grid-template-columns:2fr 1fr 2fr}#radioCard{grid-column:auto;order:0}#radioCard .row>div{min-width:100%}#radioCard .row{gap:6px}}
 .head.panel-on{box-shadow:0 0 0 2px #0033a0 !important}
 .rbbox{margin-top:12px;padding:10px;border:1px dashed var(--edge);border-radius:10px}
 .rberr{color:#a4161a;font-weight:600}
@@ -214,40 +215,6 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
     <span class="cbbadge" id="cbBadgeL" title="Battle sounds will be mixed under this speaker"></span>
   </div>
 </div>
-<div class="head" id="acPanel">
-  <div class="hist-head"><label style="margin:0;font-weight:700;color:var(--amber)">Aircraft</label>
-    <label class="tog" style="margin:0;font-size:13px"><input type="checkbox" class="mirrorTog"> ⇄ Mirror both boxes</label></div>
-  <label>Who is transmitting</label>
-  <div class="seg" id="srcSeg">
-    <button type="button" data-v="heli">Helicopter</button>
-    <button type="button" data-v="ga">General aviation</button>
-    <button type="button" data-v="airline">Airline</button>
-  </div>
-  <div id="acWrap" style="margin-top:10px"></div>
-  <div class="hist-head" style="margin-top:14px"><label for="msg" style="margin:0">Message</label><span><button type="button" class="linkbtn" id="copyToAtc">← Copy to ATC / operator</button> <button type="button" class="linkbtn" id="msgClear">✕ Clear</button></span></div>
-  <div class="csbar" id="csR"></div>
-  <textarea id="msg" placeholder="Cleared to land runway 26, Army 123."></textarea>
-  <div class="spoken" id="spoken"></div>
-
-  <details id="mixer" style="margin-top:14px">
-    <summary style="cursor:pointer;color:var(--dim);font-size:14px" id="mixTitle">Mixer</summary>
-    <div class="vgrid" id="mixGrid" style="margin-top:6px"></div>
-    <div class="row" style="gap:10px;margin-top:8px;align-items:center">
-      <button type="button" class="linkbtn" id="mixReset">Reset mixer</button>
-      <span class="hint">Remembered separately for Helicopter, GA and Airline. Applies to new messages; 100% is normal.</span>
-    </div>
-  </details>
-  <div class="pttrow">
-    <button class="ptt" id="ptt" type="button">TRANSMIT</button>
-    <button class="addpl prep" id="prep" type="button" title="Make the MP3 without playing it">Prepare</button>
-    <button class="addpl" id="addpl" type="button">+ Add to playlist</button>
-    <button class="addpl" id="acSave" type="button" title="Save this message as an MP3">⬇ Save MP3</button>
-    <select class="vsel" id="voiceSlot" aria-label="Voice"></select>
-    <span class="cbbadge" id="cbBadgeR" title="Battle sounds will be mixed under this speaker"></span>
-  </div>
-</div>
-</div>
-
 <div class="head" id="radioCard">
   <label style="margin-top:0">Radio settings (both panels)</label>
   <div class="row">
@@ -288,6 +255,39 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
     <audio id="player" controls playsinline></audio>
     <button class="btn" id="save" type="button">Save MP3</button>
   </div>
+</div>
+<div class="head" id="acPanel">
+  <div class="hist-head"><label style="margin:0;font-weight:700;color:var(--amber)">Aircraft</label>
+    <label class="tog" style="margin:0;font-size:13px"><input type="checkbox" class="mirrorTog"> ⇄ Mirror both boxes</label></div>
+  <label>Who is transmitting</label>
+  <div class="seg" id="srcSeg">
+    <button type="button" data-v="heli">Helicopter</button>
+    <button type="button" data-v="ga">General aviation</button>
+    <button type="button" data-v="airline">Airline</button>
+  </div>
+  <div id="acWrap" style="margin-top:10px"></div>
+  <div class="hist-head" style="margin-top:14px"><label for="msg" style="margin:0">Message</label><span><button type="button" class="linkbtn" id="copyToAtc">← Copy to ATC / operator</button> <button type="button" class="linkbtn" id="msgClear">✕ Clear</button></span></div>
+  <div class="csbar" id="csR"></div>
+  <textarea id="msg" placeholder="Cleared to land runway 26, Army 123."></textarea>
+  <div class="spoken" id="spoken"></div>
+
+  <details id="mixer" style="margin-top:14px">
+    <summary style="cursor:pointer;color:var(--dim);font-size:14px" id="mixTitle">Mixer</summary>
+    <div class="vgrid" id="mixGrid" style="margin-top:6px"></div>
+    <div class="row" style="gap:10px;margin-top:8px;align-items:center">
+      <button type="button" class="linkbtn" id="mixReset">Reset mixer</button>
+      <span class="hint">Remembered separately for Helicopter, GA and Airline. Applies to new messages; 100% is normal.</span>
+    </div>
+  </details>
+  <div class="pttrow">
+    <button class="ptt" id="ptt" type="button">TRANSMIT</button>
+    <button class="addpl prep" id="prep" type="button" title="Make the MP3 without playing it">Prepare</button>
+    <button class="addpl" id="addpl" type="button">+ Add to playlist</button>
+    <button class="addpl" id="acSave" type="button" title="Save this message as an MP3">⬇ Save MP3</button>
+    <select class="vsel" id="voiceSlot" aria-label="Voice"></select>
+    <span class="cbbadge" id="cbBadgeR" title="Battle sounds will be mixed under this speaker"></span>
+  </div>
+</div>
 </div>
 
 <div class="head" id="fxCard"><details id="fxBox">
