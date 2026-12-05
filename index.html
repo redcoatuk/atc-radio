@@ -1709,22 +1709,16 @@ var OP_VOICES = [
 ];
 OP_VOICES.forEach(function(v){ if (!VOICES.some(function(x){ return x[0] === v[0]; })) VOICES.push([v[0], v[1], "lib"]); });
 
-// Google voices (used when Setup's provider is Google, direct or via UDAL). An id is "g:Name" (British),
-// "g:Name:American", or "g:Name:<accent>" — accents are only spoken by Gemini TTS. Third item = menu group.
+// Google voices (used when Setup's provider is Google, direct or via UDAL): each voice is male or female, British or
+// American. An id is "g:Name" (British) or "g:Name:American". Third item = menu group.
 var G_MALE = ["Charon","Orus","Fenrir","Puck","Enceladus","Iapetus","Algenib","Alnilam","Rasalgethi","Sadaltager","Schedar","Umbriel","Zubenelgenubi","Achird"];
 var G_FEMALE = ["Kore","Aoede","Leda","Zephyr","Despina","Erinome","Callirrhoe","Autonoe","Gacrux","Laomedeia","Pulcherrima","Sulafat","Vindemiatrix","Achernar"];
-var G_ACCENTS = ["Scottish","Geordie","Welsh","Northern Irish","Dublin Irish","Yorkshire","Scouse","West Country","London","Surrey RP","German","Texan"];
 var GVOICES = [];
-G_MALE.forEach(function(n){ GVOICES.push(["g:" + n, n + " (male)", "gb"]); });
-G_FEMALE.forEach(function(n){ GVOICES.push(["g:" + n, n + " (female)", "gb"]); });
-G_MALE.slice(0, 6).forEach(function(n){ GVOICES.push(["g:" + n + ":American", n + " (male, American)", "us"]); });
-G_FEMALE.slice(0, 4).forEach(function(n){ GVOICES.push(["g:" + n + ":American", n + " (female, American)", "us"]); });
-G_ACCENTS.forEach(function(a, i){
-  GVOICES.push(["g:" + G_MALE[(i * 5 + 3) % 14] + ":" + a, G_MALE[(i * 5 + 3) % 14] + " (male, " + a + ")", "acc"]);
-  GVOICES.push(["g:" + G_FEMALE[(i * 3 + 2) % 14] + ":" + a, G_FEMALE[(i * 3 + 2) % 14] + " (female, " + a + ")", "acc"]);
+[["", "British", "gb"], [":American", "American", "us"]].forEach(function(c){
+  G_MALE.forEach(function(n){ GVOICES.push(["g:" + n + c[0], n + " (male, " + c[1] + ")", c[2]]); });
+  G_FEMALE.forEach(function(n){ GVOICES.push(["g:" + n + c[0], n + " (female, " + c[1] + ")", c[2]]); });
 });
-// Label for any Google id, even a combination not in the menu
-function gLabel(id){ var p = id.split(":"), fem = G_FEMALE.indexOf(p[1]) >= 0; return p[1] + " (" + (fem ? "female" : "male") + (p[2] ? ", " + p[2] : "") + ")"; }
+function gLabel(id){ var p = id.split(":"); return p[1] + " (" + (G_FEMALE.indexOf(p[1]) >= 0 ? "female" : "male") + ", " + (p[2] === "American" ? "American" : "British") + ")"; }
 var OP_ROLES = ["NCO 1", "NCO 2", "Officer", "Foreign", "American"];
 var OP_DEFAULT = ["YIn3yKpQSeXNJMF5CIuj", "xg0VZEBjTXUQKKWLnC3h", "KLON7Nwan8mJxpF2R8Yw", "XJeDCVLci9KGsGtVpFLM", "onqf43PsjwUHJ9emp0vA"];
 var opSlots; try { opSlots = JSON.parse(store.get("opSlots", "null")); } catch(e){ opSlots = null; }
@@ -1779,16 +1773,15 @@ function defaultGSlots(){
   var mi = 0, fi = 0;
   return slotSets.el.map(function(id){
     var lab = vfull(id), fem = /female|\bfem\b/i.test(lab), name = fem ? G_FEMALE[fi++ % 14] : G_MALE[mi++ % 14];
-    var acc = /texas/i.test(lab) ? "Texan" : /american|\bus\b/i.test(lab) ? "American" : /northern irish/i.test(lab) ? "Northern Irish" : /dublin|irish/i.test(lab) ? "Dublin Irish" :
-              /scottish|glasgow/i.test(lab) ? "Scottish" : /geordie/i.test(lab) ? "Geordie" : /welsh/i.test(lab) ? "Welsh" : /yorkshire/i.test(lab) ? "Yorkshire" :
-              /scouse/i.test(lab) ? "Scouse" : /west country/i.test(lab) ? "West Country" : /london/i.test(lab) ? "London" : /surrey|upper class/i.test(lab) ? "Surrey RP" : /german/i.test(lab) ? "German" : "";
+    var acc = /texas|american|\bus\b/i.test(lab) ? "American" : "";
     return "g:" + name + (acc ? ":" + acc : "");
   });
 }
 function useSlotFamily(fam){
   if (fam === slotFam && slots === slotSets[fam]) return;
   slotSets[slotFam] = slots;
-  if (fam === "g" && !slotSets.g){ try { slotSets.g = JSON.parse(store.get("slots_g", "null")); } catch(e){} if (!slotSets.g || slotSets.g.length !== SLOT_COUNT) slotSets.g = defaultGSlots(); store.set("slots_g", JSON.stringify(slotSets.g)); }
+  if (fam === "g" && !slotSets.g){ try { slotSets.g = JSON.parse(store.get("slots_g", "null")); } catch(e){} if (!slotSets.g || slotSets.g.length !== SLOT_COUNT) slotSets.g = defaultGSlots();
+    slotSets.g = slotSets.g.map(function(id){ var q = id.split(":"); return q[2] && q[2] !== "American" ? "g:" + q[1] + (q[2] === "Texan" ? ":American" : "") : id; }); /* accents were dropped */ store.set("slots_g", JSON.stringify(slotSets.g)); }
   slotFam = fam; slots = slotSets[fam];
   renderVoices(); if (typeof renderCombat === "function" && $("cbList")) try { renderCombat(); } catch(e){}
 }
@@ -1808,7 +1801,7 @@ function renderVoices(){
     var l = document.createElement("label"); l.textContent = "Voice " + (i + 1); l.htmlFor = "vs" + i;
     var s = document.createElement("select"); s.id = "vs" + i;
     var groups = slotFam === "g"
-      ? [["Google · British", function(v){ return v[2] === "gb"; }, GVOICES], ["Google · American", function(v){ return v[2] === "us"; }, GVOICES], ["Google · regional accents (Gemini TTS only)", function(v){ return v[2] === "acc"; }, GVOICES]]
+      ? [["Google · British", function(v){ return v[2] === "gb"; }, GVOICES], ["Google · American", function(v){ return v[2] === "us"; }, GVOICES]]
       : [["In your account", function(v){ return !v[2]; }, VOICES], ["From the Voice Library", function(v){ return !!v[2]; }, VOICES]];
     groups.forEach(function(grp){
       var og = document.createElement("optgroup"); og.label = grp[0];
@@ -1830,12 +1823,9 @@ function renderVoices(){
 function vgShow(){
   if (typeof slots === "undefined" || !slots || !G_FEMALE) return; // not set up yet while the page is loading
   var on = typeof isG === "function" && isG();
-  var gem = $("gModel").value === "gemini-2.5-flash-tts";
   slots.forEach(function(id, i){
     var e = $("vg" + i); if (!e) return;
-    var acc = /^g:[^:]+:(.+)$/.exec(id), t = "";
-    if (on && !/^g:/.test(id)) t = "Google: " + gVoiceDesc(id);
-    else if (on && acc && acc[1] !== "American" && !gem) t = "Accent only with Gemini TTS (Setup › Google voices)";
+    var t = on && !/^g:/.test(id) ? "Google: " + gVoiceDesc(id) : "";
     e.style.display = t ? "" : "none"; e.textContent = t;
   });
 }
@@ -2667,13 +2657,12 @@ function hashStr(s){ var x = 0; for (var i = 0; i < s.length; i++) x = (x * 31 +
 function gVoiceFor(vid){
   var mapped = voiceForProvider(vid); if (mapped && mapped !== vid && /^g:/.test(mapped)) vid = mapped;
   if (/^g:/.test(vid)){
-    var gp = vid.split(":"), ga = gp[2] || "", gus = ga === "American" || ga === "Texan";
-    var accTxt = { "Texan": "Texas drawl, American", "German": "German accent speaking English", "Surrey RP": "Received Pronunciation (Surrey, home counties)" }[ga] || ga;
+    var gp = vid.split(":"), ga = gp[2] || "", gus = ga === "American";
     var gv = { name: gp[1], us: gus, fem: G_FEMALE.indexOf(gp[1]) >= 0,
-      prompt: "Read this as a short, clear radio transmission, with a " + (ga ? accTxt + (/accent/.test(accTxt) ? "" : " accent") : "British accent") + "." };
+      prompt: "Read this as a short, clear radio transmission, with " + (gus ? "an American" : "a British") + " accent." };
     String($("gMap").value || "").split(/\r?\n/).forEach(function(line){
       var m = /^\s*([^=]+?)\s*=\s*([^|]+?)\s*(?:\|\s*(.+))?$/.exec(line); if (!m) return;
-      if (m[1].toLowerCase() === vid.toLowerCase() || m[1].toLowerCase() === gp[1].toLowerCase() + (ga ? ":" + ga.toLowerCase() : "")){ gv.name = m[2].trim(); if (m[3]) gv.prompt = m[3].trim(); }
+      if (m[1].toLowerCase() === vid.toLowerCase() || m[1].toLowerCase() === gp[1].toLowerCase()){ gv.name = m[2].trim(); if (m[3]) gv.prompt = m[3].trim(); }
     });
     return gv;
   }

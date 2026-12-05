@@ -95,7 +95,7 @@ Playing an item (`playItem()`, §22) uses the saved MP3 if there is one. It only
 ## Voices and providers
 
 - `VOICES` (§17) lists every voice the app knows: an ElevenLabs voice ID and a label. ★ voices are your own designs, saved in your ElevenLabs account.
-- `GVOICES` lists the Google voices: 28 British (14 male, 14 female), 10 American, and 24 with regional accents (accents are only spoken by Gemini TTS). Their IDs look like `g:Iapetus:Scottish`.
+- `GVOICES` lists the Google voices: 14 male and 14 female, each in British or American English. Their IDs look like `g:Iapetus` (British) or `g:Iapetus:American`.
 - `slots` are your 27 numbered voice slots, saved per device. **ElevenLabs and Google each have their own set**, and the set shown follows the provider chosen in Setup. Voice 9 means voice 9 of whichever provider is in use. Text files refer to voices by these numbers (1–27).
 - `tts()` (§27) is the only function that talks to a voice service:
   - **ElevenLabs:** sends the text with your API key and gets an MP3 back.
