@@ -1,4 +1,87 @@
 <!DOCTYPE html>
+<!--
+==========================================================================================
+ SIMULATOR ATC RADIO · MESSAGE GENERATOR  —  HOW THIS FILE IS PUT TOGETHER
+==========================================================================================
+ The whole app is this one file. A browser reads it top to bottom in three parts:
+
+   PART 1  <style>   CSS: colours, fonts and layout (what everything looks like).
+   PART 2  <body>    HTML: the page itself, every panel, button, box and menu, in order.
+   PART 3  <script>  JavaScript: the program that makes the buttons do things.
+
+ Other files in the project:
+   vendor/lame.min.js   the MP3 encoder (lamejs), loaded first, used by toMp3().
+   samples/<id>.mp3     one voice sample per voice ("Panther 2-0, descend to two thousand feet").
+   backgrounds/*.txt    example aircraft / radio settings files for "Load settings".
+   backgrounds/apache-real.mp3   the looped real Apache cockpit recording.
+   .gitlab-ci.yml       publishes the app with GitLab Pages (used when hosted at work).
+   HOW-IT-WORKS.md      a plain-English guide to the app's design (start there).
+
+ PAGE LAYOUT (PART 2), top to bottom:
+   Top bar ............ title and ? Help
+   .pair .............. three columns: #atcPanel (ATC & Operator) | #radioCard (Radio settings) | #acPanel (Aircraft)
+   #fxCard ............ Battlefield effects (collapsible)
+   .cols .............. Playlist (with Cue board button) | History (newest 10 + Older)
+   #csBox ............. Callsigns & numbers (mission lists, save / load)
+   #abbrBox ........... Abbreviations (FL -> flight level, etc.)
+   #voicesBox ......... Voices: the 27 voice slots, with ▶ samples
+   #setup ............. Setup: voice provider (ElevenLabs or Google via UDAL), keys, model, save folder
+   #cue, #help ........ full-screen Cue board and Help page (hidden until opened)
+   #stopAll ........... the floating ■ STOP button
+
+ PROGRAM (PART 3): sections are marked  /* ========== §n Title ========== */  — search for "§12" etc.
+   Every section starts with a short note on what it does. In file order:
+    §1  Fine-tune panels          sliders that shape each aircraft / radio background
+    §2  Mixer                     voice / background / static / squelch levels per transmitter
+    §3  Clear message             the ✕ Clear buttons
+    §4  Stop                      the floating STOP button and stopAll()
+    §5  CAP 413 readback engine   builds pilot readbacks from ATC instructions (and deliberate errors)
+    §6  Help                      opens / closes the Help page
+    §7  ATC phraseology           how numbers, heights and frequencies are spoken
+    §8  Abbreviations             FL -> flight level etc., then toSpoken() makes the final spoken text
+    §9  Aircraft backgrounds      the presets for each helicopter / aircraft / radio type
+    §10 Callsigns                 the callsign bar above each message box
+    §11 Voice samples             ▶ in Voices; make-all; zip export
+    §12 Dictation                 🎤 speech-to-text into the message box
+    §13 Callsigns & numbers       the mission list editor, save / load
+    §14 Background settings files Save / Load settings for each aircraft type
+    §15 Real aircraft recordings  the looped real Apache recording mixed under the synth
+    ...  bgSamples()              synthesises rotor / engine / turbine / wind sound
+    §16 Abbreviations window      the editable abbreviations list
+    §17 Voices                    VOICES list (every ElevenLabs voice id), the 27 slots
+    §18 UI state                  panel switching, signal strength, history list
+    §19 Battlefield effects       machine gun, cannon, explosions, battle
+    §20 Load your own audio       MP3 / folder loading into the "Files" group
+    §21 Battle sounds under a speaker   per-voice ⚔ battle noise
+    §22 Playlist                  the playlist data, play one item
+    §23 Cue board                 big one-tap buttons for a sortie
+    §24 Sections (groups)         playlist groups, tabs, drawing the list, Play all
+    §25 ElevenLabs                (heading only)
+    §26 Credit use                ElevenLabs credit counting
+    §27 Voice provider            ElevenLabs or Google via UDAL (token handling, voice matching), tts()
+    §28 VHF radio effect          radioize(): turns a clean voice into a radio transmission
+    §29 MP3                       toMp3(): audio -> MP3 file
+    §30 Transmit                  Prepare / Transmit buttons, play()
+    §31 Saved audio (IndexedDB)   the on-device audio store; generate() and transmit()
+    §32 Load playlist from text   reading a text file of messages
+    §33 Save as text              writing messages to a text file
+    §34 Save location             the chosen save folder (Chrome / Edge) or Downloads / Share (iPad)
+    §35 Saving MP3s               single, group, playlist and history MP3 saving
+
+ THE JOURNEY OF ONE MESSAGE (follow these functions):
+   you type text -> toSpoken() expands abbreviations and numbers -> generate()
+     -> tts() asks ElevenLabs or Google for the voice (cached so it isn't paid for twice)
+     -> radioize() adds the radio effect, aircraft background (bgSamples) and battle noise
+     -> toMp3() makes the MP3 -> saved on the device (idbPut) -> play() plays it
+   Transmit = generate + play.  Prepare = generate only.  + Playlist = generate + addPl().
+
+ WHERE THINGS ARE KEPT (all on this device only, nothing on a server):
+   localStorage  (keys start "atc_")  settings, playlist, history, voices, callsigns, keys
+   IndexedDB     database "atc-radio", store "mp3"   the prepared MP3s and voice samples
+   Nothing secret is in this file: your ElevenLabs key and UDAL token are typed into Setup
+   and stay in that browser.
+==========================================================================================
+-->
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
@@ -11,6 +94,8 @@
 <script src="vendor/lame.min.js"></script>
 <script>if (!window.lamejs) document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"><\/script>');</script>
 <style>
+/* PART 1 — CSS: how things look. Colours are set as variables in :root (Boeing-style blue and white).
+   Layout rules near the end (.pair, .cols, @media) decide how many columns show on PC, iPad and phone. */
 :root{--bg:#f2f5fa;--panel:#eef2fa;--edge:#ccd6e8;--lcd:#e8effc;--lcdtxt:#0033a0;--amber:#0033a0;--txt:#0b1f44;--dim:#5a6b8c;--red:#e5484d}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:16px;padding-bottom:40px}
@@ -177,7 +262,9 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
 <div class="wrap">
 <div class="topbar"><h1>SIMULATOR ATC RADIO · MESSAGE GENERATOR</h1><button type="button" class="helpbtn" id="helpOpen">? Help</button></div>
 
+<!-- PART 2 — HTML. The three main columns: ATC & Operator | Radio settings | Aircraft. Layout set by .pair in the CSS. -->
 <div class="pair">
+<!-- LEFT PANEL: ATC and Operator (military radio). Message box #atcMsg, callsign bar #csL, Transmit / Prepare / + Playlist / Save MP3. -->
 <div class="head" id="atcPanel">
   <div class="hist-head"><label style="margin:0;font-weight:700;color:var(--amber)">ATC &amp; operator</label>
     <label class="tog" style="margin:0;font-size:13px"><input type="checkbox" class="mirrorTog"> ⇄ Mirror both boxes</label></div>
@@ -220,6 +307,7 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
     <span class="cbbadge" id="cbBadgeL" title="Battle sounds will be mixed under this speaker"></span>
   </div>
 </div>
+<!-- MIDDLE: Radio settings shared by both panels (signal strength, static, crackle, speed), plus the status line, player and credit use. -->
 <div class="head" id="radioCard">
   <label style="margin-top:0">Radio settings (both panels)</label>
   <div class="row">
@@ -261,6 +349,7 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
     <button class="btn" id="save" type="button">Save MP3</button>
   </div>
 </div>
+<!-- RIGHT PANEL: Aircraft (Helicopter / General aviation / Airline). Message box #msg, callsign bar #csR, fine-tune and mixer. -->
 <div class="head" id="acPanel">
   <div class="hist-head"><label style="margin:0;font-weight:700;color:var(--amber)">Aircraft</label>
     <label class="tog" style="margin:0;font-size:13px"><input type="checkbox" class="mirrorTog"> ⇄ Mirror both boxes</label></div>
@@ -295,6 +384,7 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
 </div>
 </div>
 
+<!-- Battlefield effects (collapsible): machine gun, cannon, explosions, battle; and battle sounds under a chosen speaker. -->
 <div class="head" id="fxCard"><details id="fxBox">
   <summary class="fxsum"><span class="fxtitle">Battlefield effects</span><span class="hint">machine gun · cannon · explosions · battle</span></summary>
   <div class="hint" style="margin:8px 0 2px">No voice, no ElevenLabs credits.</div>
@@ -326,6 +416,7 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
   </div>
 </details></div>
 
+<!-- Playlist (left, with tabs, groups, Play all, Cue board) and History (right). Layout set by .cols in the CSS. -->
 <div class="cols">
 <div class="head">
   <div class="hist-head"><label>Playlist</label><button type="button" class="linkbtn" id="clearPl">Clear all</button></div>
@@ -378,6 +469,7 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
 </div>
 </div>
 
+<!-- Callsigns & numbers: the mission lists used by the callsign bars (§10, §13). -->
 <div class="head">
   <details id="csBox">
     <summary class="fxsum"><span class="fxtitle">Callsigns &amp; numbers</span><span class="hint">mission list · save / load</span></summary>
@@ -402,6 +494,7 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
   </details>
 </div>
 
+<!-- Abbreviations: words said in full, e.g. FL -> flight level (§8, §16). -->
 <div class="head">
   <details id="abbrBox">
     <summary class="fxsum"><span class="fxtitle">Abbreviations</span><span class="hint">FL · ft · kts · hdg · rwy…</span></summary>
@@ -417,6 +510,7 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
   </details>
 </div>
 
+<!-- Voices: the 27 voice slots and ▶ samples (§11, §17). -->
 <div class="head">
   <details id="voicesBox">
   <summary class="fxsum"><span class="fxtitle">Voices</span><span class="hint">27 voices · ▶ hear samples</span></summary>
@@ -431,6 +525,7 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
   </details>
 </div>
 
+<!-- Setup: voice provider, ElevenLabs key / Google via UDAL, model, save folder. -->
 <div class="head">
   <details id="setup">
     <summary>Setup</summary>
@@ -495,6 +590,7 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
 </div>
 
 
+<!-- Cue board: full-screen grid of one-tap message buttons. Filled in by cueRender() (§23). -->
 <div id="cue" role="dialog" aria-label="Cue board">
   <div class="cuebar">
     <h2>▦ CUE BOARD</h2>
@@ -628,8 +724,12 @@ Plain lines use the defaults you chose</pre>
 </ul>
 </div></div>
 <script>
+/* PART 3 — JavaScript: the program. Sections are numbered §1, §2… (see the map at the top of the file).
+   Helpers used everywhere: $(id) gets a page element; store.get / store.set keep settings in this browser. */
 "use strict";
-/* ---------- Fine-tune panels (one per side; L = ATC & operator side) ---------- */
+/* ========== §1 Fine-tune panels (one per side; L = ATC & operator side) ========== */
+// Builds the "Fine-tune" slider panels. Each slider changes one number in the current aircraft or radio preset
+// (see §9); changes are remembered per type.
 function tunerHtml(x){
   return '<select id="acType' + x + '" aria-label="Type"></select>' +
   '<details id="tune' + x + '" style="margin-top:8px"><summary id="tuneSum' + x + '">Fine-tune</summary>' +
@@ -651,7 +751,9 @@ var store = {
   set: function(k, v){ try { localStorage.setItem("atc_" + k, v); } catch(e){} }
 };
 
-/* ---------- Mixer (remembered separately for ATC, helicopter, GA and airline) ---------- */
+/* ========== §2 Mixer (remembered separately for ATC, helicopter, GA and airline) ========== */
+// Volume of voice, aircraft background, static and squelch clicks. Kept separately for ATC, Operator,
+// Helicopter, GA and Airline, so switching keeps each mix.
 var MIX = [["voice","Voice"],["bg","Aircraft background"],["static","Radio static & crackle"],["squelch","Squelch clicks"]];
 var MIX_DEF = { voice: 100, bg: 100, static: 100, squelch: 100 };
 var MIX_KINDS = { op: "Operator", atc: "ATC", heli: "Helicopter", ga: "General aviation", airline: "Airline" };
@@ -687,7 +789,8 @@ $("mixReset").addEventListener("click", function(){ mixes[mixKind()] = Object.as
 $("mixResetAtc").addEventListener("click", function(){ mixes[leftK()] = Object.assign({}, MIX_DEF); saveMixes(); renderMix(); });
 
 
-/* ---------- Clear message ---------- */
+/* ========== §3 Clear message ========== */
+// The ✕ Clear buttons above each message box.
 $("msgClear").addEventListener("click", function(){
   $("msg").value = ""; store.set("draft", "");
   if (mirrorOn()){ $("atcMsg").value = ""; store.set("draftAtc", ""); }
@@ -695,13 +798,16 @@ $("msgClear").addEventListener("click", function(){
   $("msg").focus();
 });
 
-/* ---------- Stop (shown while anything is playing) ---------- */
+/* ========== §4 Stop (shown while anything is playing) ========== */
+// The floating ■ STOP button appears while anything plays. stopAll() stops the player, any playlist run and
+// battle effects.
 function anyPlaying(){
   var p = $("player");
   return (p && !p.paused && !p.ended && p.currentTime > 0) || (typeof plRunning !== "undefined" && plRunning) || (typeof fxSrc !== "undefined" && !!fxSrc) || (typeof testSrc !== "undefined" && !!testSrc);
 }
 function updateStop(){ $("stopAll").classList.toggle("on", anyPlaying()); }
 var stopTick = 0;
+// Stops everything that is playing.
 function stopAll(){
   stopTick++;
   var was = typeof plRunning !== "undefined" && plRunning;
@@ -717,7 +823,10 @@ $("stopAll").addEventListener("click", stopAll);
 setInterval(updateStop, 400);
 document.addEventListener("keydown", function(e){ if (e.key === "Escape" && anyPlaying() && !$("help").classList.contains("open")) stopAll(); });
 
-/* ---------- CAP 413 readback engine ---------- */
+/* ========== §5 CAP 413 readback engine ========== */
+// Turns an ATC instruction into the pilot's readback using CAP 413 rules: which items must be read back
+// (levels, headings, squawk, QNH…), "wilco", callsign at the end. rbInjectError() can slip in a deliberate
+// mistake for training (never on emergency squawks).
 var RB_UNIT = /\b(tower|approach|radar|ground|control|director|centre|center|delivery|radio|zone|departure|clearance|information|apron|ops|operations|info)\s*$/i;
 var RB_INFO = /^(surface\s+)?wind\b|^traffic\b|^caution\b|^visibility\b|^weather\b|^cloud\b|^temperature\b|^dew\s?point\b|^radar contact\b|^identified\b|^good\s*(day|bye|morning|afternoon|evening)\b|^roger\b|^information\s+[a-z]+$|^expect\b|^you are (number|now)\b|^number\s+\d|^runway (is )?(dry|wet|damp)\b|^(the )?runway surface\b|^gusting\b|^variable\b|^(no )?reported\b|^ATIS\b/i;
 var RB_START = /^(please\s+)?(set code|code|onto|climb|descend|maintain|turn|left|right|heading|fly|squawk|QNH|QFE|regional|contact|monitor|freecall|runway|cleared|clear|line up|hold|cross|taxi|backtrack|vacate|enter|leave|join|speed|reduce|increase|proceed|direct|route|after|behind|basic|traffic service|deconfliction|procedural|continue|orbit|go around|FL|flight level|altitude|not above|not below|you are cleared)\b/i;
@@ -756,6 +865,7 @@ function rbTransform(c){
   return s;
 }
 // Returns { text, callsign, items, error: "description" or "" }
+// Builds a CAP 413 pilot readback from an ATC instruction.
 function makeReadback(atc, opts){
   opts = opts || {};
   var parts = rbMergeLevels(rbSplit(atc)), call = "", out = [], wilco = false, info = 0;
@@ -785,6 +895,7 @@ function makeReadback(atc, opts){
   return { text: body + (call ? ", " + call : ""), callsign: call, items: out.length, error: err };
 }
 function rbRand(n){ return Math.floor(Math.random() * n); }
+// Optionally changes one read-back item (a level, heading, QNH…) to make a deliberate mistake for training.
 function rbInjectError(items){
   var cands = [];
   function add(i, kind, from, to){ cands.push({ i: i, kind: kind, from: from, to: to }); }
@@ -849,7 +960,8 @@ function waitPlayerEnd(){
   });
 }
 
-/* ---------- Help ---------- */
+/* ========== §6 Help ========== */
+// Opens and closes the full-screen Help page (#help).
 function openHelp(){ $("help").classList.add("open"); document.body.style.overflow = "hidden"; $("help").scrollTop = 0; }
 function closeHelp(){ $("help").classList.remove("open"); document.body.style.overflow = ""; }
 $("helpOpen").addEventListener("click", openHelp);
@@ -859,7 +971,8 @@ Array.prototype.forEach.call(document.querySelectorAll("#help .toc a"), function
   a.addEventListener("click", function(e){ e.preventDefault(); var t = document.getElementById(a.dataset.to); if (t) $("help").scrollTop = t.offsetTop - 70; });
 });
 
-/* ---------- ATC phraseology ---------- */
+/* ========== §7 ATC phraseology ========== */
+// How numbers are said on the radio: digits one by one, "thousand", flight levels, frequencies ("decimal").
 var DIG = ["zero","one","two","three","four","five","six","seven","eight","nine"];
 function digits(s, niner){
   return String(s).split("").map(function(c){
@@ -881,7 +994,9 @@ function freqWords(f, niner){
   if (!dec) dec = "0";
   return digits(p[0], niner) + " decimal " + digits(dec, niner);
 }
-/* ---------- Abbreviations (said in full) ---------- */
+/* ========== §8 Abbreviations (said in full) ========== */
+// Expands the abbreviations list, then toSpoken() produces the exact words the voice will say (shown under the
+// message box as "Says:").
 var ABBR_DEF = [["FL","flight level"],["ft","feet"],["kts","knots"],["kt","knots"],["hdg","heading"],["rwy","runway"],["twy","taxiway"],
   ["freq","frequency"],["alt","altitude"],["hPa","hectopascals"],["nm","nautical miles"],["POB","persons on board"],["RTB","return to base"],
   ["approx","approximately"],["vis","visibility"],["wx","weather"],["hldg","holding"],["hp","holding point"]];
@@ -897,6 +1012,7 @@ function expandAbbr(t){
   });
   return t;
 }
+// The exact words the voice will say: abbreviations expanded, numbers in radio style ("niner" if ticked).
 function toSpoken(text, niner){
   var t = " " + expandAbbr(text.replace(/\b(tousand|towsand|thousnd|thosand|thousan)\b/gi, "thousand")) + " ";
   // Flight levels: FL120, FL 120, FL3-4-0, flight level 3-4-0
@@ -922,7 +1038,9 @@ function toSpoken(text, niner){
   return t.replace(/\s+/g, " ").trim();
 }
 
-/* ---------- Aircraft backgrounds ---------- */
+/* ========== §9 Aircraft backgrounds ========== */
+// The preset numbers for every aircraft and radio type (rotor rate, blade slap, turbine whine…). bgParams() =
+// the preset plus your fine-tune changes.
 // rate: main pulse (rotor blade-pass, or prop/engine Hz). buzzMult: buzz tone = rate × buzzMult. beat: second-engine detune (Hz).
 var BG = {
   heli: {
@@ -974,6 +1092,7 @@ var TUNE = [["real","Real recording (0 = synth, 100 = real)",0,100,1,"%"],["rate
   ["buzz","Engine / tail-rotor buzz",0,100,1,"%"],["turbine","Turbine whine",0,100,1,"%"],["whineHz","Whine pitch (0 = auto)",0,3000,1,"Hz"],["whine2","Whine 2nd harmonic",0,100,1,"%"],["wind","Airflow noise",0,100,1,"%"],
   ["chop","Voice chop",0,100,1,"%"],["level","Background level",0,100,1,"%"],["wobble","RPM wobble",0,100,1,"%"]];
 var tuned; try { tuned = JSON.parse(store.get("tuned", "{}")) || {}; } catch(e){ tuned = {}; }
+// The settings for one aircraft or radio type: the built-in preset with your fine-tune changes on top.
 function bgParams(kind, type){
   if (kind === "atc" || !BG[kind]) return null;
   var base = BG[kind][type] || BG[kind][Object.keys(BG[kind])[0]];
@@ -994,6 +1113,7 @@ function curBg(){ return { kind: srcKind, type: acTypes[srcKind] || firstType(sr
 function leftBg(){ return leftKind === "op" ? { kind: "op", type: acTypes.op || firstType("op") } : { kind: "atc", type: "" }; }
 function bgLabel(b){ if (!b || b.kind === "atc") return "ATC"; return SRC_LABEL[b.kind] + " (" + b.type.replace(/ ?\(.*\)/, "").replace(/-style$/, "") + ")"; }
 var tuners = {};
+// Builds the fine-tune sliders for the current aircraft or radio type.
 function makeTuner(x, getKind){
   var el = function(id){ return $(id + x); }, T = {};
   T.kind = getKind;
@@ -1038,7 +1158,9 @@ $("srcSeg").addEventListener("click", function(e){ if (!e.target.dataset.v) retu
 $("leftSeg").addEventListener("click", function(e){ if (!e.target.dataset.v) return; leftKind = e.target.dataset.v; store.set("leftSrc", leftKind); renderLeft(); renderMix(); fillVoiceMenu(); });
 renderSrc(); renderLeft();
 
-/* ---------- Callsigns: per-transmitter lists (editable), number appended, insert at start / cursor / end ---------- */
+/* ========== §10 Callsigns: per-transmitter lists (editable), number appended, insert at start / cursor / end ========== */
+// The callsign bar above each message box: pick a callsign and number, then put it at the start, the cursor or
+// the end. Most recently used goes to the top.
 var CS_DEF = {
   atc:     { num: ["Army","Panther","Ugly","Saxon","Speedbird","Easy"], fixed: ["Middle Wallop Tower","Middle Wallop Approach","Boscombe Zone"], n: "1-2-3" },
   op:      { num: ["Hello","Panther","Viking","Black","(number only)"], fixed: ["Zero","Sunray","Ops","All stations"], n: "2-1" },
@@ -1056,6 +1178,7 @@ function csFor(k){
 }
 function csTop(list, v){ var i = list.indexOf(v); if (i > 0){ list.splice(i, 1); list.unshift(v); } else if (i < 0) list.unshift(v); } // last used goes to the top
 function csSave(){ store.set("callsigns", JSON.stringify(csData)); if (typeof csMissionShow === "function") csMissionShow(); }
+// Builds the callsign bar (menu, number, Start / Cursor / End, ✎) above one message box.
 function csBar(barId, taId, kindFn){
   var bar = $(barId), ta = $(taId), caret = null, ed = null;
   ["keyup","click","select","input","blur"].forEach(function(ev){ ta.addEventListener(ev, function(){ caret = ta.selectionStart; }); });
@@ -1145,9 +1268,12 @@ function csBar(barId, taId, kindFn){
 var csRenderL = csBar("csL", "atcMsg", function(){ return leftKind; });
 var csRenderR = csBar("csR", "msg", function(){ return srcKind; });
 (function(){ var vb = $("voicesBox"); vb.open = store.get("voicesOpen", "0") === "1"; vb.addEventListener("toggle", function(){ store.set("voicesOpen", vb.open ? "1" : "0"); }); })();
-/* ---------- Voice samples: one standard phrase per voice. Looked for in this order: this device, the app's samples/ folder on GitHub, then made once with your key ---------- */
+/* ========== §11 Voice samples: one standard phrase per voice. Looked for in this order: this device, the app's samples/ folder on GitHub, then made once with your key ========== */
+// ▶ in the Voices section. Looks for a sample on this device, then in samples/ on the website, then (with
+// permission) makes one. Also "Make samples for every voice" and the zip export.
 var VS_TEXT = "Panther 2-0, descend to two thousand feet.", vsMem = {}, vsBtn = null;
 function vsKey(vid){ return prov() === "g" ? "__vsg_" + vid + "_" + hashStr(provSig(vid)) : "__vs_" + vid; }
+// Finds a voice sample: memory, then this device, then samples/ on the website.
 function vsFind(vid){
   var mk = vsKey(vid);
   if (vsMem[mk]) return Promise.resolve(vsMem[mk]);
@@ -1236,7 +1362,9 @@ $("vsZip").addEventListener("click", function(){
   })();
 });
 
-/* ---------- Dictation: speak into the device, the words go into the message box at the cursor ---------- */
+/* ========== §12 Dictation: speak into the device, the words go into the message box at the cursor ========== */
+// 🎤 Dictate: uses the browser's speech recognition to type what you say into the message box. micDiagnose()
+// explains why it was refused (blocked microphone vs. switched off by IT).
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition, micActive = null;
 // Work out whether the microphone itself is blocked, or only the browser's speech recognition (often switched off by IT)
 function micDiagnose(){
@@ -1254,6 +1382,7 @@ function micDiagnose(){
       : "No working microphone found (" + (err && err.name || "error") + "). Check that a microphone is plugged in and selected in Windows sound settings.", "err");
   });
 }
+// Adds the 🎤 Dictate button to one message box.
 function micSetup(clearId, taId){
   var clr = $(clearId), ta = $(taId), b = document.createElement("button");
   b.type = "button"; b.className = "micbtn"; b.textContent = "🎤 Dictate"; b.title = "Speak your message (tap again to stop)";
@@ -1294,7 +1423,9 @@ function micSetup(clearId, taId){
 micSetup("atcClear", "atcMsg");
 micSetup("msgClear", "msg");
 
-/* ---------- Callsigns & numbers: mission list editor, save / load ---------- */
+/* ========== §13 Callsigns & numbers: mission list editor, save / load ========== */
+// The Callsigns & numbers section: edit every list in one place, and Save list / Load list as a text file for
+// each mission.
 var csKindM = "atc", CS_NAMES = { atc: "ATC", op: "Operator", heli: "Helicopter", ga: "GA", airline: "Airline" };
 $("csMission").value = store.get("csMission", "");
 $("csMission").addEventListener("input", function(){ store.set("csMission", this.value); });
@@ -1357,7 +1488,9 @@ $("leftSeg").addEventListener("click", function(e){ if (e.target.dataset.v) csRe
 $("srcSeg").addEventListener("click", function(e){ if (e.target.dataset.v) csRenderR(); });
 
 
-/* ---------- Background settings files ---------- */
+/* ========== §14 Background settings files ========== */
+// Save settings / Load settings: writes or reads a simple "name = value" text file for one aircraft or radio
+// type.
 var PARAM_HELP = { rate: "main pulse, Hz (rotor blade-pass, or prop/engine rate)", slap: "blade slap thump, 0-100", tandem: "second rotor thump (Chinook), 0-100",
   drone: "low rumble, 0-100", buzz: "engine / tail-rotor buzz, 0-100", buzzMult: "buzz pitch = rate x this", beat: "second engine detune, Hz (twins)",
   real: "real recording mix: 0 synth only, 100 real recording only", turbine: "turbine whine, 0-100", whineHz: "whine pitch, Hz (0 = automatic)", whine2: "whine 2nd harmonic, 0-100", thumpHz: "blade slap pitch, Hz (0 = 78)", harm: "rotor harmonics, 0-100", wind: "airflow noise, 0-100", chop: "voice chop, 0-100", level: "background level under the voice, 0-100", wobble: "rpm wobble, 0-100" };
@@ -1434,7 +1567,9 @@ function parseSettings(txt){
 var testSrc = null;
 function stopTest(){ try { if (testSrc) testSrc.stop(); } catch(e){} testSrc = null; $("tuneTest").textContent = "▶ Test background"; $("tuneTestL").textContent = "▶ Test background"; }
 
-/* ---------- Real aircraft recordings (looped) — mixed in by the "Real recording" slider ---------- */
+/* ========== §15 Real aircraft recordings (looped) — mixed in by the "Real recording" slider ========== */
+// Loads backgrounds/apache-real.mp3 and blends it with the synthesised sound when the "Real recording" slider
+// is above 0. bgSamples() below synthesises rotor, engine, turbine and wind.
 var REAL = {}, REAL_FILES = { apache: "backgrounds/apache-real.mp3" };
 function loadReal(k){
   if (REAL[k] || !window.fetch) return;
@@ -1456,6 +1591,7 @@ function mixReal(out, p, rand){
   var g = (Math.sqrt(s / out.length) || 0.2) / rec.rms, d = rec.d, n = d.length, st = Math.floor(rand() * n);
   for (var j = 0; j < out.length; j++) out[j] = out[j] * (1 - rr) + d[(st + j) % n] * g * rr;
 }
+// Synthesises the aircraft background: rotor blade slap, engine / tail-rotor buzz, turbine whine, wind and drone, from the preset numbers.
 function bgSamples(len, sr, p, rand){
   var out = new Float32Array(len);
   var phase = 0, prevPhase = 0, bPh = 0, bPh2 = 0, tPh = 0, tPh2 = 0;
@@ -1498,7 +1634,8 @@ function chopSamples(len, sr, p, pre){
   return c;
 }
 
-/* ---------- Abbreviations window ---------- */
+/* ========== §16 Abbreviations window ========== */
+// The editable abbreviations table and its "try it" box.
 function saveAbbr(){ store.set("abbrs", JSON.stringify(abbrs)); renderSpoken(); abbrTry(); }
 function renderAbbr(){
   var box = $("abbrList"); box.innerHTML = "";
@@ -1522,7 +1659,9 @@ $("abbrBox").open = store.get("abbrOpen", "0") === "1";
 $("abbrBox").addEventListener("toggle", function(){ store.set("abbrOpen", this.open ? "1" : "0"); });
 renderAbbr();
 
-/* ---------- Voices ---------- */
+/* ========== §17 Voices ========== */
+// VOICES = every voice the app knows (ElevenLabs id + label). slots = your 27 numbered voice slots (saved per
+// device). ★ voices are your own designed ones.
 // British voices. "lib" ones come from the ElevenLabs Voice Library and may need adding to your account first.
 var VOICES = [
   // ★ = your own designed voices, saved in your ElevenLabs account (they can't be withdrawn like Voice Library ones)
@@ -1605,6 +1744,7 @@ if (store.get("opmerge", "") !== "1"){ // the operator's chosen role becomes the
 }
 store.set("slots_uk", JSON.stringify(slots));
 function saveSlots(){ store.set("slots_uk", JSON.stringify(slots)); renderVoices(); if (typeof renderCombat === "function" && $("cbList")) try { renderCombat(); } catch(e){} }
+// Draws the 27 voice slots, each with a voice menu and ▶ sample button.
 function renderVoices(){
   var g = $("vgrid"); g.innerHTML = "";
   slots.forEach(function(id, i){
@@ -1644,7 +1784,9 @@ function leftVid(){ return slots[+$("atcVoice").value] || VOICES[0][0]; }
 $("shuffleV").addEventListener("click", function(){ slots = randomSlots(); saveSlots(); });
 function curVid(){ return slots[+$("voiceSlot").value] || VOICES[0][0]; }
 
-/* ---------- UI state ---------- */
+/* ========== §18 UI state ========== */
+// Switching panels and transmitter types, signal strength, the "Says:" line, mirroring between panels, and the
+// History list (newest 10 + Older).
 var signal = store.get("signal", "normal");
 function setSignal(v){
   signal = v; store.set("signal", v);
@@ -1770,7 +1912,8 @@ function armedClear(btn, fn){
   });
 }
 
-/* ---------- Battlefield effects ---------- */
+/* ========== §19 Battlefield effects ========== */
+// Synthesised machine gun, cannon, explosions and mixed battle, played on their own or added to the playlist.
 var FX_NAMES = { mg: "Machine-gun fire", cannon: "Cannon fire", explosion: "Explosions", battle: "Mixed battle" };
 var FX_DIST = {
   near:   { lp: 9000, wet: 0.22, ir: 0.9, peak: 0.89, pre: 0 },
@@ -1837,6 +1980,7 @@ function fxDry(fx, sr, len){
   }
   return a;
 }
+// Renders a battlefield effect (machine gun, cannon, explosions) to audio.
 function fxRender(fx){
   var sr = 44100, D = FX_DIST[fx.dist] || FX_DIST.medium, tail = Math.min(1.5, D.ir * 0.6);
   var len = Math.ceil((fx.len + tail + (fx.radio ? 0.5 : 0)) * sr), off = fx.radio ? Math.floor(0.25 * sr) : 0;
@@ -1923,7 +2067,8 @@ $("fxAdd").addEventListener("click", function(){
   .then(function(){ btn.disabled = false; });
 });
 
-/* ---------- Load your own audio files into a "Files" section ---------- */
+/* ========== §20 Load your own audio files into a "Files" section ========== */
+// Load MP3s or a folder: they go into a "Files" group in the playlist and are stored on this device.
 var AUDIO_RE = /\.(mp3|wav|m4a|aac|ogg|oga|flac|webm)$/i;
 function addAudioFiles(list){
   var files = Array.prototype.filter.call(list || [], function(f){ return (f.type && f.type.indexOf("audio/") === 0) || AUDIO_RE.test(f.name); });
@@ -1953,7 +2098,8 @@ $("plMp3File").addEventListener("change", function(){ addAudioFiles(this.files);
 $("plDirFile").addEventListener("change", function(){ addAudioFiles(this.files); });
 if (/iPad|iPhone|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) $("plDir").style.display = "none"; // the iPad can't pick a whole folder from a web page; Load MP3s can select several
 
-/* ---------- Battle sounds under a speaker (per voice) ---------- */
+/* ========== §21 Battle sounds under a speaker (per voice) ========== */
+// Optional battle noise mixed under a particular voice (the ⚔ badge), set in Battlefield effects.
 var combat; try { combat = JSON.parse(store.get("combat", "{}")) || {}; } catch(e){ combat = {}; }
 function combatFor(vid){ var c = combat[vid]; return c && c.on ? c : null; }
 function saveCombat(){ store.set("combat", JSON.stringify(combat)); renderCombat(); }
@@ -1998,7 +2144,9 @@ $("cbAdd").addEventListener("click", function(){
 $("leftSeg").addEventListener("click", updateCombatBadges); $("srcSeg").addEventListener("click", updateCombatBadges);
 renderCombat();
 
-/* ---------- Playlist ---------- */
+/* ========== §22 Playlist ========== */
+// The playlist is a list of items saved in this browser. Item fields: t = text, v = voice id, b = {kind, type}
+// (transmitter), k = key of the saved MP3, g = group heading, f = loaded file, fx = effect.
 function pl(){
   var p; try { p = JSON.parse(store.get("playlist", "[]")); } catch(e){ p = []; }
   return p.map(function(x){ return typeof x === "string" ? { t: x, k: null } : x; });
@@ -2040,6 +2188,7 @@ function prunePl(){
   idbKeys().then(function(ks){ ks.forEach(function(k){ if (!keep[k] && String(k).indexOf("__") !== 0) idbDel(k); }); });
 }
 var adding = false;
+// Adds a message to the playlist: makes the MP3 first (generate), then saves the item.
 function addPl(text, vid, bg, btn, errNote){
   text = (text || "").trim(); btn = btn || $("addpl");
   if (!text){ status("Type a message first.", "err"); return Promise.resolve(false); }
@@ -2057,6 +2206,7 @@ function addPl(text, vid, bg, btn, errNote){
   }).catch(function(err){ status(err.message || String(err), "err"); })
   .then(function(){ adding = false; btn.disabled = false; return ok; });
 }
+// Plays one playlist item: a loaded file, an effect, or a message (made again only if its MP3 is missing).
 function playItem(it){
   unlockAudio();
   if (it.f) return (cache[it.k] ? Promise.resolve(cache[it.k]) : idbGet(it.k)).then(function(b){
@@ -2077,7 +2227,9 @@ function isHdr(it){ return it && it.g != null; }
 function kindOf(it){ return isHdr(it) ? "section" : it.f ? "file" : it.fx ? "fx" : it.b && it.b.kind ? it.b.kind : "atc"; }
 // Messages (never section headings) visible in the current tab
 function visibleIdx(){ var out = []; pl().forEach(function(it, i){ if (!isHdr(it) && (plTab === "all" || kindOf(it) === plTab)) out.push(i); }); return out; }
-/* ---------- Cue board: big one-tap buttons for every prepared playlist message ---------- */
+/* ========== §23 Cue board: big one-tap buttons for every prepared playlist message ========== */
+// Full-screen one-tap buttons for the playlist, grouped by playlist group. ▶ Next plays the following cue;
+// ticks show what has been played.
 var cueDone = {}, cueLive = null, cueLast = -1, cueOrder = [];
 (function(){ var s = $("cueTab"); TABS.forEach(function(t){ var o = document.createElement("option"); o.value = t[0]; o.textContent = t[0] === "all" ? "All messages" : t[1]; s.appendChild(o); }); s.value = store.get("cueTab", "all"); })();
 function cueWho(it){
@@ -2085,6 +2237,7 @@ function cueWho(it){
   var k = kindOf(it), lab = (TABS.filter(function(t){ return t[0] === k; })[0] || ["", ""])[1];
   return (it.v ? vname(it.v) + " · " : "") + lab + (it.b && it.b.type ? " · " + it.b.type : "") + (it.k ? "" : " · not prepared");
 }
+// Draws the cue board buttons from the playlist.
 function cueRender(){
   var body = $("cueBody"), p = pl(), tab = $("cueTab").value, grp = null, grid = null, n = 0;
   body.innerHTML = ""; cueOrder = [];
@@ -2148,7 +2301,9 @@ document.addEventListener("keydown", function(e){
   else if (e.key === "Escape" && !anyPlaying()) cueClose();
 });
 
-/* ---------- Sections ---------- */
+/* ========== §24 Sections ========== */
+// Playlist groups ("sections" in the code), the tabs, drawing the playlist (renderPl), moving items, and Play
+// all with its gap (runPlay).
 function newId(){ return "s" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
 function secRange(p, hi){ var e = hi + 1; while (e < p.length && !isHdr(p[e])) e++; return [hi, e]; } // [heading, end)
 function secOf(p, i){ for (var j = i; j >= 0; j--) if (isHdr(p[j])) return j; return -1; }
@@ -2221,6 +2376,7 @@ function renderTabs(){
   });
 }
 var plNow = -1, plRunning = false;
+// Draws the playlist for the current tab, with group headings and the buttons on each row.
 function renderPl(){
   var box = $("playlist"); box.innerHTML = "";
   var p = pl(), v = visibleIdx();
@@ -2330,6 +2486,7 @@ $("plPlay").addEventListener("click", function(){
   if (plRunning){ plRunning = false; plNow = -1; try { $("player").pause(); } catch(e){} status("Playlist stopped.", "ok"); renderPl(); return; }
   runPlay(visibleIdx());
 });
+// Play all: plays the visible items in order, with the chosen gap between them.
 function runPlay(vis){
   var all = pl(); vis = vis.filter(function(i){ return all[i] && !isHdr(all[i]); });
   var items = vis.map(function(i){ return all[i]; }); if (!items.length) return;
@@ -2354,9 +2511,12 @@ renderRecent();
 function status(text, kind){ var s = $("status"); s.textContent = text; s.className = "msg " + (kind || ""); }
 function lcd(){}
 
-/* ---------- ElevenLabs ---------- */
+/* ========== §25 ElevenLabs ========== */
+// (Heading kept for history; the ElevenLabs code is in §26 and §27.)
 var lastTtsCost = null;
-/* ---------- ElevenLabs credit use ---------- */
+/* ========== §26 ElevenLabs credit use ========== */
+// Counts ElevenLabs credits per message (exact from ElevenLabs' reply where given, otherwise estimated) and
+// the running totals.
 function creditRate(){ return /flash|turbo/.test($("model").value) ? 0.5 : 1; }
 function estimateCredits(text){ return Math.max(1, Math.ceil(toSpoken(text, $("niner").checked).length * creditRate())); }
 var costByKey = {}; try { costByKey = JSON.parse(store.get("costs", "{}")) || {}; } catch(e){}
@@ -2373,7 +2533,10 @@ function renderUsage(){
   $("usageLine").textContent = "Last message: " + (usage.last ? fmtCr(usage.last, usage.exact) : "–") + " · Today: " + fmtCr(usage.today, usage.exact) + " · Since reset: " + fmtCr(usage.total, usage.exact);
 }
 
-/* ---------- Voice provider: ElevenLabs, or Google text-to-speech through UDAL (PAT -> short-lived JWT) ---------- */
+/* ========== §27 Voice provider: ElevenLabs, or Google text-to-speech through UDAL (PAT -> short-lived JWT) ========== */
+// Chooses where voices come from. tts() is the one function the rest of the app calls: it asks ElevenLabs, or
+// Google via UDAL (your PAT is swapped for a short-lived JWT by gToken() and renewed automatically).
+// gVoiceFor() matches each app voice to a Google voice.
 function prov(){ return $("prov").value; }
 var G_FIELDS = ["gTok", "gTts", "gPatExp", "gModel", "gPatHdr", "gJwtHdr", "gMap"];
 function gPatGet(){ try { return sessionStorage.getItem("atc_gPat") || store.get("gPat", ""); } catch(e){ return store.get("gPat", ""); } }
@@ -2385,6 +2548,7 @@ var gJwt = null, gJwtExp = 0;
 function hdrPair(spec, val){ spec = String(spec || "Authorization: Bearer"); var i = spec.indexOf(":"), name = (i < 0 ? spec : spec.slice(0, i)).trim() || "Authorization", pre = i < 0 ? "" : spec.slice(i + 1).trim(); return [name, (pre ? pre + " " : "") + val]; }
 function jwtExp(t){ try { var p = JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); return p.exp ? p.exp * 1000 : 0; } catch(e){ return 0; } }
 function gReach(what, url){ return new Error("Couldn't reach UDAL (" + what + "). Check the address, that you're on the work network, and that UDAL allows requests from this page (" + location.origin + "). If it doesn't, the app needs hosting inside the network. Address tried: " + url); }
+// Google via UDAL: swaps the 90-day PAT for a short-lived JWT, kept until just before it expires.
 function gToken(force){
   var pat = $("gPat").value.trim(), url = $("gTok").value.trim();
   if (!pat) return Promise.reject(new Error("Add your UDAL personal access token (PAT) in Setup."));
@@ -2422,6 +2586,7 @@ function gVoiceFor(vid){
   });
   return { name: name, prompt: how, us: us, fem: fem };
 }
+// Asks Google text-to-speech (through UDAL) for the voice; returns MP3 audio.
 function ttsGoogle(text, vid){
   var url = $("gTts").value.trim(), model = $("gModel").value, v = gVoiceFor(vid);
   if (!url) return Promise.reject(new Error("Add the UDAL text-to-speech address in Setup."));
@@ -2460,6 +2625,7 @@ function provReady(){
   return $("apiKey").value.trim() ? "" : "Add your ElevenLabs API key in Setup first.";
 }
 function provSig(vid){ if (prov() !== "g") return $("model").value; var v = gVoiceFor(vid); return "g:" + $("gModel").value + ":" + v.name + ":" + v.prompt; }
+// Gets the spoken voice as MP3 audio from the chosen provider (ElevenLabs or Google via UDAL).
 function tts(text, vid){
   if (prov() === "g") return ttsGoogle(text, vid);
   var key = $("apiKey").value.trim();
@@ -2490,7 +2656,10 @@ function tts(text, vid){
   });
 }
 
-/* ---------- VHF radio effect ---------- */
+/* ========== §28 VHF radio effect ========== */
+// radioize() is the sound engine: it mixes the voice with the aircraft background, rotor chop and battle
+// noise, then makes it sound like a radio (band-pass filter, distortion, compression, static, squelch clicks).
+// Runs in an OfflineAudioContext, so it is faster than real time.
 var PRESETS = {
   strong: { noise: 0.6, drive: 2.0, flutter: 0.03, dropouts: 0,   lp: 3200 },
   normal: { noise: 1.0, drive: 3.0, flutter: 0.08, dropouts: 0,   lp: 3000 },
@@ -2506,6 +2675,7 @@ function peakOf(buf){
   for (var c = 0; c < buf.numberOfChannels; c++){ var d = buf.getChannelData(c); for (var i = 0; i < d.length; i += 4){ var m = Math.abs(d[i]); if (m > p) p = m; } }
   return p;
 }
+// The sound engine: voice + background + battle noise -> radio transmission (see §28).
 function radioize(voice, opts){
   if (!opts.silentOk && (!voice || !voice.duration || peakOf(voice) < 0.003)) return Promise.reject(new Error("ElevenLabs sent back silent audio for this voice. Try again, or pick a different voice for this message."));
   var P = PRESETS[opts.signal] || PRESETS.normal;
@@ -2624,7 +2794,9 @@ function radioize(voice, opts){
   });
 }
 
-/* ---------- MP3 ---------- */
+/* ========== §29 MP3 ========== */
+// toMp3() turns the finished audio into an MP3 using lamejs (vendor/lame.min.js).
+// Encodes finished audio as a 128 kbps MP3.
 function toMp3(buf){
   if (typeof lamejs === "undefined") throw new Error("The MP3 encoder didn't load. Check the internet connection and reload.");
   var ch = buf.getChannelData(0), n = ch.length, pcm = new Int16Array(n);
@@ -2635,7 +2807,9 @@ function toMp3(buf){
   return new Blob(out, { type: "audio/mpeg" });
 }
 
-/* ---------- Transmit ---------- */
+/* ========== §30 Transmit ========== */
+// The Transmit, Prepare and Save MP3 buttons. settingsKey() is the "fingerprint" of a message (text, voice and
+// every setting), so an identical message is reused instead of paid for again.
 var lastBlob = null, lastName = "atc.mp3", audioCtx = null;
 // File names start with the speaker's name, e.g. "Andrew_army-123-cleared-to-land.mp3"
 function fileName(text, vid){
@@ -2648,12 +2822,14 @@ function fileName(text, vid){
 var cache = {};
 var SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
 function unlockAudio(){ try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch(e){} }
+// A fingerprint of everything that affects the sound, used to reuse an identical message.
 function settingsKey(t, vid, bg){
   var mm = mixFor(bg && bg.kind ? bg.kind : "atc"), mx = MIX.map(function(m){ return mm[m[0]]; }).join(",");
   var b = bg && bg.kind !== "atc" ? bg.kind + ":" + bg.type + ":" + JSON.stringify(bgParams(bg.kind, bg.type)) : "atc";
   var cb = combatFor(vid); cb = cb ? [cb.type, cb.dist, cb.int, cb.level].join(":") : "";
   return [t, abbrSig(), $("niner").checked, signal, $("static").value, $("crackle").value, $("speed").value, vid, provSig(vid), b, mx, cb].join("|");
 }
+// Plays an MP3 in the page's audio player and shows the STOP button.
 function play(blob, text){
   lastBlob = blob; lastName = fileName(text);
   var p = $("player"); if (p.src) URL.revokeObjectURL(p.src);
@@ -2701,7 +2877,9 @@ $("usageCheck").addEventListener("click", function(){
   });
 });
 
-/* ---------- Saved playlist audio (IndexedDB) ---------- */
+/* ========== §31 Saved playlist audio (IndexedDB) ========== */
+// The on-device audio store (IndexedDB "atc-radio"). generate() makes a message (voice -> radio effect -> MP3)
+// and saves it; transmit() = generate() + play().
 var dbP = null;
 function db(){
   if (!dbP) dbP = new Promise(function(res, rej){
@@ -2724,9 +2902,11 @@ function blobBytes(b){
   return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); }; r.readAsArrayBuffer(b); });
 }
 // Saved as raw bytes: Safari can hand back empty Blobs from IndexedDB.
+// Saves audio on this device (IndexedDB).
 function idbPut(k, b){
   return blobBytes(b).then(function(buf){ return tx("readwrite", function(s){ s.put({ mp3: buf, type: b.type || "audio/mpeg" }, k); }); }).catch(function(){});
 }
+// Reads saved audio from this device (IndexedDB).
 function idbGet(k){
   return tx("readonly", function(s){ return s.get(k); }).then(function(v){
     if (!v) return null;
@@ -2740,6 +2920,7 @@ function idbKeys(){ return tx("readonly", function(s){ return s.getAllKeys(); })
 
 // Make (or reuse) the MP3 for a message. Resolves {key, blob, fresh}; throws on error.
 var ttsCache = {}; // voice audio already fetched this session (so changing effects doesn't cost credits)
+// Makes one message: voice (tts) -> radio effect (radioize) -> MP3 (toMp3) -> saved on this device. Returns the MP3.
 function generate(text, vid, bg){
   vid = vid || curVid(); bg = bg || curBg();
   if (typeof noteMeta === "function" && text) noteMeta(text, vid, bg);
@@ -2770,6 +2951,7 @@ function generate(text, vid, bg){
   });
 }
 // Returns a promise of true (played) or false (failed)
+// Transmit button: generate() then play().
 function transmit(text, vid, bg){
   text = (text || "").trim();
   if (!text){ status("Type a message first.", "err"); return Promise.resolve(false); }
@@ -2824,7 +3006,9 @@ $("atcPtt").addEventListener("click", function(){
   });
 });
 
-/* ---------- Load playlist from a text file ---------- */
+/* ========== §32 Load playlist from a text file ========== */
+// Reads a text file, one message per line. A line can start with a voice number (1-27) and transmitter, e.g.
+// "3 HELI [Wild]: …" or "21 ATC RB: …" (RB adds a readback). Lines without a prefix use the defaults chosen.
 var fileLines = [], building = false;
 $("plLoad").addEventListener("click", function(){
   if (building){ building = false; this.textContent = "Load text file"; status("Stopping after the current message…", "ok"); return; }
@@ -2854,7 +3038,7 @@ $("fSrc").addEventListener("change", function(){
   var fv = $("fVoice"), want = this.value === "op" ? "op" : "std";
 
 });
-var LINE_RE = /^\s*(?:v?(20|1[0-9]|[1-9]))?\s*(OPERATOR|OP|ATC|HELI|HELICOPTER|GA|AIRLINE)?\s*(?:\[([^\]]+)\])?\s*:\s*(.+)$/i;
+var LINE_RE = /^\s*(?:v?([1-9][0-9]?))?\s*(OPERATOR|OP|ATC|HELI|HELICOPTER|GA|AIRLINE)?\s*(?:\[([^\]]+)\])?\s*:\s*(.+)$/i;
 function findType(kind, name){
   if (!BG[kind] || !name) return null;
   if (kind === "heli" && OLD_HELI[name.trim()]) return OLD_HELI[name.trim()];
@@ -2882,6 +3066,7 @@ function parseLine(s, d){
 $("plCancel").addEventListener("click", function(){ $("plConfirm").style.display = "none"; fileLines = []; });
 $("plReplace").addEventListener("click", function(){ buildFromLines(true); });
 $("plAppend").addEventListener("click", function(){ buildFromLines(false); });
+// Turns the lines of a loaded text file into playlist items (making each MP3).
 function buildFromLines(replace){
   $("plConfirm").style.display = "none";
   var lines = fileLines.slice(); fileLines = [];
@@ -2908,7 +3093,7 @@ function buildFromLines(replace){
       });
       return;
     }
-    var rbTag = /^(\s*(?:v?(?:20|1[0-9]|[1-9]))?\s*(?:ATC|OP|OPERATOR)(?:\s*\[[^\]]+\])?)\s+RB\s*:/i.exec(lines[i]);
+    var rbTag = /^(\s*(?:v?(?:[1-9][0-9]?))?\s*(?:ATC|OP|OPERATOR)(?:\s*\[[^\]]+\])?)\s+RB\s*:/i.exec(lines[i]);
     var line = rbTag ? lines[i].replace(/\s+RB\s*:/i, ":") : lines[i];
     var L = parseLine(line, defs), t = L.t, vid = L.vid, lbg = L.bg;
     status("Making " + (i + 1) + " of " + lines.length + " (" + vname(vid) + ", " + bgLabel(lbg) + "): " + t, "ok");
@@ -2931,7 +3116,8 @@ function buildFromLines(replace){
   })();
 }
 
-/* ---------- Save messages as a text file ---------- */
+/* ========== §33 Save messages as a text file ========== */
+// Writes messages to a text file in the same format the loader reads.
 var KIND_TAG = { op: "OP", atc: "ATC", heli: "HELI", ga: "GA", airline: "AIRLINE" };
 function fxLine(fx){ return "FX: " + fx.type + " " + fx.dist + " " + fx.len + "s " + fx.int + "%" + (fx.radio ? " radio" : ""); }
 function parseFx(s){
@@ -2976,7 +3162,9 @@ $("saveHistTxt").addEventListener("click", function(){
 });
 
 var TOUCH = /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-/* ---------- Save location (Chrome / Edge on a computer can save straight into a chosen folder) ---------- */
+/* ========== §34 Save location (Chrome / Edge on a computer can save straight into a chosen folder) ========== */
+// Where files go: a folder you choose (Chrome / Edge on a computer), the Downloads folder, or the Share sheet
+// on iPad / iPhone.
 var CAN_PICK = typeof window.showDirectoryPicker === "function" && !TOUCH;
 var folder = null;
 function saveFolderHandle(hd){ return tx("readwrite", function(s){ if (hd) s.put(hd, "__folder"); else s.delete("__folder"); }).catch(function(){}); }
@@ -3006,6 +3194,7 @@ function folderReady(){
     return st === "granted" ? st : folder.requestPermission(o);
   }).then(function(st){ return st === "granted"; }, function(){ return false; });
 }
+// Saves a file: into the chosen folder, to Downloads, or via Share on iPad / iPhone.
 function download(blob, name){
   if (folder){
     return folderReady().then(function(ok){
@@ -3033,7 +3222,9 @@ $("save").addEventListener("click", function(){
     if (!shared){ download(lastBlob, lastName).then(function(){ status("Saved " + lastName + " to " + whereLabel() + ".", "ok"); }); }
   });
 });
-/* ---------- Saving MP3s (single, group, playlist, history) ---------- */
+/* ========== §35 Saving MP3s (single, group, playlist, history) ========== */
+// Saving one message, a group, the whole playlist or the history as MP3 files, with names like
+// P01_Andrew_army-123-cleared-to-land.mp3.
 function extFor(b){ var t = (b && b.type) || ""; return /wav/.test(t) ? ".wav" : /mp4|m4a|aac/.test(t) ? ".m4a" : /ogg/.test(t) ? ".ogg" : ".mp3"; }
 function baseName(text, vid){ return fileName(text, vid).replace(/\.mp3$/, ""); }
 // Get the audio for a playlist item: saved copy first, otherwise make it again
@@ -3054,6 +3245,7 @@ function saveOut(out, what){
   });
 }
 // items: [{ get: () => Promise<Blob>, t: text }]; prefix "P", "H", "P-Departure"…
+// Saves several MP3s at once (playlist, group or history).
 function saveBatch(items, prefix, btn, what){
   if (!items.length) return;
   if (btn) btn.disabled = true; folderReady();
