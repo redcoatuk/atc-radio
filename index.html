@@ -129,6 +129,7 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 .vrow select{flex:1;min-width:0}
 .vplay{flex:0 0 auto;width:44px;height:42px;border:1px solid var(--edge);border-radius:8px;background:#eef2fa;color:#0033a0;font-size:16px;padding:0}
 .vplay.on{background:#0033a0;color:#fff}
+.gname{font-size:12px;color:var(--dim);margin-top:3px}
 .addpl{padding:11px 18px;font-size:16px;font-weight:600;border-radius:12px;border:1px solid var(--edge);background:#eef2fa;color:var(--txt)}
 .out{display:none;margin-top:14px}
 .out audio{width:100%}
@@ -1765,13 +1766,20 @@ function renderVoices(){
       s.appendChild(og);
     });
     s.value = id;
-    s.addEventListener("change", function(){ slots[i] = this.value; saveSlots(); });
+    s.addEventListener("change", function(){ slots[i] = this.value; saveSlots(); vgShow(); });
     var pb = document.createElement("button"); pb.type = "button"; pb.className = "vplay"; pb.textContent = "▶"; pb.title = "Hear this voice"; pb.setAttribute("aria-label", "Hear voice " + (i + 1));
     pb.addEventListener("click", function(){ vsPlay(s.value, pb); });
     var row = document.createElement("div"); row.className = "vrow"; row.appendChild(s); row.appendChild(pb);
-    d.appendChild(l); d.appendChild(row); g.appendChild(d);
+    var gn = document.createElement("div"); gn.className = "gname"; gn.id = "vg" + i;
+    d.appendChild(l); d.appendChild(row); d.appendChild(gn); g.appendChild(d);
   });
-  fillVoiceMenu();
+  fillVoiceMenu(); vgShow();
+}
+// With a Google provider selected, show which Google voice each slot is matched to (see gVoiceFor, §27)
+function vgShow(){
+  if (typeof slots === "undefined" || !slots || !G_FEMALE) return; // not set up yet while the page is loading
+  var on = typeof isG === "function" && isG();
+  slots.forEach(function(id, i){ var e = $("vg" + i); if (!e) return; e.style.display = on ? "" : "none"; if (on) e.textContent = "Google: " + gVoiceDesc(id); });
 }
 function vfull(id){ var v = vinfo(id); return v ? v[1] : "Custom voice"; }
 function slotMenuHtml(){ return slots.map(function(id, i){ return '<option value="' + i + '">' + (i + 1) + " · " + vfull(id) + "</option>"; }).join(""); }
@@ -1824,7 +1832,10 @@ function provShow(){
   $("gBox").style.display = g ? "" : "none"; $("elBox").style.display = g ? "none" : "";
   Array.prototype.forEach.call(document.querySelectorAll("#gBox .udalOnly"), function(e){ e.style.display = d ? "none" : ""; });
   Array.prototype.forEach.call(document.querySelectorAll("#gBox .gdOnly"), function(e){ e.style.display = d ? "" : "none"; });
+  vgShow();
 }
+$("gModel").addEventListener("change", vgShow);
+$("gMap").addEventListener("input", vgShow);
 $("prov").addEventListener("change", function(){
   store.set("prov", this.value);
   if (this.value === "gd" && store.get("gModel", null) == null){ $("gModel").value = "chirp3"; store.set("gModel", "chirp3"); } // Chirp 3 HD has a free monthly allowance
@@ -2593,13 +2604,20 @@ function gToken(force){
 }
 var G_MALE = ["Charon","Orus","Fenrir","Puck","Enceladus","Iapetus","Algenib","Alnilam","Rasalgethi","Sadaltager","Schedar","Umbriel","Zubenelgenubi","Achird"];
 var G_FEMALE = ["Kore","Aoede","Leda","Zephyr","Despina","Erinome","Callirrhoe","Autonoe","Gacrux","Laomedeia","Pulcherrima","Sulafat","Vindemiatrix","Achernar"];
+vgShow(); // now the Google voice lists exist, label the voice slots
 function hashStr(s){ var x = 0; for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) >>> 0; return x; }
 function gVoiceFor(vid){
   var label = vfull(vid), nm = vname(vid).replace(/^★\s*/, "");
   var fem = /female|\bfem\b/i.test(label), acc = (/\(([^)]*)\)/.exec(label) || [])[1] || "";
-  acc = acc.replace(/\b(female|fem|gruff|deadpan|upper class|calm|gravelly)\b/gi, "").replace(/^[,\s]+|[,\s]+$/g, "").replace(/\s*,\s*/g, ", ");
+  acc = acc.replace(/\b(female|fem|gruff|deadpan|upper class|calm|gravelly|sergeant|corporal|officer|nco|jet|pilot|controller)\b/gi, "").replace(/\s{2,}/g, " ").replace(/^[,\s]+|[,\s]+$/g, "").replace(/\s*,\s*/g, ", ");
   var us = /texas|american|\bus\b|southern us/i.test(label);
-  var name = (fem ? G_FEMALE : G_MALE)[hashStr(vid) % 14];
+  // Spread the slots over different Google voices: the n-th male slot gets the n-th male voice, and so on.
+  var list = fem ? G_FEMALE : G_MALE, k = -1;
+  if (typeof slots !== "undefined" && slots.indexOf(vid) >= 0){
+    var seen = {}, n = 0;
+    for (var si = 0; si < slots.length; si++){ var sv = slots[si]; if (seen[sv]) continue; seen[sv] = 1; if (/female|\bfem\b/i.test(vfull(sv)) === fem){ if (sv === vid){ k = n; break; } n++; } }
+  }
+  var name = list[(k >= 0 ? k : hashStr(vid)) % list.length];
   var how = "Read this as a short, clear radio transmission" + (acc ? ", with a " + (/german/i.test(acc) ? "German accent speaking English" : acc + " accent") : us ? ", with an American accent" : ", with a British accent") + (/upper class/i.test(label) ? ", upper-class English" : "") + ".";
   String($("gMap").value || "").split(/\r?\n/).forEach(function(line){
     var m = /^\s*([^=]+?)\s*=\s*([^|]+?)\s*(?:\|\s*(.+))?$/.exec(line); if (!m) return;
@@ -2609,6 +2627,13 @@ function gVoiceFor(vid){
   return { name: name, prompt: how, us: us, fem: fem };
 }
 // Asks Google text-to-speech (through UDAL) for the voice; returns MP3 audio.
+// A short description of the Google voice a slot uses with the current Google voice type, e.g. "Charon" or "Schedar · Scottish accent".
+function gVoiceDesc(vid){
+  var v = gVoiceFor(vid), m = $("gModel").value;
+  if (m === "neural2"){ if (/^[a-z]{2}-[A-Z]{2}-/.test(v.name)) return v.name; var nl = v.fem ? ["A","C","F"] : ["B","D"]; return "Neural2-" + nl[hashStr(vid) % nl.length] + (v.fem ? " (female)" : " (male)"); }
+  if (m === "chirp3") return v.name.replace(/^[a-z]{2}-[A-Z]{2}-Chirp3-HD-/, "") + (v.us ? " (American)" : "") + (v.fem ? " · female" : " · male");
+  var acc = /with an? (.+?)(?:,|\.)/.exec(v.prompt); return v.name + " · " + (acc ? acc[1] : v.prompt.replace(/\.$/, ""));
+}
 function ttsGoogle(text, vid){
   var url = prov() === "gd" ? GD_URL : $("gTts").value.trim(), model = $("gModel").value, v = gVoiceFor(vid);
   if (!url) return Promise.reject(new Error("Add the UDAL text-to-speech address in Setup."));
