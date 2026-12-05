@@ -344,6 +344,10 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
     <button type="button" class="linkbtn" id="usageReset">Reset count</button>
   </div>
   <div class="hint" id="usageBal"></div>
+  <div class="row" id="gUseRow" style="gap:10px;align-items:center;margin-top:6px;font-size:13px;display:none">
+    <span style="color:var(--dim)">Google use this month —</span><span id="gUseLine"></span>
+    <button type="button" class="linkbtn" id="gUseReset">Reset count</button>
+  </div>
 
   <div class="out" id="out">
     <audio id="player" controls playsinline></audio>
@@ -2661,8 +2665,37 @@ function usageAdd(n, exact){
   var d = new Date().toDateString(); if (usage.day !== d){ usage.day = d; usage.today = 0; }
   usage.today += n; usage.total += n; usage.last = n; usage.exact = exact; store.set("usage", JSON.stringify(usage)); renderUsage();
 }
-function costText(r){ return r.cost ? " · used " + fmtCr(r.cost, r.exact) : " · no extra credits (voice reused)"; }
+function costText(r){
+  if (r.pv && r.pv !== "el") return r.chars ? " · " + ({ gm: "Gemini", gd: "Google Cloud", g: "Google via UDAL" }[r.pv]) + ": " + r.chars.toLocaleString("en-GB") + " characters" : " · nothing sent (voice reused)";
+  return r.cost ? " · used " + fmtCr(r.cost, r.exact) : " · no extra credits (voice reused)";
+}
 function fmtCr(n, exact){ return (exact ? "" : "≈") + Math.round(n).toLocaleString("en-GB") + " credit" + (Math.round(n) === 1 ? "" : "s"); }
+// Google / Gemini use: Google doesn't report a cost per message, so the app counts what it sends — characters
+// (and Gemini's token counts when its reply includes them) — per calendar month. Your real bill is in Google
+// AI Studio and Google Cloud › Billing; set a budget alert there.
+var gUse; try { gUse = JSON.parse(store.get("gUse", "null")); } catch(e){ gUse = null; }
+function gUseMonth(){ var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1); }
+function gUseFresh(){ if (!gUse || gUse.month !== gUseMonth()) gUse = { month: gUseMonth(), g: { msgs: 0, chars: 0 }, gd: { msgs: 0, chars: 0 }, gm: { msgs: 0, chars: 0, tokens: 0 } }; return gUse; }
+function gUseAdd(p, chars, tokens){
+  var u = gUseFresh()[p]; if (!u) return;
+  u.msgs++; u.chars += chars; if (tokens) u.tokens = (u.tokens || 0) + tokens;
+  store.set("gUse", JSON.stringify(gUse)); renderGUse();
+}
+function findTokens(o){ // total tokens from a Gemini reply, if it says
+  if (!o || typeof o !== "object") return 0;
+  var t = o.totalTokenCount || o.total_tokens || o.totalTokens; if (typeof t === "number") return t;
+  for (var k in o){ var r = findTokens(o[k]); if (r) return r; }
+  return 0;
+}
+function renderGUse(){
+  var u = gUseFresh(), n = function(x){ return Math.round(x || 0).toLocaleString("en-GB"); }, parts = [];
+  if (u.gd.msgs) parts.push("Google Cloud: " + n(u.gd.chars) + " of 1,000,000 free Chirp characters (" + n(u.gd.msgs) + " messages)");
+  if (u.g.msgs) parts.push("Google via UDAL: " + n(u.g.chars) + " characters (" + n(u.g.msgs) + " messages)");
+  if (u.gm.msgs) parts.push("Gemini: " + n(u.gm.msgs) + " messages, " + n(u.gm.chars) + " characters" + (u.gm.tokens ? ", " + n(u.gm.tokens) + " tokens" : ""));
+  var show = parts.length || (typeof prov === "function" && prov() !== "el");
+  $("gUseRow").style.display = show ? "" : "none";
+  $("gUseLine").textContent = parts.length ? parts.join(" · ") : "nothing yet";
+}
 function renderUsage(){
   var d = new Date().toDateString(); if (usage.day !== d){ usage.day = d; usage.today = 0; }
   $("usageLine").textContent = "Last message: " + (usage.last ? fmtCr(usage.last, usage.exact) : "–") + " · Today: " + fmtCr(usage.today, usage.exact) + " · Since reset: " + fmtCr(usage.total, usage.exact);
@@ -2768,6 +2801,7 @@ function ttsGoogle(text, vid){
     }).then(function(r){
       if ((r.status === 401 || r.status === 403) && !retry && prov() === "g" && $("gTok").value.trim()){ gJwt = null; return send(true); }
       var ct = r.headers.get("content-type") || "";
+      if (r.ok) gUseAdd(prov(), text.length);
       if (r.ok && /audio\//.test(ct)) return r.arrayBuffer();
       return r.text().then(function(t){
         if (!r.ok){ var msg = t.slice(0, 240); try { var j = JSON.parse(t); msg = (j.error && (j.error.message || j.error)) || j.message || msg; } catch(e){} throw new Error((prov() === "gd" ? "Google Cloud" : "Google via UDAL") + " returned " + r.status + ": " + msg + (prov() === "gd" && r.status === 403 ? " (check the key is allowed to use the Cloud Text-to-Speech API, and that billing is on)" : "")); }
@@ -2827,11 +2861,11 @@ function ttsGemini(text, vid){
     var m2 = /2\.5/.test(model) ? model : "gemini-2.5-flash-preview-tts";
     return gmFetch(GM_BASE + "models/" + m2 + ":generateContent", { contents: [{ parts: [{ text: (style ? "Say this in a " + style + " way: " : "") + text }] }],
       generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: v } } } } })
-      .then(function(r){ if (!r.ok) throw gmErr(r); return audioFromReply(r.j); });
+      .then(function(r){ if (!r.ok) throw gmErr(r); gUseAdd("gm", text.length, findTokens(r.j)); return audioFromReply(r.j); });
   };
   if (/2\.5/.test(model)) return legacy();
   return gmFetch(GM_BASE + "interactions", { model: model, input: [{ type: "user_input", content: [content] }], response_format: { type: "audio" }, generation_config: { speech_config: [{ voice: v }] } })
-    .then(function(r){ if (r.ok) return audioFromReply(r.j); if (r.status === 404) return legacy(); throw gmErr(r); });
+    .then(function(r){ if (r.ok){ gUseAdd("gm", text.length, findTokens(r.j)); return audioFromReply(r.j); } if (r.status === 404) return legacy(); throw gmErr(r); });
 }
 // Load British and American voices from the Gemini voice library into the voice menus (saved on this device)
 function gmLoadLibrary(){
@@ -3101,6 +3135,9 @@ function prepare(text, vid, bg, btn){
 function resetPrep(id){ var b = $(id); if (b && b.classList.contains("ready")){ b.classList.remove("ready"); b.textContent = "Prepare"; } }
 
 renderUsage();
+$("gUseReset").addEventListener("click", function(){ gUse = null; gUseFresh(); store.set("gUse", JSON.stringify(gUse)); renderGUse(); });
+renderGUse();
+$("prov").addEventListener("change", renderGUse);
 $("usageReset").addEventListener("click", function(){ usage.total = 0; usage.today = 0; usage.last = 0; store.set("usage", JSON.stringify(usage)); renderUsage(); });
 $("usageCheck").addEventListener("click", function(){
   var key = $("apiKey").value.trim(); if (!key){ $("usageBal").textContent = "Add your API key in Setup first."; return; }
@@ -3184,10 +3221,10 @@ function generate(text, vid, bg){
     }).then(function(buf){
       status("Encoding MP3…", "ok");
       var blob = toMp3(buf); cache[key] = blob;
-      var exact = reused || lastTtsCost != null, cost = reused ? 0 : exact ? lastTtsCost : estimateCredits(text);
+      var pv = prov(), exact = reused || lastTtsCost != null, cost = reused || pv !== "el" ? 0 : exact ? lastTtsCost : estimateCredits(text);
       costByKey[key] = cost; try { store.set("costs", JSON.stringify(costByKey)); } catch(e){}
-      usageAdd(cost, exact);
-      return { key: key, blob: blob, fresh: true, vid: vid, bg: bg, cost: cost, exact: exact };
+      if (pv === "el") usageAdd(cost, exact); // Google and Gemini use is counted separately (gUseAdd)
+      return { key: key, blob: blob, fresh: true, vid: vid, bg: bg, cost: cost, exact: exact, pv: pv, chars: reused ? 0 : spoken.length };
     });
   });
 }
