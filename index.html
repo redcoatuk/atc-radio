@@ -533,8 +533,15 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
     <select id="prov">
       <option value="el">ElevenLabs</option>
       <option value="g">Google text-to-speech via UDAL</option>
+      <option value="gd">Google Cloud (your own API key)</option>
     </select>
     <div id="gBox" style="display:none;border:1px solid var(--edge);border-radius:10px;padding:10px 12px;margin-top:10px;background:#f7f9fd">
+      <div class="gdOnly">
+        <div class="hint">Your own Google Cloud project: paste an API key restricted to the Cloud Text-to-Speech API. It stays in this browser only. Chirp 3 HD voices include a free monthly allowance; Gemini TTS is charged from the first character.</div>
+        <label for="gdKey">Google Cloud API key</label>
+        <input id="gdKey" type="password" autocomplete="off" placeholder="AIza…">
+      </div>
+      <div class="udalOnly">
       <div class="hint">Your 90-day personal access token (PAT) is swapped automatically for a short-lived token (JWT), which is sent with each voice request and renewed before it expires. Get the addresses from the UDAL documentation.</div>
       <label for="gTok">Token address (swaps the PAT for a JWT)</label>
       <input id="gTok" type="text" autocomplete="off" placeholder="https://…/token  (leave empty to send the PAT itself)">
@@ -543,8 +550,9 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
       <label for="gPat">Personal access token (PAT)</label>
       <input id="gPat" type="password" autocomplete="off" placeholder="Paste your UDAL PAT">
       <div class="tog" style="margin-top:8px"><input type="checkbox" id="gForget"><label for="gForget" style="margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:var(--txt)">Don't remember the PAT on this computer (forgotten when the browser closes)</label></div>
+      </div>
       <div class="row" style="gap:10px">
-        <div><label for="gPatExp">PAT expires on</label><input id="gPatExp" type="date" style="width:100%;padding:10px"></div>
+        <div class="udalOnly"><label for="gPatExp">PAT expires on</label><input id="gPatExp" type="date" style="width:100%;padding:10px"></div>
         <div><label for="gModel">Google voices</label>
           <select id="gModel">
             <option value="gemini-2.5-flash-tts">Gemini TTS (accents on request)</option>
@@ -553,7 +561,7 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
           </select></div>
       </div>
       <details style="margin-top:10px"><summary style="font-size:13px;cursor:pointer;color:#0033a0">Advanced: headers and voice matching</summary>
-        <div class="row" style="gap:10px">
+        <div class="row udalOnly" style="gap:10px">
           <div><label for="gPatHdr">Send the PAT as</label><input id="gPatHdr" type="text" value="Authorization: Bearer"></div>
           <div><label for="gJwtHdr">Send the JWT as</label><input id="gJwtHdr" type="text" value="Authorization: Bearer"></div>
         </div>
@@ -1272,14 +1280,14 @@ var csRenderR = csBar("csR", "msg", function(){ return srcKind; });
 // ▶ in the Voices section. Looks for a sample on this device, then in samples/ on the website, then (with
 // permission) makes one. Also "Make samples for every voice" and the zip export.
 var VS_TEXT = "Panther 2-0, descend to two thousand feet.", vsMem = {}, vsBtn = null;
-function vsKey(vid){ return prov() === "g" ? "__vsg_" + vid + "_" + hashStr(provSig(vid)) : "__vs_" + vid; }
+function vsKey(vid){ return isG() ? "__vsg_" + vid + "_" + hashStr(provSig(vid)) : "__vs_" + vid; }
 // Finds a voice sample: memory, then this device, then samples/ on the website.
 function vsFind(vid){
   var mk = vsKey(vid);
   if (vsMem[mk]) return Promise.resolve(vsMem[mk]);
   return idbGet(mk).then(function(b){
     if (b) return (vsMem[mk] = b);
-    if (prov() === "g") return null; // the samples on GitHub are ElevenLabs voices
+    if (isG()) return null; // the samples on GitHub are ElevenLabs voices
     return fetch("samples/" + vid + ".mp3", { cache: "force-cache" }).then(function(r){ return r.ok ? r.blob() : null; }).catch(function(){ return null; })
       .then(function(b2){ if (b2 && b2.size > 2000){ b2 = new Blob([b2], { type: "audio/mpeg" }); vsMem[mk] = b2; idbPut(mk, b2); return b2; } return null; });
   });
@@ -1297,7 +1305,7 @@ function vsPlay(vid, btn){
   vsBtn = btn; btn.textContent = "…";
   vsFind(vid).then(function(b){
     if (b) return b;
-    if (!confirm("There's no sample of " + vfull(vid) + " yet. Make one now? " + (prov() === "g" ? "It uses Google via UDAL, once." : "It uses about " + VS_TEXT.length + " ElevenLabs credits, once."))) return null;
+    if (!confirm("There's no sample of " + vfull(vid) + " yet. Make one now? " + (isG() ? "It uses Google, once." : "It uses about " + VS_TEXT.length + " ElevenLabs credits, once."))) return null;
     return vsMake(vid);
   }).then(function(b){
     if (!b){ btn.textContent = "▶"; vsBtn = null; return; }
@@ -1811,17 +1819,28 @@ $("gForget").checked = store.get("gForget", "0") === "1";
 $("gPat").value = gPatGet();
 $("gPat").addEventListener("change", function(){ gPatSave(this.value.trim()); gJwt = null; });
 $("gForget").addEventListener("change", function(){ store.set("gForget", this.checked ? "1" : "0"); gPatSave($("gPat").value.trim()); });
-function provShow(){ var g = prov() === "g"; $("gBox").style.display = g ? "" : "none"; $("elBox").style.display = g ? "none" : ""; }
-$("prov").addEventListener("change", function(){ store.set("prov", this.value); provShow(); });
+function provShow(){
+  var g = isG(), d = prov() === "gd";
+  $("gBox").style.display = g ? "" : "none"; $("elBox").style.display = g ? "none" : "";
+  Array.prototype.forEach.call(document.querySelectorAll("#gBox .udalOnly"), function(e){ e.style.display = d ? "none" : ""; });
+  Array.prototype.forEach.call(document.querySelectorAll("#gBox .gdOnly"), function(e){ e.style.display = d ? "" : "none"; });
+}
+$("prov").addEventListener("change", function(){
+  store.set("prov", this.value);
+  if (this.value === "gd" && store.get("gModel", null) == null){ $("gModel").value = "chirp3"; store.set("gModel", "chirp3"); } // Chirp 3 HD has a free monthly allowance
+  provShow();
+});
 provShow();
 (function(){ var d = $("gPatExp").value; if (prov() === "g" && d){ var days = Math.ceil((new Date(d) - new Date()) / 86400000); if (days <= 10) setTimeout(function(){ status(days < 0 ? "Your UDAL access token expired on " + d + ". Make a new one in UDAL and paste it in Setup." : "Your UDAL access token expires in " + days + " day" + (days === 1 ? "" : "s") + " (" + d + "). Make a new one in UDAL soon.", "err"); }, 1500); } })();
 $("gTest").addEventListener("click", function(){
   var m = $("gMsg"); m.textContent = "Getting a token…"; gJwt = null; unlockAudio();
-  gToken(true).then(function(){ m.textContent = "Token OK. Asking Google for a test call…"; return ttsGoogle(toSpoken("Radio check, readability five."), slots[0]); })
+  gToken(true).then(function(){ m.textContent = prov() === "gd" ? "Asking Google for a test call…" : "Token OK. Asking Google for a test call…"; return ttsGoogle(toSpoken("Radio check, readability five."), slots[0]); })
   .then(function(ab){ m.textContent = "Working: you should hear a radio check."; play(new Blob([ab], { type: "audio/mpeg" }), "test"); })
   .catch(function(e){ m.textContent = e.message || String(e); });
 });
-if (prov() === "g" ? !$("gPat").value : !$("apiKey").value) $("setup").open = true;
+$("gdKey").value = store.get("gdKey", "");
+$("gdKey").addEventListener("change", function(){ store.set("gdKey", this.value.trim()); });
+if (provReady()) $("setup").open = true;
 
 $("apiKey").addEventListener("change", function(){ store.set("key", this.value.trim()); });
 $("model").addEventListener("change", function(){ store.set("model", this.value); });
@@ -2538,6 +2557,8 @@ function renderUsage(){
 // Google via UDAL (your PAT is swapped for a short-lived JWT by gToken() and renewed automatically).
 // gVoiceFor() matches each app voice to a Google voice.
 function prov(){ return $("prov").value; }
+function isG(){ return prov() === "g" || prov() === "gd"; } // either Google route (UDAL, or direct with your own key)
+var GD_URL = "https://texttospeech.googleapis.com/v1/text:synthesize";
 var G_FIELDS = ["gTok", "gTts", "gPatExp", "gModel", "gPatHdr", "gJwtHdr", "gMap"];
 function gPatGet(){ try { return sessionStorage.getItem("atc_gPat") || store.get("gPat", ""); } catch(e){ return store.get("gPat", ""); } }
 function gPatSave(v){
@@ -2550,6 +2571,7 @@ function jwtExp(t){ try { var p = JSON.parse(atob(t.split(".")[1].replace(/-/g, 
 function gReach(what, url){ return new Error("Couldn't reach UDAL (" + what + "). Check the address, that you're on the work network, and that UDAL allows requests from this page (" + location.origin + "). If it doesn't, the app needs hosting inside the network. Address tried: " + url); }
 // Google via UDAL: swaps the 90-day PAT for a short-lived JWT, kept until just before it expires.
 function gToken(force){
+  if (prov() === "gd"){ var k = $("gdKey").value.trim(); return k ? Promise.resolve(k) : Promise.reject(new Error("Add your Google Cloud API key in Setup.")); }
   var pat = $("gPat").value.trim(), url = $("gTok").value.trim();
   if (!pat) return Promise.reject(new Error("Add your UDAL personal access token (PAT) in Setup."));
   if (!url) return Promise.resolve(pat);
@@ -2588,7 +2610,7 @@ function gVoiceFor(vid){
 }
 // Asks Google text-to-speech (through UDAL) for the voice; returns MP3 audio.
 function ttsGoogle(text, vid){
-  var url = $("gTts").value.trim(), model = $("gModel").value, v = gVoiceFor(vid);
+  var url = prov() === "gd" ? GD_URL : $("gTts").value.trim(), model = $("gModel").value, v = gVoiceFor(vid);
   if (!url) return Promise.reject(new Error("Add the UDAL text-to-speech address in Setup."));
   var lang = v.us ? "en-US" : "en-GB", body;
   if (model === "neural2"){
@@ -2602,14 +2624,14 @@ function ttsGoogle(text, vid){
   }
   function send(retry){
     return gToken(retry).then(function(jwt){
-      var hp = hdrPair($("gJwtHdr").value, jwt), hd = { "Content-Type": "application/json", "Accept": "application/json, audio/mpeg" }; hd[hp[0]] = hp[1];
-      return fetch(url, { method: "POST", headers: hd, body: JSON.stringify(body) }).catch(function(){ throw gReach("text-to-speech", url); });
+      var hp = prov() === "gd" ? ["X-Goog-Api-Key", jwt] : hdrPair($("gJwtHdr").value, jwt), hd = { "Content-Type": "application/json", "Accept": "application/json, audio/mpeg" }; hd[hp[0]] = hp[1];
+      return fetch(url, { method: "POST", headers: hd, body: JSON.stringify(body) }).catch(function(){ throw prov() === "gd" ? new Error("Couldn't reach Google. Check the internet connection (and that the work network allows googleapis.com).") : gReach("text-to-speech", url); });
     }).then(function(r){
-      if ((r.status === 401 || r.status === 403) && !retry && $("gTok").value.trim()){ gJwt = null; return send(true); }
+      if ((r.status === 401 || r.status === 403) && !retry && prov() === "g" && $("gTok").value.trim()){ gJwt = null; return send(true); }
       var ct = r.headers.get("content-type") || "";
       if (r.ok && /audio\//.test(ct)) return r.arrayBuffer();
       return r.text().then(function(t){
-        if (!r.ok){ var msg = t.slice(0, 240); try { var j = JSON.parse(t); msg = (j.error && (j.error.message || j.error)) || j.message || msg; } catch(e){} throw new Error("Google via UDAL returned " + r.status + ": " + msg); }
+        if (!r.ok){ var msg = t.slice(0, 240); try { var j = JSON.parse(t); msg = (j.error && (j.error.message || j.error)) || j.message || msg; } catch(e){} throw new Error((prov() === "gd" ? "Google Cloud" : "Google via UDAL") + " returned " + r.status + ": " + msg + (prov() === "gd" && r.status === 403 ? " (check the key is allowed to use the Cloud Text-to-Speech API, and that billing is on)" : "")); }
         var j2; try { j2 = JSON.parse(t); } catch(e){ throw new Error("Google via UDAL sent something that isn't audio."); }
         var b64 = j2.audioContent || (j2.data && j2.data.audioContent); if (!b64) throw new Error("Google via UDAL answered without audio: " + t.slice(0, 160));
         var bin = atob(b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
@@ -2621,13 +2643,14 @@ function ttsGoogle(text, vid){
   return send(false);
 }
 function provReady(){
-  if (prov() === "g"){ if (!$("gPat").value.trim()) return "Add your UDAL personal access token in Setup first."; if (!$("gTts").value.trim()) return "Add the UDAL text-to-speech address in Setup first."; return ""; }
+  if (prov() === "gd") return $("gdKey").value.trim() ? "" : "Add your Google Cloud API key in Setup first.";
+  if (isG()){ if (!$("gPat").value.trim()) return "Add your UDAL personal access token in Setup first."; if (!$("gTts").value.trim()) return "Add the UDAL text-to-speech address in Setup first."; return ""; }
   return $("apiKey").value.trim() ? "" : "Add your ElevenLabs API key in Setup first.";
 }
-function provSig(vid){ if (prov() !== "g") return $("model").value; var v = gVoiceFor(vid); return "g:" + $("gModel").value + ":" + v.name + ":" + v.prompt; }
+function provSig(vid){ if (!isG()) return $("model").value; var v = gVoiceFor(vid); return "g:" + $("gModel").value + ":" + v.name + ":" + v.prompt; }
 // Gets the spoken voice as MP3 audio from the chosen provider (ElevenLabs or Google via UDAL).
 function tts(text, vid){
-  if (prov() === "g") return ttsGoogle(text, vid);
+  if (isG()) return ttsGoogle(text, vid);
   var key = $("apiKey").value.trim();
   var voice = vid || VOICES[0][0];
   var model = $("model").value;
@@ -2930,7 +2953,7 @@ function generate(text, vid, bg){
   return idbGet(key).then(function(saved){
     if (saved){ cache[key] = saved; return { key: key, blob: saved, fresh: false, vid: vid, bg: bg, cost: costByKey[key] || 0 }; }
     var nr = provReady(); if (nr){ $("setup").open = true; throw new Error(nr); }
-    if (prov() !== "g") store.set("key", $("apiKey").value.trim());
+    if (!isG()) store.set("key", $("apiKey").value.trim());
     status("Getting " + vname(vid) + "'s voice…", "ok");
     var spoken = toSpoken(text, $("niner").checked), tk = [spoken, vid, provSig(vid), $("speed").value].join("|");
     var getVoice = ttsCache[tk] ? Promise.resolve(ttsCache[tk].slice(0)) : tts(spoken, vid).then(function(ab){ ttsCache[tk] = ab.slice(0); return ab; });

@@ -98,6 +98,7 @@ Playing an item (`playItem()`, §22) uses the saved MP3 if there is one. It only
 - `slots` are your 27 numbered voice slots, saved per device. Text files refer to voices by these numbers (1–27).
 - `tts()` (§27) is the only function that talks to a voice service:
   - **ElevenLabs:** sends the text with your API key and gets an MP3 back.
+  - **Google Cloud (your own API key):** sends the text straight to Google's Cloud Text-to-Speech with your key in the `X-Goog-Api-Key` header.
   - **Google via UDAL:** `gToken()` swaps your 90-day personal access token (PAT) for a short-lived token (JWT) and renews it before it expires. `ttsGoogle()` sends the text in Google's standard format, and `gVoiceFor()` matches each app voice to a Google voice, asking Gemini TTS for its accent.
 
 ## Where things are kept on the device
