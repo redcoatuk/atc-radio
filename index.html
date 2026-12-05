@@ -535,7 +535,27 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
       <option value="el">ElevenLabs</option>
       <option value="g">Google text-to-speech via UDAL</option>
       <option value="gd">Google Cloud (your own API key)</option>
+      <option value="gm">Gemini voices (Gemini API key)</option>
     </select>
+    <div id="gmBox" style="display:none;border:1px solid var(--edge);border-radius:10px;padding:10px 12px;margin-top:10px;background:#f7f9fd">
+      <div class="hint">Google's Gemini speech voices, using a Gemini API key from Google AI Studio (aistudio.google.com › Get API key). The key stays in this browser only.</div>
+      <label for="gmKey">Gemini API key</label>
+      <input id="gmKey" type="password" autocomplete="off" placeholder="AIza…">
+      <div class="row" style="gap:10px">
+        <div><label for="gmModel">Gemini speech model</label>
+          <select id="gmModel">
+            <option value="gemini-3.8-flash-tts">Gemini 3.8 Flash TTS</option>
+            <option value="gemini-3.8-flash-lite-tts">Gemini 3.8 Flash-Lite TTS (cheaper)</option>
+            <option value="gemini-2.5-flash-preview-tts">Gemini 2.5 Flash TTS (older)</option>
+          </select></div>
+        <div><label for="gmStyle">How to speak (optional)</label><input id="gmStyle" type="text" placeholder="e.g. calm, clipped radio delivery"></div>
+      </div>
+      <div class="row" style="gap:10px;align-items:center;margin-top:10px">
+        <button type="button" class="btn" id="gmTest" style="margin-top:0">Test connection</button>
+        <button type="button" class="btn" id="gmLib" style="margin-top:0">Load British &amp; American voice library</button>
+      </div>
+      <div class="hint" id="gmMsg" style="margin-top:6px"></div>
+    </div>
     <div id="gBox" style="display:none;border:1px solid var(--edge);border-radius:10px;padding:10px 12px;margin-top:10px;background:#f7f9fd">
       <div class="gdOnly">
         <div class="hint">Your own Google Cloud project: paste an API key restricted to the Cloud Text-to-Speech API. It stays in this browser only. Chirp 3 HD voices include a free monthly allowance; Gemini TTS is charged from the first character.</div>
@@ -648,6 +668,7 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
 <li><b>Prepare</b> (next to Transmit) makes the message — voice and radio effect — without playing anything. It then sits in the player, ready to listen to, save, or add to the playlist with no extra credits. The button shows <b>✓ Prepared</b> until you change the message.</li>
 <li><b>🎤 Dictate:</b> tap it next to ✕ Clear and speak. Your words appear in the message box at the cursor as you talk. Tap again to stop, edit if needed, then Prepare or Transmit. It uses the browser's speech service (Microsoft in Edge, Google in Chrome, Apple on the iPad), so don't dictate anything sensitive. If the button doesn't work on the iPad, use the 🎤 on the on-screen keyboard instead.</li>
 <li><b>Voice provider:</b> in Setup, choose ElevenLabs or <b>Google text-to-speech via UDAL</b>. For UDAL, enter the token address and text-to-speech address from the UDAL documentation and paste your 90-day personal access token (PAT). The app swaps it for a short-lived token by itself and renews it before it expires. Enter the PAT's expiry date and the app reminds you 10 days before. Tick <i>Don't remember the PAT</i> on shared computers. <b>Test connection</b> plays a radio check. Each app voice is matched to a Google voice automatically (Gemini TTS is also asked for the voice's accent); change matches under Advanced. Voice samples on ▶ are ElevenLabs recordings, so with Google the app makes a fresh sample when you tap ▶.</li>
+<li><b>Gemini voices:</b> choose <b>Gemini voices (Gemini API key)</b> in Setup and paste a key from Google AI Studio. The Voices section then lists Gemini's 30 voices (male and female). <b>Load British &amp; American voice library</b> adds more voices from Google's library. <i>How to speak</i> sets a delivery style for every message, for example "calm, clipped radio delivery".</li>
 <li><b>Hearing the voices:</b> in the Voices section, ▶ next to each slot plays that voice saying “Panther 2-0, descend to two thousand feet”. Samples come with the app, so listening is free. If a voice has no sample yet, the app offers to make one (about 40 credits, once). <b>Make samples for every voice</b> makes all the missing ones in one go, and <b>⬇ Save samples (zip)</b> saves them as one file.</li>
 <li><b>▦ Cue board</b> (next to Play all in the playlist) shows every playlist message as a big button, grouped by your playlist groups. Tap a button to play it at once; tap it again to stop. The playing button turns red with a countdown, so you know when to release the mic. Played buttons get a ✓, and the blue-edged one is next: <b>▶ Next</b> (or the Space bar on a keyboard) plays it. Use the menu to show only one transmitter, <b>↺ Reset ticks</b> to start again, and <b>✕ Close</b> (or Esc) to go back. Prepare messages first: ones marked “not prepared” are made when tapped, which takes a few seconds and uses credits.</li>
 <li><b>Callsigns:</b> above each message box, pick a callsign and type its number (for example Panther + 8-2), then tap <b>⇤ Start</b>, <b>⌶ Cursor</b> or <b>End ⇥</b> to put it in the message. Stations such as Middle Wallop Tower never get a number. Pick <b>+ New…</b> in the number menu to add a number. Whatever you last chose or used moves to the top of its list. Tap <b>✎</b> to edit the callsigns, stations and numbers, or use <b>Callsigns &amp; numbers</b> near the bottom of the page to set them up for a mission and <b>Save list</b> / <b>Load list</b> as a text file. ATC, Operator, Helicopter, General aviation and Airline each keep their own list and number.</li>
@@ -1281,14 +1302,14 @@ var csRenderR = csBar("csR", "msg", function(){ return srcKind; });
 // ▶ in the Voices section. Looks for a sample on this device, then in samples/ on the website, then (with
 // permission) makes one. Also "Make samples for every voice" and the zip export.
 var VS_TEXT = "Panther 2-0, descend to two thousand feet.", vsMem = {}, vsBtn = null;
-function vsKey(vid){ return isG() ? "__vsg_" + vid + "_" + hashStr(provSig(vid)) : "__vs_" + vid; }
+function vsKey(vid){ return famNow() !== "el" ? "__vs" + famNow() + "_" + vid + "_" + hashStr(provSig(vid)) : "__vs_" + vid; }
 // Finds a voice sample: memory, then this device, then samples/ on the website.
 function vsFind(vid){
   var mk = vsKey(vid);
   if (vsMem[mk]) return Promise.resolve(vsMem[mk]);
   return idbGet(mk).then(function(b){
     if (b) return (vsMem[mk] = b);
-    if (isG()) return null; // the samples on GitHub are ElevenLabs voices
+    if (famNow() !== "el") return null; // the samples on GitHub are ElevenLabs voices
     return fetch("samples/" + vid + ".mp3", { cache: "force-cache" }).then(function(r){ return r.ok ? r.blob() : null; }).catch(function(){ return null; })
       .then(function(b2){ if (b2 && b2.size > 2000){ b2 = new Blob([b2], { type: "audio/mpeg" }); vsMem[mk] = b2; idbPut(mk, b2); return b2; } return null; });
   });
@@ -1296,7 +1317,7 @@ function vsFind(vid){
 function vsMake(vid){
   var nr = provReady(); if (nr) return Promise.reject(new Error(nr));
   var mk = vsKey(vid);
-  return tts(toSpoken(VS_TEXT), vid).then(function(ab){ var b = new Blob([ab], { type: "audio/mpeg" }); vsMem[mk] = b; return idbPut(mk, b).then(function(){ return b; }); });
+  return tts(toSpoken(VS_TEXT), vid).then(function(ab){ var u = new Uint8Array(ab, 0, 4), b = new Blob([ab], { type: u[0] === 82 && u[1] === 73 ? "audio/wav" : "audio/mpeg" }); vsMem[mk] = b; return idbPut(mk, b).then(function(){ return b; }); });
 }
 function vsPlay(vid, btn){
   unlockAudio();
@@ -1316,7 +1337,7 @@ function vsPlay(vid, btn){
     p.addEventListener("ended", done); p.addEventListener("pause", done);
   }).catch(function(e){ btn.textContent = "▶"; vsBtn = null; status(e.message || String(e), "err"); });
 }
-function vsAllIds(){ var seen = {}; return (slotFam === "g" ? slots.slice() : VOICES.map(function(v){ return v[0]; })).filter(function(id){ if (seen[id]) return false; seen[id] = 1; return true; }); }
+function vsAllIds(){ var seen = {}; return (slotFam !== "el" ? slots.slice() : VOICES.map(function(v){ return v[0]; })).filter(function(id){ if (seen[id]) return false; seen[id] = 1; return true; }); }
 $("vsMakeAll").addEventListener("click", function(){
   var btn = this, ids = vsAllIds(), missing = [], i = 0;
   btn.disabled = true; $("vsMsg").textContent = "Checking which voices already have a sample…";
@@ -1718,6 +1739,14 @@ var GVOICES = [];
   G_MALE.forEach(function(n){ GVOICES.push(["g:" + n + c[0], n + " (male, " + c[1] + ")", c[2]]); });
   G_FEMALE.forEach(function(n){ GVOICES.push(["g:" + n + c[0], n + " (female, " + c[1] + ")", c[2]]); });
 });
+// Gemini voices (Setup provider "Gemini voices"): the 30 prebuilt voices, plus any loaded from the Gemini voice
+// library (British and American, saved on this device). An id is "gm:<voice>".
+var GM_FEMALE = [["Zephyr","bright"],["Kore","firm"],["Leda","youthful"],["Aoede","breezy"],["Callirrhoe","easy-going"],["Autonoe","bright"],["Despina","smooth"],["Erinome","clear"],["Laomedeia","upbeat"],["Achernar","soft"],["Gacrux","mature"],["Pulcherrima","forward"],["Vindemiatrix","gentle"],["Sulafat","warm"]];
+var GM_MALE = [["Puck","upbeat"],["Charon","informative"],["Fenrir","excitable"],["Orus","firm"],["Enceladus","breathy"],["Iapetus","clear"],["Umbriel","easy-going"],["Algieba","smooth"],["Algenib","gravelly"],["Rasalgethi","informative"],["Alnilam","firm"],["Schedar","even"],["Achird","friendly"],["Zubenelgenubi","casual"],["Sadachbia","lively"],["Sadaltager","knowledgeable"]];
+var GMVOICES = [];
+GM_MALE.forEach(function(v){ GMVOICES.push(["gm:" + v[0], v[0] + " (male, " + v[1] + ")", "m"]); });
+GM_FEMALE.forEach(function(v){ GMVOICES.push(["gm:" + v[0], v[0] + " (female, " + v[1] + ")", "f"]); });
+var GMLIB = []; try { GMLIB = JSON.parse(store.get("gmLib", "[]")) || []; } catch(e){}
 function gLabel(id){ var p = id.split(":"); return p[1] + " (" + (G_FEMALE.indexOf(p[1]) >= 0 ? "female" : "male") + ", " + (p[2] === "American" ? "American" : "British") + ")"; }
 var OP_ROLES = ["NCO 1", "NCO 2", "Officer", "Foreign", "American"];
 var OP_DEFAULT = ["YIn3yKpQSeXNJMF5CIuj", "xg0VZEBjTXUQKKWLnC3h", "KLON7Nwan8mJxpF2R8Yw", "XJeDCVLci9KGsGtVpFLM", "onqf43PsjwUHJ9emp0vA"];
@@ -1730,6 +1759,7 @@ if (store.get("opv2", "") !== "1"){ // move the old default NCO 2 and Officer to
   store.set("opSlots", JSON.stringify(opSlots)); store.set("opv2", "1");
 }
 function vinfo(id){
+  if (/^gm:/.test(id)){ var all = GMVOICES.concat(GMLIB); for (var q = 0; q < all.length; q++) if (all[q][0] === id) return all[q]; return [id, id.slice(3), "lib"]; }
   if (/^g:/.test(id)){ for (var g = 0; g < GVOICES.length; g++) if (GVOICES[g][0] === id) return GVOICES[g]; return [id, gLabel(id), "acc"]; }
   for (var i = 0; i < VOICES.length; i++) if (VOICES[i][0] === id) return VOICES[i];
   for (var j = 0; j < OP_VOICES.length; j++) if (OP_VOICES[j][0] === id) return OP_VOICES[j];
@@ -1737,7 +1767,7 @@ function vinfo(id){
 }
 function vname(id){ var v = vinfo(id); return v ? v[1].replace(/ \(.*\)$/, "") : "Custom voice"; }
 function randomSlots(){
-  if (slotFam === "g"){ var gp = GVOICES.map(function(v){ return v[0]; }); for (var a = gp.length - 1; a > 0; a--){ var b = Math.floor(Math.random() * (a + 1)), y = gp[a]; gp[a] = gp[b]; gp[b] = y; } return gp.slice(0, SLOT_COUNT); }
+  if (slotFam !== "el"){ var gp = (slotFam === "gm" ? GMVOICES.concat(GMLIB) : GVOICES).map(function(v){ return v[0]; }); for (var a = gp.length - 1; a > 0; a--){ var b = Math.floor(Math.random() * (a + 1)), y = gp[a]; gp[a] = gp[b]; gp[b] = y; } return gp.slice(0, SLOT_COUNT); }
   var pool = VOICES.slice(1).map(function(v){ return v[0]; });
   for (var i = pool.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), x = pool[i]; pool[i] = pool[j]; pool[j] = x; }
   return [VOICES[0][0]].concat(pool.slice(0, SLOT_COUNT - 1));
@@ -1767,9 +1797,11 @@ if (store.get("opmerge", "") !== "1"){ // the operator's chosen role becomes the
 store.set("slots_uk", JSON.stringify(slots));
 // Two sets of voice slots: "el" = ElevenLabs voices, "g" = Google voices. `slots` always points at the set
 // for the provider chosen in Setup, so "Voice 9" is voice 9 of whichever provider is in use.
-var slotSets = { el: slots, g: null }, slotFam = "el";
+var slotSets = { el: slots, g: null, gm: null }, slotFam = "el", SLOT_KEYS = { el: "slots_uk", g: "slots_g", gm: "slots_gm" };
+function famNow(){ return typeof prov !== "function" ? "el" : prov() === "gm" ? "gm" : isG() ? "g" : "el"; } // which voice set Setup's provider uses
+function famOf(id){ return /^gm:/.test(id) ? "gm" : /^g:/.test(id) ? "g" : "el"; }                              // which provider a voice id belongs to
 function defaultGSlots(){
-  // Start the Google set from the ElevenLabs set: same gender, accent where there is one, a different Google voice per slot
+  // Start the Google set from the ElevenLabs set: same gender, American where it was, a different Google voice per slot
   var mi = 0, fi = 0;
   return slotSets.el.map(function(id){
     var lab = vfull(id), fem = /female|\bfem\b/i.test(lab), name = fem ? G_FEMALE[fi++ % 14] : G_MALE[mi++ % 14];
@@ -1777,22 +1809,34 @@ function defaultGSlots(){
     return "g:" + name + (acc ? ":" + acc : "");
   });
 }
+function defaultGmSlots(){
+  // Start the Gemini set from the ElevenLabs set: same gender, a different Gemini voice per slot
+  var mi = 0, fi = 0;
+  return slotSets.el.map(function(id){ var fem = /female|\bfem\b/i.test(vfull(id)); return "gm:" + (fem ? GM_FEMALE[fi++ % GM_FEMALE.length] : GM_MALE[mi++ % GM_MALE.length])[0]; });
+}
+function slotSet(fam){ // the saved set for a provider family, made the first time it's needed
+  if (!slotSets[fam]){
+    try { slotSets[fam] = JSON.parse(store.get(SLOT_KEYS[fam], "null")); } catch(e){}
+    if (!slotSets[fam] || slotSets[fam].length !== SLOT_COUNT) slotSets[fam] = fam === "gm" ? defaultGmSlots() : defaultGSlots();
+    if (fam === "g") slotSets.g = slotSets.g.map(function(id){ var q = id.split(":"); return q[2] && q[2] !== "American" ? "g:" + q[1] + (q[2] === "Texan" ? ":American" : "") : id; }); /* accents were dropped */
+    store.set(SLOT_KEYS[fam], JSON.stringify(slotSets[fam]));
+  }
+  return slotSets[fam];
+}
 function useSlotFamily(fam){
   if (fam === slotFam && slots === slotSets[fam]) return;
   slotSets[slotFam] = slots;
-  if (fam === "g" && !slotSets.g){ try { slotSets.g = JSON.parse(store.get("slots_g", "null")); } catch(e){} if (!slotSets.g || slotSets.g.length !== SLOT_COUNT) slotSets.g = defaultGSlots();
-    slotSets.g = slotSets.g.map(function(id){ var q = id.split(":"); return q[2] && q[2] !== "American" ? "g:" + q[1] + (q[2] === "Texan" ? ":American" : "") : id; }); /* accents were dropped */ store.set("slots_g", JSON.stringify(slotSets.g)); }
-  slotFam = fam; slots = slotSets[fam];
+  slotFam = fam; slots = slotSet(fam);
   renderVoices(); if (typeof renderCombat === "function" && $("cbList")) try { renderCombat(); } catch(e){}
 }
-// The voice to actually use for a message: a voice of the other provider is swapped for the same slot number in this one
+// The voice to actually use for a message: a voice of another provider is swapped for the same slot number in this one
 function voiceForProvider(vid){
-  var g = /^g:/.test(vid), want = typeof isG === "function" && isG();
-  if (g === want) return vid;
-  var other = g ? slotSets.g : slotSets.el, mine = want ? (slotSets.g || defaultGSlots()) : slotSets.el, i = other ? other.indexOf(vid) : -1;
-  return i >= 0 ? mine[i] : (want ? null : slotSets.el[0]); // null: let the Google matcher choose
+  var want = famNow(), have = famOf(vid);
+  if (want === have) return vid;
+  var other = slotSets[have] || (have === "el" ? null : slotSet(have)), mine = slotSet(want), i = other ? other.indexOf(vid) : -1;
+  return i >= 0 ? mine[i] : (want === "g" ? null : mine[0]); // null: let the Google matcher choose
 }
-function saveSlots(){ store.set(slotFam === "g" ? "slots_g" : "slots_uk", JSON.stringify(slots)); slotSets[slotFam] = slots; renderVoices(); if (typeof renderCombat === "function" && $("cbList")) try { renderCombat(); } catch(e){} }
+function saveSlots(){ store.set(SLOT_KEYS[slotFam], JSON.stringify(slots)); slotSets[slotFam] = slots; renderVoices(); if (typeof renderCombat === "function" && $("cbList")) try { renderCombat(); } catch(e){} }
 // Draws the 27 voice slots, each with a voice menu and ▶ sample button.
 function renderVoices(){
   var g = $("vgrid"); g.innerHTML = "";
@@ -1800,7 +1844,11 @@ function renderVoices(){
     var d = document.createElement("div");
     var l = document.createElement("label"); l.textContent = "Voice " + (i + 1); l.htmlFor = "vs" + i;
     var s = document.createElement("select"); s.id = "vs" + i;
-    var groups = slotFam === "g"
+    var libGroups = {}; GMLIB.forEach(function(v){ libGroups[v[2]] = 1; });
+    var groups = slotFam === "gm"
+      ? [["Gemini · male", function(v){ return v[2] === "m"; }, GMVOICES], ["Gemini · female", function(v){ return v[2] === "f"; }, GMVOICES]].concat(
+          Object.keys(libGroups).sort().map(function(gk){ return ["Gemini voice library · " + gk, function(v){ return v[2] === gk; }, GMLIB]; }))
+      : slotFam === "g"
       ? [["Google · British", function(v){ return v[2] === "gb"; }, GVOICES], ["Google · American", function(v){ return v[2] === "us"; }, GVOICES]]
       : [["In your account", function(v){ return !v[2]; }, VOICES], ["From the Voice Library", function(v){ return !!v[2]; }, VOICES]];
     groups.forEach(function(grp){
@@ -1876,8 +1924,8 @@ $("gPat").value = gPatGet();
 $("gPat").addEventListener("change", function(){ gPatSave(this.value.trim()); gJwt = null; });
 $("gForget").addEventListener("change", function(){ store.set("gForget", this.checked ? "1" : "0"); gPatSave($("gPat").value.trim()); });
 function provShow(){
-  var g = isG(), d = prov() === "gd";
-  $("gBox").style.display = g ? "" : "none"; $("elBox").style.display = g ? "none" : "";
+  var g = isG(), d = prov() === "gd", m = prov() === "gm";
+  $("gBox").style.display = g ? "" : "none"; $("elBox").style.display = g || m ? "none" : ""; $("gmBox").style.display = m ? "" : "none";
   Array.prototype.forEach.call(document.querySelectorAll("#gBox .udalOnly"), function(e){ e.style.display = d ? "none" : ""; });
   Array.prototype.forEach.call(document.querySelectorAll("#gBox .gdOnly"), function(e){ e.style.display = d ? "" : "none"; });
   vgShow();
@@ -1886,11 +1934,11 @@ $("gModel").addEventListener("change", vgShow);
 $("gMap").addEventListener("input", vgShow);
 $("prov").addEventListener("change", function(){
   store.set("prov", this.value);
-  useSlotFamily(isG() ? "g" : "el");
+  useSlotFamily(famNow());
   if (this.value === "gd" && store.get("gModel", null) == null){ $("gModel").value = "chirp3"; store.set("gModel", "chirp3"); } // Chirp 3 HD has a free monthly allowance
   provShow();
 });
-useSlotFamily(isG() ? "g" : "el");
+useSlotFamily(famNow());
 provShow();
 (function(){ var d = $("gPatExp").value; if (prov() === "g" && d){ var days = Math.ceil((new Date(d) - new Date()) / 86400000); if (days <= 10) setTimeout(function(){ status(days < 0 ? "Your UDAL access token expired on " + d + ". Make a new one in UDAL and paste it in Setup." : "Your UDAL access token expires in " + days + " day" + (days === 1 ? "" : "s") + " (" + d + "). Make a new one in UDAL soon.", "err"); }, 1500); } })();
 $("gTest").addEventListener("click", function(){
@@ -1900,6 +1948,13 @@ $("gTest").addEventListener("click", function(){
   .catch(function(e){ m.textContent = e.message || String(e); });
 });
 $("gdKey").value = store.get("gdKey", "");
+["gmKey", "gmModel", "gmStyle"].forEach(function(id){ var v = store.get(id, null); if (v != null) $(id).value = v; $(id).addEventListener("change", function(){ store.set(id, this.id === "gmKey" ? this.value.trim() : this.value); }); });
+$("gmTest").addEventListener("click", function(){
+  var m = $("gmMsg"); m.textContent = "Asking Gemini for a test call…"; unlockAudio();
+  ttsGemini(toSpoken("Radio check, readability five."), slots[0]).then(function(ab){ m.textContent = "Working: you should hear a radio check."; play(new Blob([ab], { type: "audio/wav" }), "test"); })
+  .catch(function(e){ m.textContent = e.message || String(e); });
+});
+$("gmLib").addEventListener("click", function(){ if (!$("gmKey").value.trim()){ $("gmMsg").textContent = "Add your Gemini API key first."; return; } gmLoadLibrary(); });
 $("gdKey").addEventListener("change", function(){ store.set("gdKey", this.value.trim()); });
 if (provReady()) $("setup").open = true;
 
@@ -2726,14 +2781,93 @@ function ttsGoogle(text, vid){
   lastTtsCost = 0;
   return send(false);
 }
+
+/* Gemini voices: Google's Gemini API speech models. Sends the text with the chosen voice (and optional "how to
+   speak" style) and gets WAV audio back. Uses the Interactions API; if that isn't available on the key's account it
+   falls back to the older generateContent speech call. */
+var GM_BASE = "https://generativelanguage.googleapis.com/v1beta/";
+function b64bytes(b64){ var bin = atob(b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; }
+function pcmToWav(u8, rate){ // wrap raw 16-bit mono PCM in a WAV header so the browser can decode it
+  var b = new ArrayBuffer(44 + u8.length), v = new DataView(b), s = function(o, t){ for (var i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  s(0, "RIFF"); v.setUint32(4, 36 + u8.length, true); s(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, "data"); v.setUint32(40, u8.length, true);
+  new Uint8Array(b, 44).set(u8); return b;
+}
+function findAudio(o){ // look anywhere in the reply for the audio data
+  if (!o || typeof o !== "object") return null;
+  if (o.inlineData && o.inlineData.data) return { data: o.inlineData.data, mime: o.inlineData.mimeType || "" };
+  if (o.type === "audio" && o.data) return { data: o.data, mime: o.mime_type || o.mimeType || "" };
+  for (var k in o){ var r = findAudio(o[k]); if (r) return r; }
+  return null;
+}
+function audioFromReply(j){
+  var a = findAudio(j); if (!a) throw new Error("Gemini answered without audio.");
+  var u8 = b64bytes(a.data);
+  if (u8[0] === 82 && u8[1] === 73 && u8[2] === 70 && u8[3] === 70) return u8.buffer; // already a WAV ("RIFF")
+  var rate = +((/rate=(\d+)/.exec(a.mime) || [])[1] || 24000);
+  return pcmToWav(u8, rate);
+}
+function gmFetch(url, body){
+  return fetch(url, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", "x-goog-api-key": $("gmKey").value.trim() }, body: body ? JSON.stringify(body) : undefined })
+    .catch(function(){ throw new Error("Couldn't reach Gemini. Check the internet connection (and that the network allows generativelanguage.googleapis.com)."); })
+    .then(function(r){ return r.text().then(function(t){ var j = null; try { j = JSON.parse(t); } catch(e){} return { ok: r.ok, status: r.status, j: j, t: t }; }); });
+}
+function gmErr(r){
+  var m = (r.j && r.j.error && (r.j.error.message || r.j.error.status)) || r.t.slice(0, 200);
+  if (r.status === 400 && /API key/i.test(m) || r.status === 401 || r.status === 403) m += " (check the Gemini API key in Setup)";
+  if (r.status === 429) m += " (rate or quota limit: wait a minute, or check your plan in Google AI Studio)";
+  return new Error("Gemini returned " + r.status + ": " + m);
+}
+function ttsGemini(text, vid){
+  var nr = provReady(); if (nr) return Promise.reject(new Error(nr));
+  var v = (voiceForProvider(vid) || "gm:Charon").slice(3), model = $("gmModel").value, style = $("gmStyle").value.trim();
+  lastTtsCost = 0;
+  var content = { type: "text", text: text }; if (style) content.annotations = [{ type: "speech_metadata", style: style }];
+  var legacy = function(){
+    var m2 = /2\.5/.test(model) ? model : "gemini-2.5-flash-preview-tts";
+    return gmFetch(GM_BASE + "models/" + m2 + ":generateContent", { contents: [{ parts: [{ text: (style ? "Say this in a " + style + " way: " : "") + text }] }],
+      generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: v } } } } })
+      .then(function(r){ if (!r.ok) throw gmErr(r); return audioFromReply(r.j); });
+  };
+  if (/2\.5/.test(model)) return legacy();
+  return gmFetch(GM_BASE + "interactions", { model: model, input: [{ type: "user_input", content: [content] }], response_format: { type: "audio" }, generation_config: { speech_config: [{ voice: v }] } })
+    .then(function(r){ if (r.ok) return audioFromReply(r.j); if (r.status === 404) return legacy(); throw gmErr(r); });
+}
+// Load British and American voices from the Gemini voice library into the voice menus (saved on this device)
+function gmLoadLibrary(){
+  var out = [], langs = ["en-GB", "en-US"], i = 0;
+  $("gmMsg").textContent = "Loading the voice library…";
+  return (function next(tok){
+    if (i >= langs.length){
+      GMLIB = out; store.set("gmLib", JSON.stringify(out)); renderVoices();
+      $("gmMsg").textContent = out.length ? "Added " + out.length + " library voices to the Gemini voice menus." : "The voice library returned no British or American voices for this key.";
+      return;
+    }
+    var q = "voices?language_code=" + langs[i] + "&page_size=1000" + (tok ? "&page_token=" + encodeURIComponent(tok) : "");
+    return gmFetch(GM_BASE + q).then(function(r){
+      if (!r.ok) throw gmErr(r);
+      ((r.j && r.j.voices) || []).forEach(function(v){
+        if (!v.id) return;
+        var cc = (v.accent || (v.language_code === "en-GB" ? "British" : v.language_code === "en-US" ? "American" : v.language_code || "")).replace(/^\w/, function(c){ return c.toUpperCase(); });
+        out.push(["gm:" + v.id, (v.display_name || v.id) + " (" + (v.gender || "voice") + (cc ? ", " + cc : "") + ")", cc || "other"]);
+      });
+      if (r.j && r.j.next_page_token) return next(r.j.next_page_token);
+      i++; return next();
+    });
+  })().catch(function(e){ $("gmMsg").textContent = e.message || String(e); });
+}
 function provReady(){
+  if (prov() === "gm") return $("gmKey").value.trim() ? "" : "Add your Gemini API key in Setup first.";
   if (prov() === "gd") return $("gdKey").value.trim() ? "" : "Add your Google Cloud API key in Setup first.";
   if (isG()){ if (!$("gPat").value.trim()) return "Add your UDAL personal access token in Setup first."; if (!$("gTts").value.trim()) return "Add the UDAL text-to-speech address in Setup first."; return ""; }
   return $("apiKey").value.trim() ? "" : "Add your ElevenLabs API key in Setup first.";
 }
-function provSig(vid){ if (!isG()) return $("model").value; var v = gVoiceFor(vid); return "g:" + $("gModel").value + ":" + v.name + ":" + v.prompt; }
+function provSig(vid){
+  if (prov() === "gm") return "gm:" + $("gmModel").value + ":" + (voiceForProvider(vid) || "") + ":" + $("gmStyle").value.trim();
+  if (!isG()) return $("model").value; var v = gVoiceFor(vid); return "g:" + $("gModel").value + ":" + v.name + ":" + v.prompt; }
 // Gets the spoken voice as MP3 audio from the chosen provider (ElevenLabs or Google via UDAL).
 function tts(text, vid){
+  if (prov() === "gm") return ttsGemini(text, vid);
   if (isG()) return ttsGoogle(text, vid);
   var key = $("apiKey").value.trim();
   var voice = voiceForProvider(vid || VOICES[0][0]) || VOICES[0][0];

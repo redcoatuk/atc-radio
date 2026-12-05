@@ -96,10 +96,11 @@ Playing an item (`playItem()`, §22) uses the saved MP3 if there is one. It only
 
 - `VOICES` (§17) lists every voice the app knows: an ElevenLabs voice ID and a label. ★ voices are your own designs, saved in your ElevenLabs account.
 - `GVOICES` lists the Google voices: 14 male and 14 female, each in British or American English. Their IDs look like `g:Iapetus` (British) or `g:Iapetus:American`.
-- `slots` are your 27 numbered voice slots, saved per device. **ElevenLabs and Google each have their own set**, and the set shown follows the provider chosen in Setup. Voice 9 means voice 9 of whichever provider is in use. Text files refer to voices by these numbers (1–27).
+- `slots` are your 27 numbered voice slots, saved per device. **ElevenLabs, Google and Gemini each have their own set**, and the set shown follows the provider chosen in Setup. Voice 9 means voice 9 of whichever provider is in use. Text files refer to voices by these numbers (1–27).
 - `tts()` (§27) is the only function that talks to a voice service:
   - **ElevenLabs:** sends the text with your API key and gets an MP3 back.
   - **Google Cloud (your own API key):** sends the text straight to Google's Cloud Text-to-Speech with your key in the `X-Goog-Api-Key` header.
+  - **Gemini voices:** `ttsGemini()` sends the text, the voice and an optional speaking style to Google's Gemini API with your Gemini API key, and gets WAV audio back. `GMVOICES` holds the 30 prebuilt Gemini voices; **Load British & American voice library** adds more.
   - **Google via UDAL:** `gToken()` swaps your 90-day personal access token (PAT) for a short-lived token (JWT) and renews it before it expires. `ttsGoogle()` sends the text in Google's standard format, and `gVoiceFor()` matches each app voice to a Google voice, asking Gemini TTS for its accent.
 
 ## Where things are kept on the device
