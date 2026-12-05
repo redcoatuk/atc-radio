@@ -25,7 +25,7 @@
    #csBox ............. Callsigns & numbers (mission lists, save / load)
    #abbrBox ........... Abbreviations (FL -> flight level, etc.)
    #voicesBox ......... Voices: the 27 voice slots, with ▶ samples
-   #setup ............. Setup: voice provider (ElevenLabs or Google via UDAL), keys, model, save folder
+   #setup ............. Setup: usage (credits / Google use), voice provider (ElevenLabs, Google via UDAL, Google Cloud, Gemini), keys, model, save folder
    #cue, #help ........ full-screen Cue board and Help page (hidden until opened)
    #stopAll ........... the floating ■ STOP button
 
@@ -130,6 +130,7 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 .vplay{flex:0 0 auto;width:44px;height:42px;border:1px solid var(--edge);border-radius:8px;background:#eef2fa;color:#0033a0;font-size:16px;padding:0}
 .vplay.on{background:#0033a0;color:#fff}
 .gname{font-size:12px;color:var(--dim);margin-top:3px}
+.usenote{font-size:12px;color:var(--dim);margin-top:3px}
 .addpl{padding:11px 18px;font-size:16px;font-weight:600;border-radius:12px;border:1px solid var(--edge);background:#eef2fa;color:var(--txt)}
 .out{display:none;margin-top:14px}
 .out audio{width:100%}
@@ -308,7 +309,7 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
     <span class="cbbadge" id="cbBadgeL" title="Battle sounds will be mixed under this speaker"></span>
   </div>
 </div>
-<!-- MIDDLE: Radio settings shared by both panels (signal strength, static, crackle, speed), plus the status line, player and credit use. -->
+<!-- MIDDLE: Radio settings shared by both panels (signal strength, static, crackle, speed), plus the status line and player. (Credit and Google use are in Setup.) -->
 <div class="head" id="radioCard">
   <label style="margin-top:0">Radio settings (both panels)</label>
   <div class="row">
@@ -338,16 +339,6 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
   <div class="tog"><input type="checkbox" id="niner" checked><label for="niner" style="margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:var(--txt)">Say “niner” for 9</label></div>
 
   <div class="msg" id="status"></div>
-  <div class="row" style="gap:10px;align-items:center;margin-top:10px;font-size:13px">
-    <span style="color:var(--dim)">ElevenLabs credits —</span><span id="usageLine"></span>
-    <button type="button" class="linkbtn" id="usageCheck">Check balance</button>
-    <button type="button" class="linkbtn" id="usageReset">Reset count</button>
-  </div>
-  <div class="hint" id="usageBal"></div>
-  <div class="row" id="gUseRow" style="gap:10px;align-items:center;margin-top:6px;font-size:13px;display:none">
-    <span style="color:var(--dim)">Google use this month —</span><span id="gUseLine"></span>
-    <button type="button" class="linkbtn" id="gUseReset">Reset count</button>
-  </div>
 
   <div class="out" id="out">
     <audio id="player" controls playsinline></audio>
@@ -534,6 +525,18 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
 <div class="head">
   <details id="setup">
     <summary>Setup</summary>
+    <label>Usage</label>
+  <div class="row" style="gap:10px;align-items:center;margin-top:0;font-size:13px">
+    <span style="color:var(--dim)">ElevenLabs credits —</span><span id="usageLine"></span>
+    <button type="button" class="linkbtn" id="usageCheck">Check balance</button>
+    <button type="button" class="linkbtn" id="usageReset">Reset count</button>
+  </div>
+  <div class="hint" id="usageBal"></div>
+  <div class="row" id="gUseRow" style="gap:10px;align-items:center;margin-top:6px;font-size:13px;display:none">
+    <span style="color:var(--dim)">Google use this month —</span><span id="gUseLine"></span>
+    <button type="button" class="linkbtn" id="gUseReset">Reset count</button>
+  </div>
+    <div class="hint" style="margin-bottom:6px">Each message's own use is shown under it in History.</div>
     <label for="prov">Voice provider</label>
     <select id="prov">
       <option value="el">ElevenLabs</option>
@@ -2025,7 +2028,16 @@ function renderRecent(){
       ["⬇ Save MP3", "", function(){ var c = historyNeedsCredits(t); if (c) status("Making it again with ElevenLabs (≈" + c + " credits)…", "ok"); saveOne(historyBlob(t), t, ""); }],
       ["✕", "x", function(){ saveRecent(recent().filter(function(x){ return x !== t; })); }, "Remove"]
     ]));
+    var un = typeof recentMeta === "object" && recentMeta && recentMeta[t] ? useNote(recentMeta[t].u) : "";
+    if (un){ var it = (i < 10 ? box : older).lastChild, nd = document.createElement("div"); nd.className = "usenote"; nd.textContent = un; it.querySelector(".t").appendChild(nd); }
   });  if (older) box.appendChild(older);
+}
+// One message's use, for its History line: ElevenLabs credits, or characters (and Gemini tokens) for Google
+function useNote(u){
+  if (!u) return "";
+  if (u.reused) return "Reused: nothing sent";
+  if (u.pv === "el") return "ElevenLabs: " + fmtCr(u.cost, u.exact);
+  return ({ gm: "Gemini", gd: "Google Cloud", g: "Google via UDAL" }[u.pv] || "Google") + ": " + u.chars.toLocaleString("en-GB") + " characters" + (u.tokens ? " · " + u.tokens.toLocaleString("en-GB") + " tokens" : "");
 }
 function toTop(){ try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch(e){ window.scrollTo(0, 0); } }
 function row(text, acts, num){
@@ -2819,7 +2831,7 @@ function ttsGoogle(text, vid){
 /* Gemini voices: Google's Gemini API speech models. Sends the text with the chosen voice (and optional "how to
    speak" style) and gets WAV audio back. Uses the Interactions API; if that isn't available on the key's account it
    falls back to the older generateContent speech call. */
-var GM_BASE = "https://generativelanguage.googleapis.com/v1beta/";
+var GM_BASE = "https://generativelanguage.googleapis.com/v1beta/", lastTtsTokens = 0; // tokens Gemini reported for the last call
 function b64bytes(b64){ var bin = atob(b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; }
 function pcmToWav(u8, rate){ // wrap raw 16-bit mono PCM in a WAV header so the browser can decode it
   var b = new ArrayBuffer(44 + u8.length), v = new DataView(b), s = function(o, t){ for (var i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
@@ -2861,11 +2873,11 @@ function ttsGemini(text, vid){
     var m2 = /2\.5/.test(model) ? model : "gemini-2.5-flash-preview-tts";
     return gmFetch(GM_BASE + "models/" + m2 + ":generateContent", { contents: [{ parts: [{ text: (style ? "Say this in a " + style + " way: " : "") + text }] }],
       generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: v } } } } })
-      .then(function(r){ if (!r.ok) throw gmErr(r); gUseAdd("gm", text.length, findTokens(r.j)); return audioFromReply(r.j); });
+      .then(function(r){ if (!r.ok) throw gmErr(r); lastTtsTokens = findTokens(r.j); gUseAdd("gm", text.length, lastTtsTokens); return audioFromReply(r.j); });
   };
   if (/2\.5/.test(model)) return legacy();
   return gmFetch(GM_BASE + "interactions", { model: model, input: [{ type: "user_input", content: [content] }], response_format: { type: "audio" }, generation_config: { speech_config: [{ voice: v }] } })
-    .then(function(r){ if (r.ok){ gUseAdd("gm", text.length, findTokens(r.j)); return audioFromReply(r.j); } if (r.status === 404) return legacy(); throw gmErr(r); });
+    .then(function(r){ if (r.ok){ lastTtsTokens = findTokens(r.j); gUseAdd("gm", text.length, lastTtsTokens); return audioFromReply(r.j); } if (r.status === 404) return legacy(); throw gmErr(r); });
 }
 // Load British and American voices from the Gemini voice library into the voice menus (saved on this device)
 function gmLoadLibrary(){
@@ -3211,6 +3223,7 @@ function generate(text, vid, bg){
     if (!isG()) store.set("key", $("apiKey").value.trim());
     status("Getting " + vname(vid) + "'s voice…", "ok");
     var spoken = toSpoken(text, $("niner").checked), tk = [spoken, vid, provSig(vid), $("speed").value].join("|");
+    lastTtsTokens = 0;
     var getVoice = ttsCache[tk] ? Promise.resolve(ttsCache[tk].slice(0)) : tts(spoken, vid).then(function(ab){ ttsCache[tk] = ab.slice(0); return ab; });
     var reused = !!ttsCache[tk];
     return getVoice.then(function(ab){
@@ -3224,6 +3237,8 @@ function generate(text, vid, bg){
       var pv = prov(), exact = reused || lastTtsCost != null, cost = reused || pv !== "el" ? 0 : exact ? lastTtsCost : estimateCredits(text);
       costByKey[key] = cost; try { store.set("costs", JSON.stringify(costByKey)); } catch(e){}
       if (pv === "el") usageAdd(cost, exact); // Google and Gemini use is counted separately (gUseAdd)
+      // remember this message's own use, shown under it in History
+      if (recentMeta[text]){ recentMeta[text].u = { pv: pv, cost: cost, exact: exact, chars: reused ? 0 : spoken.length, tokens: reused ? 0 : (lastTtsTokens || 0), reused: reused }; try { store.set("recentMeta", JSON.stringify(recentMeta)); } catch(e){} }
       return { key: key, blob: blob, fresh: true, vid: vid, bg: bg, cost: cost, exact: exact, pv: pv, chars: reused ? 0 : spoken.length };
     });
   });
@@ -3236,7 +3251,7 @@ function transmit(text, vid, bg){
   var btn = $("ptt"); btn.disabled = true;
   return generate(text, vid, bg).then(function(r){
     addRecent(text);
-    status(r.fresh ? "Ready: " + fileName(text) + " (" + Math.round(r.blob.size / 1024) + " KB) · used " + fmtCr(r.cost, r.exact) : "Replaying " + fileName(text) + " (no credits used)", "ok");
+    status(r.fresh ? "Ready: " + fileName(text) + " (" + Math.round(r.blob.size / 1024) + " KB)" + costText(r) : "Replaying " + fileName(text) + " (no credits used)", "ok");
     return play(r.blob, text).then(function(ok){ if (!ok) status("Ready: tap play below to hear it.", "ok"); return ok; });
   }).catch(function(err){
     status(err.message || String(err), "err"); return false;
@@ -3551,7 +3566,8 @@ function saveGroup(hi){
 }
 // History keeps the voice and transmitter each message was last made with
 var recentMeta; try { recentMeta = JSON.parse(store.get("recentMeta", "{}")) || {}; } catch(e){ recentMeta = {}; }
-function noteMeta(text, vid, bg){ recentMeta[text] = { v: vid, b: bg }; try { var keep = {}; recent().forEach(function(t){ if (recentMeta[t]) keep[t] = recentMeta[t]; }); keep[text] = recentMeta[text]; recentMeta = keep; store.set("recentMeta", JSON.stringify(recentMeta)); } catch(e){} }
+renderRecent(); // draw History again now each message's use is known
+function noteMeta(text, vid, bg){ var old = recentMeta[text]; recentMeta[text] = { v: vid, b: bg }; if (old && old.u) recentMeta[text].u = old.u; try { var keep = {}; recent().forEach(function(t){ if (recentMeta[t]) keep[t] = recentMeta[t]; }); keep[text] = recentMeta[text]; recentMeta = keep; store.set("recentMeta", JSON.stringify(recentMeta)); } catch(e){} }
 function historyBlob(t){
   var m = recentMeta[t];
   if (m) return generate(t, m.v, m.b).then(function(r){ return r.blob; });
