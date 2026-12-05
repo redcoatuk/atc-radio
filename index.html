@@ -1316,7 +1316,7 @@ function vsPlay(vid, btn){
     p.addEventListener("ended", done); p.addEventListener("pause", done);
   }).catch(function(e){ btn.textContent = "▶"; vsBtn = null; status(e.message || String(e), "err"); });
 }
-function vsAllIds(){ var seen = {}; return VOICES.map(function(v){ return v[0]; }).filter(function(id){ if (seen[id]) return false; seen[id] = 1; return true; }); }
+function vsAllIds(){ var seen = {}; return (slotFam === "g" ? slots.slice() : VOICES.map(function(v){ return v[0]; })).filter(function(id){ if (seen[id]) return false; seen[id] = 1; return true; }); }
 $("vsMakeAll").addEventListener("click", function(){
   var btn = this, ids = vsAllIds(), missing = [], i = 0;
   btn.disabled = true; $("vsMsg").textContent = "Checking which voices already have a sample…";
@@ -1669,8 +1669,8 @@ $("abbrBox").addEventListener("toggle", function(){ store.set("abbrOpen", this.o
 renderAbbr();
 
 /* ========== §17 Voices ========== */
-// VOICES = every voice the app knows (ElevenLabs id + label). slots = your 27 numbered voice slots (saved per
-// device). ★ voices are your own designed ones.
+// VOICES = every ElevenLabs voice (id + label); ★ voices are your own designed ones. GVOICES = the Google voices.
+// slots = your 27 numbered voice slots for the provider chosen in Setup (ElevenLabs and Google each keep their own set).
 // British voices. "lib" ones come from the ElevenLabs Voice Library and may need adding to your account first.
 var VOICES = [
   // ★ = your own designed voices, saved in your ElevenLabs account (they can't be withdrawn like Voice Library ones)
@@ -1708,6 +1708,23 @@ var OP_VOICES = [
   ["onqf43PsjwUHJ9emp0vA","Chad (Texas drawl, gravelly)"],["Cb8NLd0sUB8jI4MW2f9M","Jedediah (deep Texas twang)"],["Bj9UqZbhQsanLzgalpEG","Austin Knox (strong Texan)"],["YqeLcSVX9KhKcQmZGSVb","Travis (Texas)"]
 ];
 OP_VOICES.forEach(function(v){ if (!VOICES.some(function(x){ return x[0] === v[0]; })) VOICES.push([v[0], v[1], "lib"]); });
+
+// Google voices (used when Setup's provider is Google, direct or via UDAL). An id is "g:Name" (British),
+// "g:Name:American", or "g:Name:<accent>" — accents are only spoken by Gemini TTS. Third item = menu group.
+var G_MALE = ["Charon","Orus","Fenrir","Puck","Enceladus","Iapetus","Algenib","Alnilam","Rasalgethi","Sadaltager","Schedar","Umbriel","Zubenelgenubi","Achird"];
+var G_FEMALE = ["Kore","Aoede","Leda","Zephyr","Despina","Erinome","Callirrhoe","Autonoe","Gacrux","Laomedeia","Pulcherrima","Sulafat","Vindemiatrix","Achernar"];
+var G_ACCENTS = ["Scottish","Geordie","Welsh","Northern Irish","Dublin Irish","Yorkshire","Scouse","West Country","London","Surrey RP","German","Texan"];
+var GVOICES = [];
+G_MALE.forEach(function(n){ GVOICES.push(["g:" + n, n + " (male)", "gb"]); });
+G_FEMALE.forEach(function(n){ GVOICES.push(["g:" + n, n + " (female)", "gb"]); });
+G_MALE.slice(0, 6).forEach(function(n){ GVOICES.push(["g:" + n + ":American", n + " (male, American)", "us"]); });
+G_FEMALE.slice(0, 4).forEach(function(n){ GVOICES.push(["g:" + n + ":American", n + " (female, American)", "us"]); });
+G_ACCENTS.forEach(function(a, i){
+  GVOICES.push(["g:" + G_MALE[(i * 5 + 3) % 14] + ":" + a, G_MALE[(i * 5 + 3) % 14] + " (male, " + a + ")", "acc"]);
+  GVOICES.push(["g:" + G_FEMALE[(i * 3 + 2) % 14] + ":" + a, G_FEMALE[(i * 3 + 2) % 14] + " (female, " + a + ")", "acc"]);
+});
+// Label for any Google id, even a combination not in the menu
+function gLabel(id){ var p = id.split(":"), fem = G_FEMALE.indexOf(p[1]) >= 0; return p[1] + " (" + (fem ? "female" : "male") + (p[2] ? ", " + p[2] : "") + ")"; }
 var OP_ROLES = ["NCO 1", "NCO 2", "Officer", "Foreign", "American"];
 var OP_DEFAULT = ["YIn3yKpQSeXNJMF5CIuj", "xg0VZEBjTXUQKKWLnC3h", "KLON7Nwan8mJxpF2R8Yw", "XJeDCVLci9KGsGtVpFLM", "onqf43PsjwUHJ9emp0vA"];
 var opSlots; try { opSlots = JSON.parse(store.get("opSlots", "null")); } catch(e){ opSlots = null; }
@@ -1719,12 +1736,14 @@ if (store.get("opv2", "") !== "1"){ // move the old default NCO 2 and Officer to
   store.set("opSlots", JSON.stringify(opSlots)); store.set("opv2", "1");
 }
 function vinfo(id){
+  if (/^g:/.test(id)){ for (var g = 0; g < GVOICES.length; g++) if (GVOICES[g][0] === id) return GVOICES[g]; return [id, gLabel(id), "acc"]; }
   for (var i = 0; i < VOICES.length; i++) if (VOICES[i][0] === id) return VOICES[i];
   for (var j = 0; j < OP_VOICES.length; j++) if (OP_VOICES[j][0] === id) return OP_VOICES[j];
   return null;
 }
 function vname(id){ var v = vinfo(id); return v ? v[1].replace(/ \(.*\)$/, "") : "Custom voice"; }
 function randomSlots(){
+  if (slotFam === "g"){ var gp = GVOICES.map(function(v){ return v[0]; }); for (var a = gp.length - 1; a > 0; a--){ var b = Math.floor(Math.random() * (a + 1)), y = gp[a]; gp[a] = gp[b]; gp[b] = y; } return gp.slice(0, SLOT_COUNT); }
   var pool = VOICES.slice(1).map(function(v){ return v[0]; });
   for (var i = pool.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), x = pool[i]; pool[i] = pool[j]; pool[j] = x; }
   return [VOICES[0][0]].concat(pool.slice(0, SLOT_COUNT - 1));
@@ -1752,7 +1771,35 @@ if (store.get("opmerge", "") !== "1"){ // the operator's chosen role becomes the
   store.set("vsel_op", String(si >= 0 ? si : 0)); store.set("opmerge", "1");
 }
 store.set("slots_uk", JSON.stringify(slots));
-function saveSlots(){ store.set("slots_uk", JSON.stringify(slots)); renderVoices(); if (typeof renderCombat === "function" && $("cbList")) try { renderCombat(); } catch(e){} }
+// Two sets of voice slots: "el" = ElevenLabs voices, "g" = Google voices. `slots` always points at the set
+// for the provider chosen in Setup, so "Voice 9" is voice 9 of whichever provider is in use.
+var slotSets = { el: slots, g: null }, slotFam = "el";
+function defaultGSlots(){
+  // Start the Google set from the ElevenLabs set: same gender, accent where there is one, a different Google voice per slot
+  var mi = 0, fi = 0;
+  return slotSets.el.map(function(id){
+    var lab = vfull(id), fem = /female|\bfem\b/i.test(lab), name = fem ? G_FEMALE[fi++ % 14] : G_MALE[mi++ % 14];
+    var acc = /texas/i.test(lab) ? "Texan" : /american|\bus\b/i.test(lab) ? "American" : /northern irish/i.test(lab) ? "Northern Irish" : /dublin|irish/i.test(lab) ? "Dublin Irish" :
+              /scottish|glasgow/i.test(lab) ? "Scottish" : /geordie/i.test(lab) ? "Geordie" : /welsh/i.test(lab) ? "Welsh" : /yorkshire/i.test(lab) ? "Yorkshire" :
+              /scouse/i.test(lab) ? "Scouse" : /west country/i.test(lab) ? "West Country" : /london/i.test(lab) ? "London" : /surrey|upper class/i.test(lab) ? "Surrey RP" : /german/i.test(lab) ? "German" : "";
+    return "g:" + name + (acc ? ":" + acc : "");
+  });
+}
+function useSlotFamily(fam){
+  if (fam === slotFam && slots === slotSets[fam]) return;
+  slotSets[slotFam] = slots;
+  if (fam === "g" && !slotSets.g){ try { slotSets.g = JSON.parse(store.get("slots_g", "null")); } catch(e){} if (!slotSets.g || slotSets.g.length !== SLOT_COUNT) slotSets.g = defaultGSlots(); store.set("slots_g", JSON.stringify(slotSets.g)); }
+  slotFam = fam; slots = slotSets[fam];
+  renderVoices(); if (typeof renderCombat === "function" && $("cbList")) try { renderCombat(); } catch(e){}
+}
+// The voice to actually use for a message: a voice of the other provider is swapped for the same slot number in this one
+function voiceForProvider(vid){
+  var g = /^g:/.test(vid), want = typeof isG === "function" && isG();
+  if (g === want) return vid;
+  var other = g ? slotSets.g : slotSets.el, mine = want ? (slotSets.g || defaultGSlots()) : slotSets.el, i = other ? other.indexOf(vid) : -1;
+  return i >= 0 ? mine[i] : (want ? null : slotSets.el[0]); // null: let the Google matcher choose
+}
+function saveSlots(){ store.set(slotFam === "g" ? "slots_g" : "slots_uk", JSON.stringify(slots)); slotSets[slotFam] = slots; renderVoices(); if (typeof renderCombat === "function" && $("cbList")) try { renderCombat(); } catch(e){} }
 // Draws the 27 voice slots, each with a voice menu and ▶ sample button.
 function renderVoices(){
   var g = $("vgrid"); g.innerHTML = "";
@@ -1760,11 +1807,15 @@ function renderVoices(){
     var d = document.createElement("div");
     var l = document.createElement("label"); l.textContent = "Voice " + (i + 1); l.htmlFor = "vs" + i;
     var s = document.createElement("select"); s.id = "vs" + i;
-    [["In your account", false], ["From the Voice Library", true]].forEach(function(grp){
+    var groups = slotFam === "g"
+      ? [["Google · British", function(v){ return v[2] === "gb"; }, GVOICES], ["Google · American", function(v){ return v[2] === "us"; }, GVOICES], ["Google · regional accents (Gemini TTS only)", function(v){ return v[2] === "acc"; }, GVOICES]]
+      : [["In your account", function(v){ return !v[2]; }, VOICES], ["From the Voice Library", function(v){ return !!v[2]; }, VOICES]];
+    groups.forEach(function(grp){
       var og = document.createElement("optgroup"); og.label = grp[0];
-      VOICES.forEach(function(v){ if (!!v[2] !== grp[1]) return; var o = document.createElement("option"); o.value = v[0]; o.textContent = v[1]; og.appendChild(o); });
+      grp[2].forEach(function(v){ if (!grp[1](v)) return; var o = document.createElement("option"); o.value = v[0]; o.textContent = v[1]; og.appendChild(o); });
       s.appendChild(og);
     });
+    if (!vinfo(id) || !Array.prototype.some.call(s.options, function(o){ return o.value === id; })){ var ox = document.createElement("option"); ox.value = id; ox.textContent = vfull(id); s.appendChild(ox); }
     s.value = id;
     s.addEventListener("change", function(){ slots[i] = this.value; saveSlots(); vgShow(); });
     var pb = document.createElement("button"); pb.type = "button"; pb.className = "vplay"; pb.textContent = "▶"; pb.title = "Hear this voice"; pb.setAttribute("aria-label", "Hear voice " + (i + 1));
@@ -1779,7 +1830,14 @@ function renderVoices(){
 function vgShow(){
   if (typeof slots === "undefined" || !slots || !G_FEMALE) return; // not set up yet while the page is loading
   var on = typeof isG === "function" && isG();
-  slots.forEach(function(id, i){ var e = $("vg" + i); if (!e) return; e.style.display = on ? "" : "none"; if (on) e.textContent = "Google: " + gVoiceDesc(id); });
+  var gem = $("gModel").value === "gemini-2.5-flash-tts";
+  slots.forEach(function(id, i){
+    var e = $("vg" + i); if (!e) return;
+    var acc = /^g:[^:]+:(.+)$/.exec(id), t = "";
+    if (on && !/^g:/.test(id)) t = "Google: " + gVoiceDesc(id);
+    else if (on && acc && acc[1] !== "American" && !gem) t = "Accent only with Gemini TTS (Setup › Google voices)";
+    e.style.display = t ? "" : "none"; e.textContent = t;
+  });
 }
 function vfull(id){ var v = vinfo(id); return v ? v[1] : "Custom voice"; }
 function slotMenuHtml(){ return slots.map(function(id, i){ return '<option value="' + i + '">' + (i + 1) + " · " + vfull(id) + "</option>"; }).join(""); }
@@ -1838,9 +1896,11 @@ $("gModel").addEventListener("change", vgShow);
 $("gMap").addEventListener("input", vgShow);
 $("prov").addEventListener("change", function(){
   store.set("prov", this.value);
+  useSlotFamily(isG() ? "g" : "el");
   if (this.value === "gd" && store.get("gModel", null) == null){ $("gModel").value = "chirp3"; store.set("gModel", "chirp3"); } // Chirp 3 HD has a free monthly allowance
   provShow();
 });
+useSlotFamily(isG() ? "g" : "el");
 provShow();
 (function(){ var d = $("gPatExp").value; if (prov() === "g" && d){ var days = Math.ceil((new Date(d) - new Date()) / 86400000); if (days <= 10) setTimeout(function(){ status(days < 0 ? "Your UDAL access token expired on " + d + ". Make a new one in UDAL and paste it in Setup." : "Your UDAL access token expires in " + days + " day" + (days === 1 ? "" : "s") + " (" + d + "). Make a new one in UDAL soon.", "err"); }, 1500); } })();
 $("gTest").addEventListener("click", function(){
@@ -2602,11 +2662,21 @@ function gToken(force){
     });
   });
 }
-var G_MALE = ["Charon","Orus","Fenrir","Puck","Enceladus","Iapetus","Algenib","Alnilam","Rasalgethi","Sadaltager","Schedar","Umbriel","Zubenelgenubi","Achird"];
-var G_FEMALE = ["Kore","Aoede","Leda","Zephyr","Despina","Erinome","Callirrhoe","Autonoe","Gacrux","Laomedeia","Pulcherrima","Sulafat","Vindemiatrix","Achernar"];
-vgShow(); // now the Google voice lists exist, label the voice slots
+// (G_MALE, G_FEMALE and GVOICES — the Google voice lists — are defined with the voices, §17)
 function hashStr(s){ var x = 0; for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) >>> 0; return x; }
 function gVoiceFor(vid){
+  var mapped = voiceForProvider(vid); if (mapped && mapped !== vid && /^g:/.test(mapped)) vid = mapped;
+  if (/^g:/.test(vid)){
+    var gp = vid.split(":"), ga = gp[2] || "", gus = ga === "American" || ga === "Texan";
+    var accTxt = { "Texan": "Texas drawl, American", "German": "German accent speaking English", "Surrey RP": "Received Pronunciation (Surrey, home counties)" }[ga] || ga;
+    var gv = { name: gp[1], us: gus, fem: G_FEMALE.indexOf(gp[1]) >= 0,
+      prompt: "Read this as a short, clear radio transmission, with a " + (ga ? accTxt + (/accent/.test(accTxt) ? "" : " accent") : "British accent") + "." };
+    String($("gMap").value || "").split(/\r?\n/).forEach(function(line){
+      var m = /^\s*([^=]+?)\s*=\s*([^|]+?)\s*(?:\|\s*(.+))?$/.exec(line); if (!m) return;
+      if (m[1].toLowerCase() === vid.toLowerCase() || m[1].toLowerCase() === gp[1].toLowerCase() + (ga ? ":" + ga.toLowerCase() : "")){ gv.name = m[2].trim(); if (m[3]) gv.prompt = m[3].trim(); }
+    });
+    return gv;
+  }
   var label = vfull(vid), nm = vname(vid).replace(/^★\s*/, "");
   var fem = /female|\bfem\b/i.test(label), acc = (/\(([^)]*)\)/.exec(label) || [])[1] || "";
   acc = acc.replace(/\b(female|fem|gruff|deadpan|upper class|calm|gravelly|sergeant|corporal|officer|nco|jet|pilot|controller)\b/gi, "").replace(/\s{2,}/g, " ").replace(/^[,\s]+|[,\s]+$/g, "").replace(/\s*,\s*/g, ", ");
@@ -2677,7 +2747,7 @@ function provSig(vid){ if (!isG()) return $("model").value; var v = gVoiceFor(vi
 function tts(text, vid){
   if (isG()) return ttsGoogle(text, vid);
   var key = $("apiKey").value.trim();
-  var voice = vid || VOICES[0][0];
+  var voice = voiceForProvider(vid || VOICES[0][0]) || VOICES[0][0];
   var model = $("model").value;
   var vs = { stability: 0.55, similarity_boost: 0.8, style: 0, use_speaker_boost: true };
   if (model !== "eleven_v3") vs.speed = Math.min(1.2, Math.max(0.7, $("speed").value / 100));
