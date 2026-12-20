@@ -3083,9 +3083,9 @@ function radioize(voice, opts){
 
 /* ========== §29 MP3 ========== */
 // toMp3() turns the finished audio into an MP3 using lamejs (vendor/lame.min.js).
-// Encodes finished audio as a 128 kbps MP3.
+// Encodes finished audio as a mono 96 kbps MP3 (lamejs, vendor/lame.min.js).
 function toMp3(buf){
-  if (typeof lamejs === "undefined") throw new Error("The MP3 encoder didn't load. Check the internet connection and reload.");
+  if (typeof lamejs === "undefined") throw new Error("The MP3 encoder (vendor/lame.min.js) did not load. Reload the page; if it persists, check that the vendor folder was uploaded.");
   var ch = buf.getChannelData(0), n = ch.length, pcm = new Int16Array(n);
   for (var i = 0; i < n; i++){ var s = Math.max(-1, Math.min(1, ch[i])); pcm[i] = s < 0 ? s * 0x8000 : s * 0x7fff; }
   var enc = new lamejs.Mp3Encoder(1, buf.sampleRate, 96), out = [], block = 1152;
