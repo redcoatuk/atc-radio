@@ -38,6 +38,7 @@ Everything you make is kept **in that browser on that device**: settings, playli
 | Voices | `#voicesBox` | The 27 voice slots, each with ▶ to hear it. |
 | Setup | `#setup` | Voice provider (ElevenLabs or Google via UDAL), keys, model and save folder. |
 | Cue board and Help | `#cue`, `#help` | Full-screen pages, hidden until opened. |
+| CAP 413 page | `#rtPage` | Full-screen RT phraseology reference and reading lists (📖 CAP 413). Its contents are **not in this app**: they come from `rt/cap413.js` in the Hold Trainer repository, the one shared copy, loaded by §36 the first time the page opens. Edit the CAP 413 page there and both apps update. |
 
 ## The journey of one message
 

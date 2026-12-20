@@ -27,6 +27,8 @@
    #voicesBox ......... Voices: the 27 voice slots, with ▶ samples
    #setup ............. Setup: usage (credits / Google use), voice provider (ElevenLabs, Google via UDAL, Google Cloud, Gemini), keys, model, save folder
    #cue, #help ........ full-screen Cue board and Help page (hidden until opened)
+   #rtPage ............ full-screen CAP 413 RT phraseology page. Its contents come from the Hold Trainer's
+                        rt/cap413.js, the ONE shared copy (see §36); nothing of it is kept in this file
    #stopAll ........... the floating ■ STOP button
 
  PROGRAM (PART 3): sections are marked  /* ========== §n Title ========== */  — search for "§12" etc.
@@ -67,6 +69,7 @@
     §33 Save as text              writing messages to a text file
     §34 Save location             the chosen save folder (Chrome / Edge) or Downloads / Share (iPad)
     §35 Saving MP3s               single, group, playlist and history MP3 saving
+    §36 CAP 413 page              opens the RT phraseology page and loads it from the Hold Trainer (shared copy)
 
  THE JOURNEY OF ONE MESSAGE (follow these functions):
    you type text -> toSpoken() expands abbreviations and numbers -> generate()
@@ -253,6 +256,20 @@ details summary{cursor:pointer;color:var(--dim);font-size:14px}
 .topbar{background:#0033a0;border-radius:14px;padding:14px 16px}
 .topbar h1{color:#fff;letter-spacing:.14em}
 .topbar .helpbtn{background:#fff;color:#0033a0;border-color:#fff;font-weight:600}
+.topbar .tbtns{display:flex;gap:8px}
+/* CAP 413 page (§36): full-screen like Help. The page itself brings its own CSS (scoped to #tabRt);
+   these variables map this app's colours onto the names it expects */
+#rtPage{display:none;position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:50;padding:0 16px 60px;-webkit-overflow-scrolling:touch}
+#rtPage.open{display:block}
+#rtPage .hhead{position:sticky;top:0;z-index:4;background:var(--bg);padding:12px 0;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--edge);margin-bottom:10px}
+#rtPage .hhead h2{font-size:18px;margin:0}
+#tabRt{--card:#ffffff;--ink:var(--txt);--mute:var(--dim);--line:var(--edge);--hold:#0033a0;--warn:#b26a00}
+#tabRt .rtnav,#tabRt .rtpl{top:62px}
+#tabRt .rtnav{max-height:calc(100vh - 72px)}
+#tabRt .rtpl{max-height:calc(100vh - 72px)}
+#tabRt label{display:flex;text-transform:none;letter-spacing:0;margin:0}
+#tabRt textarea{min-height:0}
+#tabRt .rtload{color:var(--dim);padding:20px 0}
 .head{box-shadow:0 1px 3px rgba(0,51,160,.08)}
 .acts button.x,.linkbtn{color:var(--dim)}
 .item.now{background:#e8effc}
@@ -262,7 +279,7 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
 </head>
 <body>
 <div class="wrap">
-<div class="topbar"><h1>SIMULATOR ATC RADIO · MESSAGE GENERATOR</h1><button type="button" class="helpbtn" id="helpOpen">? Help</button></div>
+<div class="topbar"><h1>SIMULATOR ATC RADIO · MESSAGE GENERATOR</h1><span class="tbtns"><button type="button" class="helpbtn" id="rtOpen" title="CAP 413 RT phraseology and reading lists">📖 CAP 413</button><button type="button" class="helpbtn" id="helpOpen">? Help</button></span></div>
 
 <!-- PART 2 — HTML. The three main columns: ATC & Operator | Radio settings | Aircraft. Layout set by .pair in the CSS. -->
 <div class="pair">
@@ -642,7 +659,7 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
 <div id="help" role="dialog" aria-label="Help"><div class="in">
 <div class="hhead"><h2>Help</h2><button type="button" class="helpbtn" id="helpClose">✕ Close</button></div>
 <div class="toc">
-<a href="#" data-to="h-start">Getting started</a><a href="#" data-to="h-op">Operator</a><a href="#" data-to="h-panels">Panels</a><a href="#" data-to="h-rb">Readbacks</a><a href="#" data-to="h-msg">Making a message</a><a href="#" data-to="h-words">How numbers are read</a>
+<a href="#" data-to="h-start">Getting started</a><a href="#" data-to="h-op">Operator</a><a href="#" data-to="h-panels">Panels</a><a href="#" data-to="h-rb">Readbacks</a><a href="#" data-to="h-rt">CAP 413 page</a><a href="#" data-to="h-msg">Making a message</a><a href="#" data-to="h-words">How numbers are read</a>
 <a href="#" data-to="h-voices">Voices</a><a href="#" data-to="h-abbr">Abbreviations</a><a href="#" data-to="h-bg">Aircraft backgrounds</a><a href="#" data-to="h-mix">Mixer</a><a href="#" data-to="h-fx">Effects</a><a href="#" data-to="h-hist">History</a>
 <a href="#" data-to="h-pl">Playlist</a><a href="#" data-to="h-txt">Text files</a><a href="#" data-to="h-save">Saving files</a>
 <a href="#" data-to="h-cost">Credits</a><a href="#" data-to="h-fix">Troubleshooting</a></div>
@@ -667,6 +684,10 @@ details.older>summary{cursor:pointer;font-size:13px;letter-spacing:.06em;text-tr
 <p>Tick <b>Auto readback</b> to have it happen by itself: <b>Transmit</b> plays the ATC call and then the readback a moment later, and <b>+ Add to playlist</b> adds both. Leave it unticked to choose which transmissions get one. In a text file, tag a line <b>RB</b> to add its readback, for example <code>1 ATC RB: Army 123, descend altitude 2000 feet, QNH 1013</code>. The readback uses the file's aircraft choice, or the Aircraft panel if the file default is ATC or Operator.</p>
 <p><b>Deliberate errors</b> (1 in 4, 1 in 2 or every time) changes one item in the readback, such as a level, heading, QNH, squawk, frequency or runway, for students to spot. The app shows the error in red under the button and marks it with ⚠ in the playlist; the audio gives nothing away. The readback is built from rules, so check unusual wording before sending.</p>
 <p><b>Squawk codes are always read back</b>, wherever they appear in the call (even after traffic information), including “squawk 4-5-2-1”, “squawk 4521 and ident”, “set code 4521” and codes in words.</p>
+
+<h3 id="h-rt">CAP 413 page</h3>
+<p><b>📖 CAP 413</b> at the top opens the RT phraseology reference: CAP 413 Edition 24, Chapters 2–8 (selected paragraphs) and Chapter 10 Military. Search it, filter by chapter, and click any phrase (or <b>+ All</b> on a card) to add it to a <b>reading list</b> for a sortie. Type a callsign and unit first and they replace the book's examples as you add. Lists can be edited, copied as text and printed. Copy a line into a message box to have it spoken.</p>
+<p>This page is the same one as the RT tab in the Hold Trainer: there is one copy, kept with the Hold Trainer, so a change shows in both apps. It needs the internet (or the Hold Trainer published beside this app) the first time it opens in a session. On redcoatuk.github.io both apps share the same reading lists.</p>
 
 <h3 id="h-msg">Making a message</h3>
 <ol>
@@ -760,6 +781,11 @@ Plain lines use the defaults you chose</pre>
 <li><b>Key or playlist gone:</b> clearing Safari website data, or using a Private tab, removes them. Paste the key again.</li>
 </ul>
 </div></div>
+<!-- CAP 413 RT phraseology page. #tabRt is filled by the Hold Trainer's rt/cap413.js (the one shared copy), loaded by §36 -->
+<div id="rtPage" role="dialog" aria-label="CAP 413 RT phraseology">
+<div class="hhead"><h2>CAP 413 RT phraseology</h2><button type="button" class="helpbtn" id="rtPageClose">✕ Close</button></div>
+<div id="tabRt"><p class="rtload" id="rtLoad">Loading the CAP 413 page…</p></div>
+</div>
 <script>
 /* PART 3 — JavaScript: the program. Sections are numbered §1, §2… (see the map at the top of the file).
    Helpers used everywhere: $(id) gets a page element; store.get / store.set keep settings in this browser. */
@@ -3585,6 +3611,29 @@ $("saveHistMp3").addEventListener("click", function(){
   if (histArm){ clearTimeout(histArm); histArm = null; } b.textContent = "Save all MP3 files";
   saveBatch(r.map(function(t){ return { t: t, get: function(){ return historyBlob(t); } }; }), "H", b, "history MP3s");
 });
+
+/* ========== §36 CAP 413 page ========== */
+// The CAP 413 RT phraseology page is NOT kept in this file. There is one shared copy, rt/cap413.js in the
+// Hold Trainer (GitHub redcoatuk/hold-trainer), so a change there shows in both apps. It is loaded the first
+// time the page is opened: first from beside this app (../hold-trainer/, which works on redcoatuk.github.io and
+// wherever both apps are published side by side), then from the Hold Trainer's GitHub Pages address.
+var RT_SRC = ["../hold-trainer/rt/cap413.js", "https://redcoatuk.github.io/hold-trainer/rt/cap413.js"];
+var rtLoading = false;
+function loadRt(i){
+  if (i >= RT_SRC.length){ $("rtLoad").textContent = "Couldn't load the CAP 413 page. It comes from the Hold Trainer: check the internet connection, then close and open it again."; rtLoading = false; return; }
+  var sc = document.createElement("script"); sc.src = RT_SRC[i];
+  sc.onload = function(){ var l = $("rtLoad"); if (l) l.remove(); };
+  sc.onerror = function(){ sc.remove(); loadRt(i + 1); };
+  document.body.appendChild(sc);
+}
+function openRt(){
+  $("rtPage").classList.add("open"); document.body.style.overflow = "hidden";
+  if (!$("tabRt").dataset.rtReady && !rtLoading){ rtLoading = true; loadRt(0); }
+}
+function closeRt(){ $("rtPage").classList.remove("open"); document.body.style.overflow = ""; }
+$("rtOpen").addEventListener("click", openRt);
+$("rtPageClose").addEventListener("click", closeRt);
+document.addEventListener("keydown", function(e){ if (e.key === "Escape" && $("rtPage").classList.contains("open") && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) closeRt(); });
 </script>
 </body>
 </html>
